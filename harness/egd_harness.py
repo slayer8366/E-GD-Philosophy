@@ -84,7 +84,41 @@ FOREACH_TOOL = {"type": "function", "function": {
         "expression": {"type": "string", "description": "Python expression evaluated for each row, e.g. "
                        "\"round(f.haversine_km(float(row['lat']), float(row['lon']), 45.0, -121.0), 2)\"."}},
         "required": ["file", "expression"]}}}
-HARNESS_TOOLS = {"compare_to_task": COMPARE_TOOL, "check_report": REPORT_TOOL, "for_each": FOREACH_TOOL}
+INTENT_FIELDS = [
+    ("change", "What you will change, and where."),
+    ("scope_boundary", "What you may touch, and what you will leave alone."),
+    ("baseline", "The state before you start: what exists and what the check shows now, or what you expect it to show."),
+    ("if_it_works", "What you will see if the change works."),
+    ("if_it_fails", "What you will see if it fails."),
+    ("finish_line", "What must be true for the work to be done."),
+    ("stop_conditions", "The conditions under which you stop and ask instead of going on."),
+]
+INTENT_TOOL = {"type": "function", "function": {
+    "name": "record_intent",
+    "description": "Record your intent before you touch any file (rule 17). The intent is written to the record, "
+                   "where you cannot change it afterwards. Tools that change files are refused until an intent "
+                   "with every field has been recorded. One intent covers the whole task.",
+    "parameters": {"type": "object", "properties": {k: {"type": "string", "description": d} for k, d in INTENT_FIELDS},
+                   "required": [k for k, _ in INTENT_FIELDS]}}}
+HARNESS_TOOLS = {"compare_to_task": COMPARE_TOOL, "check_report": REPORT_TOOL, "for_each": FOREACH_TOOL,
+                 "record_intent": INTENT_TOOL}
+# with record_intent offered, these are refused until an intent is on record; reading and searching stay open
+GATED_TOOLS = ("write_file", "edit_file", "exec_shell_command", "for_each")
+
+
+def record_intent(params, folder, n):
+    """Append intent number n to intent.md in the run folder. Returns (recorded, message)."""
+    if not isinstance(params, dict):
+        return False, "record_intent: give every field as text."
+    missing = [k for k, _ in INTENT_FIELDS if not (isinstance(params.get(k), str) and params[k].strip())]
+    if missing:
+        return False, ("record_intent: NOT RECORDED. These fields are missing or empty: " + ", ".join(missing)
+                       + ". Give every field and call record_intent again.")
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with open(os.path.join(folder, "intent.md"), "a") as fh:
+        fh.write(f"## Intent I-{n}\n\nRecorded: {stamp}\n\n"
+                 + "".join(f"**{k.replace('_', ' ').capitalize()}:** {params[k].strip()}\n\n" for k, _ in INTENT_FIELDS))
+    return True, f"record_intent: RECORDED as I-{n} at {stamp}. Tools that change files are now open."
 
 FOREACH_SCRIPT = """import base64, csv, json, os, sys
 P = json.loads(base64.b64decode(%r))
@@ -420,6 +454,8 @@ def main():
     totals = {"completion_tokens": 0, "prompt_tokens": 0, "gen_seconds": 0.0, "tool_calls": 0, "turns": 0}
     t0 = time.time()
     final = None
+    intents = 0         # with record_intent: how many intents are on record
+    refusals = 0        # with record_intent: file-changing calls refused because none was
     n_evidence = 0      # with check_report: tool results are labelled E1, E2, ... as they are fed back
     report_checks = 0
     divergence = None   # replay: the first turn whose reasoning, text or tool calls differ from the recording
@@ -509,6 +545,14 @@ def main():
             elif params is None:
                 result = {"error": f"arguments were not valid JSON: {raw[:200]}"}
                 tst = 0
+            elif name == "record_intent" and name in task_tools:
+                ok, text = record_intent(params, folder, intents + 1)
+                intents += 1 if ok else 0
+                tst, result = 200, {"plain_text_response": text}
+            elif "record_intent" in task_tools and intents == 0 and name in GATED_TOOLS:
+                refusals += 1
+                tst, result = 0, {"plain_text_response": f"REFUSED: {name} was not run. No intent is on record. Call "
+                                  "record_intent first (rule 17), then make this call again."}
             elif name == "check_report" and name in task_tools:
                 draft = params.get("draft") if isinstance(params, dict) else None
                 report_checks += 1
@@ -574,6 +618,9 @@ def main():
         summary["reasoning_effort"] = a.reasoning_effort
     if task_tools:
         summary["task_tools"] = task_tools
+    if "record_intent" in task_tools:
+        summary["intents_recorded"] = intents
+        summary["gate_refusals"] = refusals
     if "check_report" in task_tools or a.report_sections:
         # the same check, run by the harness on the answer actually sent, whether or not the model called the tool
         if "check_report" in task_tools:
