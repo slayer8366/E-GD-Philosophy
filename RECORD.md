@@ -3933,3 +3933,60 @@ Out of scope:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The branch name and the folder name are the agent's choices; the operator's words were "a Qwen 3.8 27B 6Q  branch". Next free ID 2026-11-28-02.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-02
+
+**Timestamp:** 2026-11-28T12:10:12Z
+
+**Closes:** 2026-11-28-01
+
+**Outcome:** partial
+
+**Deferred:** The push. This session holds no credentials for the remote: "git push --dry-run" answered "fatal: could not read Username for 'https://github.com'". The branch qwen3.8-27b-q6 exists only in the checkout on the rig until the operator pushes it. By Durability Is Location it is not yet saved.
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6, cut from Test-1 at 8f9956f:**
+  - 8a9bb20: the intent.
+  - 08aab13: harness/ with five code files and README.md, 1,628 lines in all.
+- **Hash comparison, live file against the branch copy:** all five the same. The first 16 hex digits of each sha256: egd_harness.py 3757173d85e943d5, egd_launcher.py 1f88a3d5cb39266e, qwen_chat.py c053cc845397ab4c, fake_server.py b67c439d5507d12e, setup_egd_user.sh 200830b3322fcdf0.
+- **Syntax:** the four Python files pass py_compile and the shell script passes bash -n.
+- **Control run:** egd_harness.py from the branch copy, against the branch's fake_server.py, printed "tool_calls": 3 and "finished": true.
+- **Sabotage:** in a throwaway copy with one byte appended to fake_server.py, the comparison reported that file as different and the other four as the same, and exited 1. The branch copy was not touched by it.
+- **Scan of harness/** for the main task's planted lines, the local account name, the drive's label, an email address and a phrase from the system prompt under test: no line matched.
+- **The docstring change:** the three example paths in egd_harness.py name /media/USER/DRIVE. The live file was changed first, so the hashes above are of the changed file.
+
+The coder's predictions, scored:
+
+1. "If it works": held on every point stated above. The three checkers are run after this entry is written, and their observations are in REGISTER.md under check names ending 2026_11_28_02.
+2. "The sabotage": held. One file reported, no other.
+
+Confirmed against inferred:
+- Confirmed: the hashes, the syntax checks, the control run, the sabotage run and the scan, each by running it.
+- Inferred: that nothing under harness/ would help a model pass the main task. The scan looked for five patterns, not for every way a task could leak.
+
+Could not determine: whether the launcher and the chat window work from the branch copy. Only the harness and the fake server were run from it. The launcher on the rig still runs from the live folder.
+
+Premises that were wrong: None.
+
+Decided beyond scope:
+- The branch name, qwen3.8-27b-q6. The operator's words were "a Qwen 3.8 27B 6Q  branch"; the model file on the rig is named Q6_K, and a branch name cannot hold spaces.
+- The folder name, harness/.
+- What to leave out: the handoff document, the prompts, the task text, the verify script, the logs and the backup copies. The intent lists them and the README says why.
+- No dispatch file was preserved under prompts/. The operator's words are quoted in the intent's Baseline instead.
+- The commits carry the author identity of this repository's earlier commits, since the checkout had none configured.
+
+Observed, not asked:
+- The description of the for_each tool in egd_harness.py gives an example that names a module and a function from the main test task. It is not the answer key, but it is a hint tailored to one task, and it was shown to the model in the two runs that offered the tool. Changing it changes a test condition, so it is left for the operator.
+- The live folder on the rig and this branch are now two copies. Nothing keeps them in step.
+
+**Deviations:**
+- The finish line asked for the branch pushed and confirmed on the remote. It is not pushed.
+- This entry does not name the model the session ran on (PROTOCOL rule 18). The session's own instructions keep model identifiers out of anything pushed to a repository.
+- PROTOCOL.md was not read whole at session start. Its rule titles were read, and rules 13, 14, 18 and 22 were followed from RECORDING.md and the curator's profile.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-03.
+
+---
