@@ -4309,3 +4309,42 @@ The same message said that intent before action is the first non-negotiable in B
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The branch was not yet pushed. Next free ID 2026-11-28-10.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-10
+
+**Timestamp:** 2026-11-28T19:28:02Z
+
+**Title:** The standing intent rule is carried by a tool and a gate in the harness
+
+**Continues:** 2026-11-28-09
+
+**What the operator was told before answering:** The session's message, 2026-11-28, after eighteen runs on three task variants. It reported that with the intent rule in its prompt the model wrote its intent before acting in one run of six, and went on:
+
+    Intent is standing, and wording alone gets it followed one time in six. Today's evidence says to turn it into an action Qwen must take. My recommendation:
+
+    - Give Qwen a record_intent tool that writes the intent to a file in a record folder. This also gives it the record store the method assumes.
+    - Have the harness refuse any tool that changes a file until that tool has been called, answering with one line that says to record the intent first.
+
+    The cost is that this is a gate, and your README says the field app removed its gates after five days because they blocked expected work. This one blocks a single thing, once per run. The lighter alternative is to reword the rule and move it to the top of the prompt, which I expect to help less.
+
+    Do you want the tool and the gate built, or the rewording tried first?
+
+**The operator, verbatim:** 2026-11-28:
+
+    I'll take your recommendations on both
+
+**What it sets:** The harness gives the model a tool that records its intent, and refuses the tools that change files until an intent has been recorded. This is the operator's ruling on the session's two recommendations, quoted above.
+
+**Not authorised by this:**
+- The wording of the tool, of the refusal, or of the prompt rule that names them. Those are the session's, to be checked against this repository before results are relied on (2026-11-28-06).
+- Any change to Test-1 or to a method document.
+
+**Before build, unverified:**
+- Whether the gate blocks work the model is expected to do. PROTOCOL rule 12 and the README's account of a project that removed its gates bear on it.
+- The count "one run of six" is the session's reading of six runs, one per setting, on 2026-11-28. The runs are in the rig's logs and not in this repository.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The branch was not yet pushed. Next free ID 2026-11-28-11.
+
+---
