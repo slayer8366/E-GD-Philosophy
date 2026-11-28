@@ -4055,3 +4055,47 @@ Open for the operator:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6, at the operator's request quoted above. The branch was not yet pushed when this was written. Next free ID 2026-11-28-04.
 
 ---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-04
+
+**Timestamp:** 2026-11-28T12:38:05Z
+
+**Title:** The harness's check of the five disclosure sections brought onto the branch
+
+**Change:**
+
+1. harness/egd_harness.py and harness/egd_launcher.py replaced by the files now in use on the test machine. The difference from 08aab13 is one addition: check_report can require the five disclosure sections of RECORDING.md, "Reports", and the harness can hold the final answer to them and record which are present, which say None, and how many items each holds (option --report-sections, and a checkbox in the launcher).
+2. harness/README.md gains one line naming the option.
+
+**Scope boundary:** harness/egd_harness.py, harness/egd_launcher.py, harness/README.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at 3a9b74e.
+
+Out of scope:
+
+- The other three files under harness/, which have not changed on the test machine.
+- Every method document, checker, skill and profile.
+- The example in the for_each tool's description that names one task's module (2026-11-28-02, "Observed, not asked"). It stays as it is until the operator rules.
+- Pushing, which this session cannot do (2026-11-28-02, Deferred).
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 3a9b74e. harness/ as committed in 08aab13.
+- On the test machine the two files changed after that commit and the other three did not, by sha256 read when this entry was written.
+- The operator, 2026-11-28, verbatim, on four proposed changes whose second was "Replace rule 13 with the five disclosure sections, and teach check_report to require them": "I approve, and I would do the order you propose also."
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** After the copy all five files under harness/ have the same sha256 as the live files. Run from the branch copy, check_report with the sections required passes a report that carries all five and lists the missing ones for a report that carries two.
+- **If it fails.** A hash differs, or the two-section report passes.
+- **The sabotage.** In a throwaway copy with the section check's list emptied, the two-section report is no longer reported as missing any section.
+
+**Finish line:** The intent, the two files with the README line, and a terminal committed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A hash that differs after the copy.
+- The control passing a report with sections missing.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-05.
+
+---
