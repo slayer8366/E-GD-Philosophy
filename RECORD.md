@@ -4605,3 +4605,47 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The rule's wording and the tool's are the session's. The harness change is on the test machine only; it is not yet on this branch. Next free ID 2026-11-28-17.
 
 ---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-17
+
+**Timestamp:** 2026-11-28T22:09:08Z
+
+**Title:** The ask tool brought onto the branch
+
+**Change:**
+
+1. harness/egd_harness.py and harness/egd_launcher.py replaced by the files now in use on the test machine. The difference from 385a13d is one addition: a tool, ask_operator, that records a question for the operator with at least two options and a recommendation, and ends the run (2026-11-28-15). The launcher gains a checkbox for it.
+2. harness/README.md gains one line naming the tool.
+
+**Scope boundary:** harness/egd_harness.py, harness/egd_launcher.py, harness/README.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at 809b814.
+
+Out of scope:
+
+- The other three files under harness/, unchanged on the test machine.
+- Every method document, checker, skill and profile.
+- The task texts, trial prompts and verifier, which stay off this repository.
+- Pushing, which this session cannot do (2026-11-28-02, Deferred).
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 809b814. harness/ as committed in 385a13d.
+- On the test machine the two files changed after that commit and the other three did not, by sha256 read when this entry was written.
+- The operator, 2026-11-28, verbatim, on building the tool: "Yes let's do that" (2026-11-28-15).
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** After the copy all five files under harness/ have the same sha256 as the live files. Run from the branch copy against the branch's stand-in server, a question with one option is not recorded and the run goes on; a question with two options is recorded, the run ends at that turn with "asked_operator": true, and a write placed after it in the same turn leaves no file.
+- **If it fails.** A hash differs, the run goes on past a recorded question, or the later write leaves a file.
+- **The sabotage.** In a throwaway copy where a recorded question no longer ends the run, the same control runs a third turn.
+
+**Finish line:** The intent, the two files with the README line, and a terminal committed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A hash that differs after the copy.
+- The control running past a recorded question.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-18.
+
+---
