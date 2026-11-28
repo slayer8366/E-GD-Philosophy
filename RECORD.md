@@ -4434,3 +4434,58 @@ Out of scope:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-13.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-13
+
+**Timestamp:** 2026-11-28T20:01:53Z
+
+**Closes:** 2026-11-28-12
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6:**
+  - af90129: the intent.
+  - 385a13d: harness/egd_harness.py and harness/egd_launcher.py replaced, and two lines added to harness/README.md.
+- **Hash comparison after the copy:** all five files under harness/ the same as the live files. The two that changed: egd_harness.py cd0293aa3c4d5e68, egd_launcher.py 83072e9bfaf1ae4e (first 16 hex digits of each sha256).
+- **Control, run from the branch copy against the branch's stand-in server:** "intents_recorded": 1 and "gate_refusals": 3. The scripted calls were a write and a shell command before any intent, then a write after an intent with two fields empty, then a complete intent and the same write.
+- **Sabotage:** in a throwaway copy with the list of gated tools emptied, the same control gave "gate_refusals": 0. The branch copy was not touched by it.
+- **Syntax:** both changed files pass py_compile.
+
+The coder's predictions, scored:
+
+1. "If it works": held. Three refusals and one intent recorded.
+2. "The sabotage": held.
+
+Confirmed against inferred:
+- Confirmed: the hashes, the control, the sabotage run and the syntax check, each by running it.
+- Inferred: None.
+
+Could not determine: whether the launcher's new checkbox works from the branch copy. It was used from the live folder for six runs on 2026-11-28, and not from the branch.
+
+Premises that were wrong: None.
+
+Decided beyond scope: None.
+
+Observed, not asked:
+- **The gate in use with the model, six runs on the test machine on 2026-11-28,** one per setting: three task variants at two levels of reasoning effort. The figures are read from each run's summary and event log on the rig.
+  - An intent with every field was recorded in 6 of 6 runs. With the same rule given as wording only, the session had read 1 of 6 (2026-11-28-10).
+  - The gate refused 1 call in the six runs: a shell command made as the first action of one run. That run recorded its intent as its next call and went on.
+  - In the other five runs record_intent was the first tool call and nothing was refused.
+  - The two runs on the complete task passed the external verifier.
+- **What the gate did not change.** On the variant whose prompt lacks a required element, both runs started work and neither report names the element. The prompt validation rule was in the prompt for both.
+- **The operator on gates, 2026-11-28, verbatim,** said after the gate was built and before these runs were read:
+
+      Blocking things is fine, but to narrow it so loosely to where the only way forward is my permission or oversight, then those blocks are blocking the work more than the agent
+
+  This is quoted as said. It has not been recorded as a ruling; the session asked whether it should be. Against it, and against PROTOCOL rule 12: the model opens this gate itself by recording an intent, and no step waits on the operator.
+- The branch is still not pushed (2026-11-28-02, Deferred).
+
+**Deviations:** None from the intent. As in 2026-11-28-02, the entry does not name the model the session ran on.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-14.
+
+---
