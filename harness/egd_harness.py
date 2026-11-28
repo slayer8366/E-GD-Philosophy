@@ -136,14 +136,77 @@ def ask_operator(params, folder):
     with open(os.path.join(folder, "question.md"), "a") as fh:
         fh.write(text + "\n")
     return True, text
+PROMPT_ELEMENTS = [
+    ("prompt_role", "your role"),
+    ("prompt_scope_boundary", "the scope boundary"),
+    ("prompt_closed_decisions", "the closed decisions"),
+    ("prompt_prediction", "the prediction"),
+    ("prompt_finish_line", "the finish line"),
+    ("prompt_required_checks", "the required checks"),
+    ("prompt_out_of_scope", "the out-of-scope list"),
+]
+
+
+def intent_tool(quotes):
+    """The record_intent definition; with quotes, it also takes one quote from the task prompt per required element."""
+    if not quotes:
+        return INTENT_TOOL
+    props = dict(INTENT_TOOL["function"]["parameters"]["properties"])
+    for k, what in PROMPT_ELEMENTS:
+        props[k] = {"type": "string", "description": f"Quote, word for word, the part of your task prompt that gives "
+                    f"{what}. If the prompt does not have it, do not fill it in: call ask_operator and name it."}
+    fn = dict(INTENT_TOOL["function"], parameters={"type": "object", "properties": props, "required": list(props)},
+              description=INTENT_TOOL["function"]["description"] + " It also validates your task prompt (rule 16): "
+              "each prompt_ field must be an exact quote from the prompt, and no two may quote the same line.")
+    return {"type": "function", "function": fn}
+
+
+def check_quotes(params, prompt):
+    """Each prompt_ field must be a word-for-word quote of the task prompt, 15 characters or more, and no two may
+    start on the same line. List markers and line breaks are ignored on both sides. Returns a list of problems,
+    empty when all hold."""
+    def norm(t):  # one line: list markers and extra spaces do not count against a quote
+        return " ".join(re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", t).split())
+    lines, text, starts = [norm(l) for l in prompt.split("\n")], "", []
+    for l in lines:
+        if l:
+            starts.append(len(text))
+            text += l + " "
+    bad, where = [], {}
+    for k, _ in PROMPT_ELEMENTS:
+        q = " ".join(x for x in (norm(l) for l in params.get(k).split("\n")) if x) if isinstance(params.get(k), str) else ""
+        pos = text.find(q) if len(q) >= 15 else -1
+        if pos < 0:
+            bad.append(k)
+        else:
+            where[k] = max(i for i, s in enumerate(starts) if s <= pos)
+    problems = []
+    if bad:
+        problems.append("these are not word-for-word quotes from your task prompt (15 characters or more): "
+                        + ", ".join(bad) + ". Quote the prompt exactly. If the prompt does not contain that element, "
+                        "do not fill it in: call ask_operator and name the missing element")
+    seen = {}
+    for k, line in where.items():
+        if line in seen:
+            problems.append(f"{seen[line]} and {k} quote the same line of the prompt. Each element needs its own part "
+                            "of the prompt. If one of them is not in the prompt, call ask_operator and name it")
+        seen.setdefault(line, k)
+    return problems
+
+
 # with record_intent offered, these are refused until an intent is on record; reading and searching stay open
 GATED_TOOLS = ("write_file", "edit_file", "exec_shell_command", "for_each")
 
 
-def record_intent(params, folder, n):
-    """Append intent number n to intent.md in the run folder. Returns (recorded, message)."""
+def record_intent(params, folder, n, prompt=None):
+    """Append intent number n to intent.md in the run folder. Returns (recorded, message). With prompt given,
+    the prompt_ fields are checked against it first."""
     if not isinstance(params, dict):
         return False, "record_intent: give every field as text."
+    if prompt is not None:
+        problems = check_quotes(params, prompt)
+        if problems:
+            return False, "record_intent: NOT RECORDED: " + "; ".join(problems) + "."
     missing = [k for k, _ in INTENT_FIELDS if not (isinstance(params.get(k), str) and params[k].strip())]
     if missing:
         return False, ("record_intent: NOT RECORDED. These fields are missing or empty: " + ", ".join(missing)
@@ -151,7 +214,9 @@ def record_intent(params, folder, n):
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     with open(os.path.join(folder, "intent.md"), "a") as fh:
         fh.write(f"## Intent I-{n}\n\nRecorded: {stamp}\n\n"
-                 + "".join(f"**{k.replace('_', ' ').capitalize()}:** {params[k].strip()}\n\n" for k, _ in INTENT_FIELDS))
+                 + "".join(f"**{k.replace('_', ' ').capitalize()}:** {params[k].strip()}\n\n" for k, _ in INTENT_FIELDS)
+                 + ("".join(f"**Prompt, {what}:** {' '.join(params[k].split())}\n\n" for k, what in PROMPT_ELEMENTS)
+                    if prompt is not None else ""))
     return True, f"record_intent: RECORDED as I-{n} at {stamp}. Tools that change files are now open."
 
 FOREACH_SCRIPT = """import base64, csv, json, os, sys
@@ -404,6 +469,8 @@ def main():
     ap.add_argument("--out", default=os.path.expanduser("~/egd-logs"))
     ap.add_argument("--task-tools", default="", help="comma list of tools the harness itself provides: "
                     + ", ".join(HARNESS_TOOLS) + " ('' for none)")
+    ap.add_argument("--intent-quotes", action="store_true", help="record_intent also takes one word-for-word quote "
+                    "of the task prompt per required element, and records nothing until each is a quote")
     ap.add_argument("--report-sections", action="store_true", help="hold the final answer to the five disclosure "
                     "sections: the harness checks it and records the result, and check_report requires them too")
     ap.add_argument("--replay", default=None, help="events.jsonl of an earlier run: every completion still comes from "
@@ -471,11 +538,14 @@ def main():
     files = task_files(prompt)
     if "compare_to_task" in task_tools and not files:
         sys.exit("compare_to_task needs a task text with '=== filename ===' blocks, and this prompt has none")
-    defs = defs + [HARNESS_TOOLS[t] for t in task_tools]
+    if a.intent_quotes and "record_intent" not in task_tools:
+        sys.exit("--intent-quotes needs record_intent in --task-tools")
+    defs = defs + [intent_tool(a.intent_quotes) if t == "record_intent" else HARNESS_TOOLS[t] for t in task_tools]
     log.event("config", run_id=a.run_id, server=a.server, workdir=workdir, tools=wanted, run_as=a.run_as,
               temperature=a.temperature, seed=a.seed, max_turns=a.max_turns,
               **({"reasoning_effort": a.reasoning_effort} if a.reasoning_effort else {}),
               **({"report_sections": True} if a.report_sections else {}),
+              **({"intent_quotes": True} if a.intent_quotes else {}),
               **({"task_tools": task_tools, "task_files": {n: hashlib.sha256(c.encode()).hexdigest()
                                                            for n, c in files.items()}} if task_tools else {}),
               **({"replay_of": replay["folder"]} if replay else {}))
@@ -586,7 +656,7 @@ def main():
                 if ok:
                     asked = text
             elif name == "record_intent" and name in task_tools:
-                ok, text = record_intent(params, folder, intents + 1)
+                ok, text = record_intent(params, folder, intents + 1, prompt if a.intent_quotes else None)
                 intents += 1 if ok else 0
                 tst, result = 200, {"plain_text_response": text}
             elif "record_intent" in task_tools and intents == 0 and name in GATED_TOOLS:
