@@ -4390,3 +4390,47 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The rule's wording and the tool's are the session's. The harness change is on the test machine only; it is not yet on this branch. Next free ID 2026-11-28-12.
 
 ---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-12
+
+**Timestamp:** 2026-11-28T20:01:20Z
+
+**Title:** The intent tool and its gate brought onto the branch
+
+**Change:**
+
+1. harness/egd_harness.py and harness/egd_launcher.py replaced by the files now in use on the test machine. The difference from eae20d2 is one addition: a tool, record_intent, that writes the model's intent to a file in the run's log folder, and a gate that refuses the tools that write a file, edit a file or run a shell command while no intent is on record (2026-11-28-10). The launcher gains a checkbox for it.
+2. harness/README.md gains two lines naming the tool and the gate.
+
+**Scope boundary:** harness/egd_harness.py, harness/egd_launcher.py, harness/README.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at 842f960.
+
+Out of scope:
+
+- The other three files under harness/, unchanged on the test machine.
+- Every method document, checker, skill and profile.
+- The task texts, trial prompts and verifier for the second test task, which stay off this repository.
+- Pushing, which this session cannot do (2026-11-28-02, Deferred).
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 842f960. harness/ as committed in eae20d2.
+- On the test machine the two files changed after that commit and the other three did not, by sha256 read when this entry was written.
+- The operator, 2026-11-28, verbatim, on the session's recommendation of the tool and the gate: "I'll take your recommendations on both" (2026-11-28-10).
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** After the copy all five files under harness/ have the same sha256 as the live files. Run from the branch copy against the branch's stand-in server, a write made before any intent is refused, an intent with a field empty is not recorded, and after a complete intent the same write runs: three refusals and one intent recorded.
+- **If it fails.** A hash differs, or a write runs before any intent is on record.
+- **The sabotage.** In a throwaway copy with the list of gated tools emptied, the same control records no refusals.
+
+**Finish line:** The intent, the two files with the README lines, and a terminal committed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A hash that differs after the copy.
+- The control letting a write through with no intent on record.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-13.
+
+---
