@@ -4144,3 +4144,37 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-06.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-06
+
+**Timestamp:** 2026-11-28T12:59:06Z
+
+**Title:** Every new version of the local model's prompt is checked against this repository
+
+**Continues:** 2026-11-28-03
+
+**What the operator was told before answering:** Entry 2026-11-28-03 left two questions open, and the session's message to the operator put them in this order:
+
+    1. Whether to harvest this into Test-1 as evidence for Intent-Driven Engineering. The entry sits on the model-specific branch and changes nothing in the method.
+    2. Whether the model's prompt gets checked against the repository at each new version, and where that check is recorded.
+
+A later message from the session ended with two other numbered questions, about a second test task. The session reads the answer below as answering the two above, because its second part answers the second of them word for word.
+
+**The operator, verbatim:** 2026-11-28:
+
+    1 not yet, it's still early to be branding it properly. We will wait until the EGD evaluation is done. 2 every new version should get checked against the repo to be sure it is aligned to the repo.
+
+**What it sets:** Each new version of the system prompt given to the local model is checked against this repository before its results are relied on, so that the prompt stays aligned to the method. This is the operator's ruling, quoted above.
+
+**Not authorised by this:**
+- Where each check is recorded. The question was asked and the answer does not say.
+- Any change to Test-1 or to a method document.
+- The first part of the answer is not recorded as a decision here. The session reads it as "do not harvest the case into Test-1 yet", and has asked the operator to confirm that reading before it is recorded.
+
+**Before build, unverified:** What counts as a new version. Seven trial copies of the prompt, each changing one rule of v8, existed when this was written. None has been given a version number.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The branch was not yet pushed. Next free ID 2026-11-28-07.
+
+---
