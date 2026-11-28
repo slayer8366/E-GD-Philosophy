@@ -23,6 +23,8 @@ Added under RECORD.md 2026-11-28-01. The files are byte-for-byte copies of the o
   - `compare_to_task` compares a saved file with the same file as given in the task text.
   - `check_report` labels every tool result (E1, E2, ...) and checks a draft answer for sentences that cite no label and carry no [inference] or [unverified].
   - `for_each` runs one expression over every row of a CSV file and states how many rows were measured.
+  - `record_intent` writes the model's intent (change, scope boundary, baseline, what it will see if the change works and if it fails, finish line, stop conditions) to `intent.md` in the run folder, which the model cannot reach. It records nothing while a field is empty.
+- **The intent gate.** While `record_intent` is offered and no intent is on record, the harness refuses the tools that write a file, edit a file or run a shell command, and answers with one line saying to record the intent first. Reading and searching stay open. The model opens the gate itself; nothing waits on a person.
 - `--report-sections` holds the final answer to the five disclosure sections of RECORDING.md, "Reports". The harness records which are present, which say None, and how many items each holds, and `check_report` lists any that are missing.
 
 ## What is not here, and why

@@ -184,6 +184,7 @@ def clean_cfg(c):
         "compare": bool(c.get("compare", False)),  # offer the harness's compare_to_task tool
         "report": bool(c.get("report", False)),    # offer the harness's check_report tool and label tool results
         "foreach": bool(c.get("foreach", False)),  # offer the harness's for_each tool
+        "intent": bool(c.get("intent", False)),    # offer record_intent and refuse file changes until it is used
         "sections": bool(c.get("sections", False)),  # hold the final answer to the five disclosure sections
         "effort": re.sub(r"[^a-z]", "", str(c.get("effort", ""))),  # "" keeps the chat template's default
         "max_turns": int(c.get("max_turns", 60)),
@@ -236,7 +237,7 @@ def do_run(cfg):
         if cfg["effort"]:
             cmd += ["--reasoning-effort", cfg["effort"]]
         task_tools = [t for t, on in (("compare_to_task", cfg["compare"]), ("check_report", cfg["report"]),
-                                      ("for_each", cfg["foreach"])) if on]
+                                      ("for_each", cfg["foreach"]), ("record_intent", cfg["intent"])) if on]
         if task_tools:
             cmd += ["--task-tools", ",".join(task_tools)]
         if cfg["sections"]:
@@ -321,6 +322,7 @@ pre{background:#111;color:#ddd;padding:10px;border-radius:6px;height:190px;overf
 <label><input type="checkbox" id="clear" checked> Clear run folders first (untick only for a contamination test)</label>
 <label><input type="checkbox" id="verify" checked> Run verify script</label>
 <label><input type="checkbox" id="compare"> Offer compare_to_task (harness tool, rule 14)</label>
+<label><input type="checkbox" id="intent"> Offer record_intent and refuse file changes until an intent is recorded (rule 17)</label>
 <label><input type="checkbox" id="sections"> Check the final answer for the five disclosure sections</label>
 <label><input type="checkbox" id="foreach"> Offer for_each (harness tool, rules 4 and 15)</label>
 <label><input type="checkbox" id="report"> Offer check_report and label tool results E1, E2, ... (rules 8, 12, 13)</label>
@@ -342,7 +344,7 @@ const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});return r.json();}
 function cfg(){return {prompt_dir:$('prompt_dir').value,test:$('test').value,system:$('system').value,run_id:$('run_id').value,
  temperature:$('temperature').value,seed:$('seed').value,effort:$('effort').value,max_turns:$('max_turns').value,n_max:$('n_max').value,
- agent:$('agent').checked,isolated:$('isolated').checked,clear:$('clear').checked,verify:$('verify').checked,compare:$('compare').checked,report:$('report').checked,foreach:$('foreach').checked,sections:$('sections').checked,
+ agent:$('agent').checked,isolated:$('isolated').checked,clear:$('clear').checked,verify:$('verify').checked,compare:$('compare').checked,report:$('report').checked,foreach:$('foreach').checked,sections:$('sections').checked,intent:$('intent').checked,
  tools:[...document.querySelectorAll('.tool:checked')].map(x=>x.value)};}
 async function options(first){
  const o=await api('/api/options?dir='+encodeURIComponent(first?'':$('prompt_dir').value));
