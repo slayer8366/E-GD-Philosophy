@@ -3990,3 +3990,68 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-03.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-03
+
+**Timestamp:** 2026-11-28T12:14:11Z
+
+**Title:** A case for intent before action: the rules given to a local model drifted from this method, one of them in the opposite direction, and the drift was found only by checking them against the method as recorded here
+
+**The operator, verbatim:** 2026-11-28, in the session that wrote this entry:
+
+    And write this as a case for intent as well. The EGD repo existed as my intent, but in the course of implementing it, drift occurred. That drift was only corrected by having a recorded intent via the repo, and then checked against. When we checked it, we found drift occurred, and even pulled the opposite way. So let that be an EGD record for the case of using intent before action
+
+**Observed:**
+
+What the case is. This repository is the operator's recorded intent for how work is done. A second artifact was meant to carry that intent to a local model, Qwen3.8-27B at Q6_K: a system prompt of numbered rules, at version v8 when this was written, used to test the model on a fixed task. The prompt is kept off this repository because the model under test must not be able to read it (2026-11-28-01).
+
+Read, on 2026-11-28, with this repository at 8f9956f:
+
+- **The method asks for out-of-scope findings.** RECORDING.md, "Reports", requires five disclosure sections in every report, among them:
+
+      **Decided beyond scope:** every choice the dispatch did not make and the writer did (PROTOCOL rule 6).
+      **Observed, not asked:** findings outside the task's scope (Durability Is Location).
+
+  and adds: "A section with nothing in it says "None"."
+- **The prompt's rule 13 forbade them.** As read from the copy of the v8 prompt saved in a run's log folder on the rig:
+
+      13. Answer only what the task asks. Leave out extra observations.
+          If you include one, mark it [inference], even when it cites
+          output.
+
+  This is the drift in the opposite direction. The method gives a finding outside scope a place of its own so that it survives. The rule told the model to drop it.
+- **Other parts of the method were absent from the prompt's fifteen rules.** No rule asked for the five sections. No rule asked the model to state the expected failure before running a check (BOOTSTRAP.md, non-negotiable 2; ENFORCEMENT.md, Confirm Failure Before Applying Fixes). Of the four confirmations under Severity of Checks, only the one about a check's input had a counterpart, rule 14. No rule asked the model to validate its task prompt and return missing elements by name (BOOTSTRAP.md, "Your role", Coder).
+- **Parts that had carried over.** Rules 1, 4, 12 and 15 of the prompt correspond to Sourced Claims, and rule 7 to the stop conditions.
+
+What the drift did before it was found, from this session's own work on 2026-11-27:
+
+- Six reports from the model were scored against the prompt's rules. Content the method asks for was counted against them under rule 13: one item in each of two reports, two in a third, three in the report three runs shared.
+- The three reports written at the model's default reasoning effort each said that the task's test could not tell two valid fix sites apart, and marked that [inference]. Under this method that is a "Decided beyond scope" item. The report written at lower effort left it out, and nothing in the prompt gave it a place to go.
+- The session's own judgment had drifted the same way. It described the model's long first turn, spent predicting a test's output before running it, as waste. The method asks for that prediction, stated before the check and compared after it.
+- None of this was noticed while scoring. The scoring was done against the prompt, and the prompt was the drifted artifact.
+
+How it was found. On 2026-11-28 the operator asked for the repository to be checked against the model's setup. BOOTSTRAP.md, GLOSSARY.md and eight entries of ENFORCEMENT.md were read and laid beside the fifteen rules and the run results. The contradiction with rule 13 and the absences above were found in that one comparison.
+
+What has been done about it. A trial copy of the prompt replaces rule 13 with the five sections, and another adds a rule to state the expected result before a check. Four runs with them were in progress when this entry was written. Their results are not known, so "corrected" is not yet observed.
+
+Inferred, not read:
+
+- That the drift came from writing the prompt over several versions without checking each against this repository. Nothing this session read records how the rules were written or what they were checked against.
+- That a recorded intent is what made the drift findable. The evidence for it is one case: a full day of scoring against the prompt found nothing, and the first comparison against the record found the contradiction. No comparison was run without the record to show what that would have found.
+
+Not checked:
+
+- Rules 1 to 11 of the prompt were read only at v8. Earlier versions, and the version at which rule 13 entered, were not read.
+- PHILOSOPHY.md and PROTOCOL.md were not compared with the prompt.
+- The scoring counts above are this session's judgments from one pass by one reader. The scored reports and the scoring are in the session's transcript and the rig's run logs, not in this repository.
+
+Open for the operator:
+
+- Whether this case is harvested into the method's evidence for Intent-Driven Engineering. This entry sits on a model-specific branch and changes nothing on Test-1.
+- Whether the model's prompt is from now on checked against this repository at each new version, and where that check is recorded.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6, at the operator's request quoted above. The branch was not yet pushed when this was written. Next free ID 2026-11-28-04.
+
+---
