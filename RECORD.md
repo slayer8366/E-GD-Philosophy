@@ -4774,3 +4774,48 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The rule's wording and the tool's are the session's. The harness change is on the test machine only; it is not yet on this branch. Next free ID 2026-11-28-21.
 
 ---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-21
+
+**Timestamp:** 2026-11-28T23:58:50Z
+
+**Title:** Prompt validation by quotes brought onto the branch
+
+**Change:**
+
+1. harness/egd_harness.py and harness/egd_launcher.py replaced by the files now in use on the test machine. The difference from 4cd22e4 is one addition: with the option --intent-quotes, the intent tool takes one word-for-word quote of the task prompt for each of the seven elements a prompt must carry, and records no intent until each is a quote and no two start on the same line of the prompt (2026-11-28-19). The launcher gains a checkbox for it.
+2. The files copied include a correction made on the test machine after the first run with the model: the quote check now ignores list markers and line breaks on both sides.
+3. harness/README.md gains one line naming the option and its limit.
+
+**Scope boundary:** harness/egd_harness.py, harness/egd_launcher.py, harness/README.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at 724ec52.
+
+Out of scope:
+
+- The other three files under harness/, unchanged on the test machine.
+- Every method document, checker, skill and profile.
+- The task texts, trial prompts and verifier, which stay off this repository.
+- Pushing, which this session cannot do (2026-11-28-02, Deferred).
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 724ec52. harness/ as committed in 4cd22e4.
+- On the test machine the two files changed after that commit and the other three did not, by sha256 read when this entry was written.
+- The operator, 2026-11-28, verbatim, on building it: "Yes go ahead" (2026-11-28-19).
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** After the copy all five files under harness/ have the same sha256 as the live files. Run from the branch copy, the quote check gives these four results on a prompt written for the control: seven true quotes given without their list markers pass; a paraphrase is refused; two quotes from one line are refused; a quote of an element the prompt does not contain is refused.
+- **If it fails.** A hash differs, or the paraphrase or the absent element passes.
+- **The sabotage.** In a throwaway copy where the check accepts any text of fifteen characters, the paraphrase and the absent element both pass.
+
+**Finish line:** The intent, the two files with the README line, and a terminal committed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A hash that differs after the copy.
+- The control passing a paraphrase or an absent element.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The control prompt is written for this check and holds nothing from a test task. Next free ID 2026-11-28-22.
+
+---
