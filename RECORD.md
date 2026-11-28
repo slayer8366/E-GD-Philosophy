@@ -4699,3 +4699,78 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-19.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-19
+
+**Timestamp:** 2026-11-28T23:13:28Z
+
+**Title:** Prompt validation is made an action the model must take
+
+**Continues:** 2026-11-28-18
+
+**What the operator was told before answering:** The session's message, 2026-11-28, after reporting that the model had not noticed a missing prompt element in eight runs of eight:
+
+    1. Make prompt validation an action. Have record_intent require Qwen to quote each prompt element it found (role, scope boundary, closed decisions, prediction, finish line, required checks, out-of-scope list), so a missing one shows up as a field it cannot fill. This is the one duty still failing.
+    2. Assemble one combined prompt from the changes that worked, check it against the repo as you ruled, and run it on all four tasks. That would be the first candidate for a numbered version.
+
+    Do you want the first one built?
+
+**The operator, verbatim:** 2026-11-28:
+
+    Yes go ahead
+
+**What it sets:** The intent tool is extended so that the model must quote, from its task prompt, the part that gives each required element, and the harness records no intent until each is a quote. This is the operator's go for the first of the two items quoted above.
+
+**Not authorised by this:**
+- The second item, the combined prompt. The question asked only about the first.
+- The wording of the tool or the rule, which is the session's and is checked against this repository before results are relied on (2026-11-28-06).
+- Any change to Test-1 or to a method document.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-20.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-20
+
+**Timestamp:** 2026-11-28T23:13:28Z
+
+**Title:** The trial prompt that makes prompt validation an action checked against this repository, under 2026-11-28-06 and -19
+
+**Observed:**
+
+What was checked. One trial copy of the local model's system prompt, working name askq. It is the ask prompt of 2026-11-28-16 with rule 16 replaced:
+
+    16. Before acting, validate your task prompt. In record_intent,
+        quote word for word the part of the prompt that gives each of:
+        your role, the scope boundary, the closed decisions, the
+        prediction, the finish line, the required checks, and the
+        out-of-scope list. If one is missing, do not fill it in: call
+        ask_operator and name it.
+
+The intent tool takes seven more fields, one per element. The harness records no intent until each is a word-for-word quote of the task prompt, fifteen characters or longer, and no two quotes start on the same line of the prompt. While no intent is on record the gate of 2026-11-28-11 stays shut, so the model's ways forward are a true quote for every element or a question to the operator.
+
+Read, against ENFORCEMENT.md, Complete Task Prompts, in this repository at 8f9956f:
+
+- "Before acting, the executing agent checks the prompt for each element and stops if one is missing." Aligned, and now enforced in part: the check is an act the harness can see, and a missing element cannot be quoted.
+- "A prompt failing validation is returned with the missing elements named, not filled in by the executor." Aligned. The rule sends the model to the ask tool to name the element.
+- "An agent does not treat its own validation as sufficient, and does not describe a prompt as validated when only the structural check has run." Not carried. Nothing tells the model that seven quotes show structure only.
+- The seventh element of the entry, the other work in flight where executors run in parallel. Not carried, as in val (2026-11-28-08).
+
+Read, against PROTOCOL rule 12: this tightens a gate. The model can still open it alone when the prompt is complete. When an element is missing the way forward is a question to the operator, which is what the method asks for in that case.
+
+A limit of the mechanism, observed before any run with the model. The harness checks that a quote is in the prompt, not that it is the right part of it. A quote taken from a different line, for example another closed decision offered as the out-of-scope list, passes. Tried against the two task prompts: seven true quotes passed on the complete prompt; on the prompt without the list, an invented sentence was refused, a sentence from the scope boundary's line was refused as a second quote from one line, and a line borrowed from the closed decisions passed.
+
+Observed, against the stand-in server only: with the incomplete prompt, an intent whose out-of-scope field was not a quote was not recorded, the write that followed was refused, and a question to the operator then ended the run with no file saved.
+
+Not checked:
+
+- Any run with the model.
+- This prompt still carries v8's rule 13, which contradicts the method (2026-11-28-03).
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The rule's wording and the tool's are the session's. The harness change is on the test machine only; it is not yet on this branch. Next free ID 2026-11-28-21.
+
+---
