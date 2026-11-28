@@ -1,0 +1,46 @@
+# Test harness: Qwen3.8-27B, Q6_K
+
+This branch is model-specific. It holds the harness used to test one local model, Qwen3.8-27B at Q6_K quantization, served by llama.cpp's `llama-server`, against tasks written under this method. The method documents on this branch are those of Test-1 at 8f9956f. Nothing here changes them.
+
+Added under RECORD.md 2026-11-28-01. The files are byte-for-byte copies of the ones in use on the test machine on that date.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `egd_harness.py` | Runs one task against a local `llama-server` and logs everything. It fetches the server's tool definitions, loops on chat completions, runs each tool call through the server, and feeds the result back. It writes `events.jsonl`, `transcript.md` and `summary.json` to a run folder. Standard library only. |
+| `egd_launcher.py` | A local web page, on 127.0.0.1 only, that starts `llama-server` with the chosen flags, clears the work folder, runs the harness and an external verify script, and lists past runs. It restarts the server when the running flags differ from the form. |
+| `qwen_chat.py` | A desktop chat window for the same server. Needs the system's Python GTK 3. |
+| `fake_server.py` | A stand-in server with the same request and response shapes. The harness's controls run against it. |
+| `setup_egd_user.sh` | Creates the low-privilege user the server runs as during tests, so the model's tools cannot read the operator's home folder. Run once, with sudo. |
+
+## Harness options beyond a plain run
+
+- `--replay EVENTS` answers each tool call with the result recorded in an earlier run, after checking that the call matches the recording. Every completion still comes from the real server. It separates "the model's input changed" from "the model varies on its own".
+- `--reasoning-effort LEVEL` sends `reasoning_effort` with every request.
+- `--run-as USER` is for a server running as another user. The work folder is then cleared and created as that user, and the verify script runs on a copy of it.
+- `--task-tools` offers tools the harness itself provides. Each is named by the rule it serves:
+  - `compare_to_task` compares a saved file with the same file as given in the task text.
+  - `check_report` labels every tool result (E1, E2, ...) and checks a draft answer for sentences that cite no label and carry no [inference] or [unverified].
+  - `for_each` runs one expression over every row of a CSV file and states how many rows were measured.
+
+## What is not here, and why
+
+- **Task texts, system prompts and verify scripts.** A verify script holds its task's answer key. This repository is public, and the model under test must never be able to read an answer key or the prompts it is tested with.
+- **Run logs and transcripts.** They quote the tasks and the fixes.
+- **The test machine's handoff document.** It describes one task's planted faults and one operator's hardware.
+
+## What has and has not been checked
+
+- Each harness tool was run against `fake_server.py` with a case it should accept and a case it should reject, and then against the real server on one task.
+- Every result so far comes from one task and one model. Read any figure quoted from these runs with that scope.
+- The launcher and the chat window have no automated checks.
+
+## Running it
+
+```
+python3 harness/egd_launcher.py        # then open http://127.0.0.1:9950
+python3 harness/egd_harness.py --help
+```
+
+The launcher expects `llama-server` in `~/llama.cpp/build/bin` and the model files in `~/models`. Those paths, the model file names and the test user's name are constants at the top of `egd_launcher.py`.

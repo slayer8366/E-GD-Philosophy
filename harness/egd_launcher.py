@@ -1,0 +1,448 @@
+#!/usr/bin/env python3
+"""egd_launcher.py: local page that starts llama-server with the chosen flags and runs E-GD tests.
+
+  python3 ~/egd_harness/egd_launcher.py        then open http://127.0.0.1:9950
+
+Standard library only. Listens on 127.0.0.1 only. The page loads nothing from the network.
+The launcher owns llama-server: it restarts it when the running flags differ from the form.
+With the test user (see setup_egd_user.sh) the server runs as that user, outside your home.
+"""
+import glob, json, os, pwd, re, subprocess, sys, threading, time, urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HOME = os.path.expanduser("~")
+PORT = 9950
+SERVER_URL = "http://127.0.0.1:9931"
+HARNESS = os.path.join(HERE, "egd_harness.py")
+LOGS = os.path.join(HOME, "egd-logs")
+BUILD_BIN = os.path.join(HOME, "llama.cpp/build/bin")
+MODEL = os.path.join(HOME, "models/Qwen3.8-27B-UD-Q6_K.gguf")
+MMPROJ = os.path.join(HOME, "models/mmproj-F16.gguf")
+TEST_USER = "egdmodel"
+OPT = "/opt/egd"
+ALL_TOOLS = ["exec_shell_command", "read_file", "write_file", "edit_file", "grep_search", "file_glob_search", "get_info"]
+
+state = {"busy": False, "log": [], "last": None}
+lock = threading.Lock()
+
+
+def say(msg):
+    line = time.strftime("%H:%M:%S ") + msg
+    with lock:
+        state["log"].append(line)
+        del state["log"][:-400]
+    print(line, flush=True)
+
+
+def test_user_ready():
+    try:
+        pwd.getpwnam(TEST_USER)
+    except KeyError:
+        return False
+    return os.path.isdir(OPT + "/runs") and subprocess.run(
+        ["sudo", "-n", "-u", TEST_USER, "true"], capture_output=True, cwd="/").returncode == 0
+
+
+def default_prompt_dir():
+    hits = sorted(glob.glob(f"/media/{pwd.getpwuid(os.getuid()).pw_name}/*/EGD Verify"))
+    return hits[0] if hits else ""
+
+
+def scan_prompt_dir(d):
+    out = {"dir": d, "exists": os.path.isdir(d), "tests": [], "systems": [], "verify": {}}
+    if not out["exists"]:
+        return out
+    for f in sorted(os.listdir(d)):
+        m = re.fullmatch(r"(T\d+)_prompt\.txt", f)
+        if m:
+            out["tests"].append(m.group(1))
+        m = re.fullmatch(r"system-(.+)\.txt", f)
+        if m:
+            out["systems"].append(m.group(1))
+    out["systems"].sort(key=lambda v: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", v)])
+    for t in out["tests"]:
+        own = os.path.join(d, f"verify_{t}.sh")
+        if os.path.isfile(own):
+            out["verify"][t] = own
+        elif t == "T006" and os.path.isfile(os.path.join(d, "verify.sh")):
+            out["verify"][t] = os.path.join(d, "verify.sh")
+    return out
+
+
+# ---------- llama-server ----------
+
+def find_server():
+    """Return {pid, user, argv} of the running llama-server, or None."""
+    for p in glob.glob("/proc/[0-9]*"):
+        try:
+            if open(p + "/comm").read().strip() != "llama-server":
+                continue
+            argv = open(p + "/cmdline").read().split("\0")[:-1]
+            if not argv:
+                continue  # exited but not yet reaped by its parent: not a running server
+            return {"pid": int(p[6:]), "user": pwd.getpwuid(os.stat(p).st_uid).pw_name, "argv": argv}
+        except (OSError, KeyError):
+            continue
+    return None
+
+
+def server_argv(cfg):
+    iso = cfg["isolated"]
+    exe = (OPT + "/llama-bin/llama-server") if iso else os.path.join(BUILD_BIN, "llama-server")
+    model = (OPT + "/models/" + os.path.basename(MODEL)) if iso else MODEL
+    mmproj = (OPT + "/models/" + os.path.basename(MMPROJ)) if iso else MMPROJ
+    argv = [exe, "-m", model, "--mmproj", mmproj, "-ngl", "99", "-c", "131072", "--jinja"]
+    if cfg["agent"]:
+        argv.append("--agent")
+    elif cfg["tools"]:
+        argv += ["--tools", ",".join(cfg["tools"])]
+    argv += ["--spec-type", "draft-mtp", "--spec-draft-n-max", str(cfg["n_max"]), "--parallel", "1"]
+    return argv
+
+
+def healthy():
+    try:
+        with urllib.request.urlopen(SERVER_URL + "/health", timeout=2) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def stop_server():
+    s = find_server()
+    if not s:
+        return
+    say(f"stopping llama-server pid {s['pid']} (user {s['user']})")
+    me = pwd.getpwuid(os.getuid()).pw_name
+    cmd = ["kill", str(s["pid"])] if s["user"] == me else ["sudo", "-n", "-u", s["user"], "kill", str(s["pid"])]
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd="/")
+    if r.returncode != 0:
+        raise RuntimeError(f"could not stop the server: {r.stderr.strip()}")
+    for _ in range(240):
+        if not find_server():
+            return
+        time.sleep(0.5)
+    raise RuntimeError("the server did not stop within 120 s")
+
+
+def sync_for_test_user():
+    """Copy the build and hard-link the models into /opt/egd so the test user can read them."""
+    subprocess.run(["cp", "-a", "-u", BUILD_BIN + "/.", OPT + "/llama-bin/"], check=True)
+    for src in (MODEL, MMPROJ):
+        dst = OPT + "/models/" + os.path.basename(src)
+        if not (os.path.exists(dst) and os.path.samefile(src, dst)):
+            if os.path.lexists(dst):
+                os.remove(dst)
+            os.link(src, dst)
+
+
+def ensure_server(cfg):
+    want = server_argv(cfg)
+    want_user = TEST_USER if cfg["isolated"] else pwd.getpwuid(os.getuid()).pw_name
+    s = find_server()
+    if s and s["argv"] == want and s["user"] == want_user and healthy():
+        say("server already running with the requested flags")
+        return s
+    if s:
+        stop_server()
+    os.makedirs(LOGS + "/server", exist_ok=True)
+    logf = open(os.path.join(LOGS, "server", time.strftime("llama-server-%Y%m%d-%H%M%S.log")), "w")
+    if cfg["isolated"]:
+        sync_for_test_user()
+        cmd = ["sudo", "-n", "-H", "-u", TEST_USER, "env", "LD_LIBRARY_PATH=" + OPT + "/llama-bin"] + want
+        cwd = OPT + "/runs"
+    else:
+        cmd, cwd = want, os.path.join(HOME, "egd-runs")
+        os.makedirs(cwd, exist_ok=True)
+    say("starting: " + " ".join(want) + f"  (user {want_user}, log {logf.name})")
+    proc = subprocess.Popen(cmd, cwd=cwd, stdout=logf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                            start_new_session=True)
+    for _ in range(300):
+        if healthy():
+            s = find_server()
+            if not s or s["argv"] != want or s["user"] != want_user:
+                raise RuntimeError(f"server is up but does not match the request: {s}")
+            say(f"server ready, pid {s['pid']}")
+            return s
+        if proc.poll() is not None:
+            raise RuntimeError(f"llama-server exited with code {proc.returncode}, see {logf.name}")
+        time.sleep(1)
+    raise RuntimeError("server did not become healthy within 300 s")
+
+
+# ---------- runs ----------
+
+def clean_cfg(c):
+    cfg = {
+        "prompt_dir": str(c.get("prompt_dir", "")),
+        "test": str(c.get("test", "")),
+        "system": str(c.get("system", "")),
+        "temperature": None if c.get("temperature") in ("", None) else float(c["temperature"]),
+        "seed": None if c.get("seed") in ("", None) else int(c["seed"]),
+        "n_max": int(c.get("n_max", 2)),
+        "compare": bool(c.get("compare", False)),  # offer the harness's compare_to_task tool
+        "report": bool(c.get("report", False)),    # offer the harness's check_report tool and label tool results
+        "foreach": bool(c.get("foreach", False)),  # offer the harness's for_each tool
+        "effort": re.sub(r"[^a-z]", "", str(c.get("effort", ""))),  # "" keeps the chat template's default
+        "max_turns": int(c.get("max_turns", 60)),
+        "tools": [t for t in c.get("tools", []) if t in ALL_TOOLS],
+        "agent": bool(c.get("agent", True)),
+        "isolated": bool(c.get("isolated", True)),
+        "clear": bool(c.get("clear", True)),
+        "verify": bool(c.get("verify", True)),
+        "run_id": re.sub(r"[^A-Za-z0-9._-]", "", str(c.get("run_id", ""))),
+    }
+    if not 0 <= cfg["n_max"] <= 16:
+        raise ValueError("n-max must be between 0 and 16")
+    if cfg["isolated"] and not test_user_ready():
+        raise ValueError(f"the test user '{TEST_USER}' is not set up; run setup_egd_user.sh or untick 'isolated'")
+    return cfg
+
+
+def do_run(cfg):
+    try:
+        info = scan_prompt_dir(cfg["prompt_dir"])
+        if cfg["test"] not in info["tests"] or cfg["system"] not in info["systems"]:
+            raise RuntimeError(f"test or prompt version not found in '{cfg['prompt_dir']}' (is the drive mounted?)")
+        system = os.path.join(cfg["prompt_dir"], f"system-{cfg['system']}.txt")
+        prompt = os.path.join(cfg["prompt_dir"], f"{cfg['test']}_prompt.txt")
+        verify = info["verify"].get(cfg["test"]) if cfg["verify"] else None
+        run_id = cfg["run_id"] or f"{cfg['test']}-{cfg['system']}"
+        srv = ensure_server(cfg)
+        if cfg["isolated"]:
+            # the prompts say "Work in ~/egd-runs/<test>": for the test user that is its own home
+            runs_root = os.path.join(pwd.getpwnam(TEST_USER).pw_dir, "egd-runs")
+            workdir = f"{runs_root}/{cfg['test']}"
+            if cfg["clear"]:
+                th = pwd.getpwnam(TEST_USER).pw_dir
+                for root, extra in ((OPT + "/runs", []), (th, ["!", "-name", ".*"])):
+                    subprocess.run(["sudo", "-n", "-u", TEST_USER, "find", root, "-mindepth", "1", "-maxdepth", "1"]
+                                   + extra + ["-exec", "rm", "-rf", "--", "{}", "+"], check=True, cwd="/")
+                say(f"cleared {OPT}/runs, {th} (not dotfiles) and the test user's files in /tmp")
+        else:
+            workdir = os.path.join(HOME, "egd-runs", cfg["test"])
+        cmd = [sys.executable, HARNESS, "--run-id", run_id, "--system", system, "--prompt", prompt,
+               "--workdir", workdir, "--tools", ",".join(cfg["tools"]), "--max-turns", str(cfg["max_turns"])]
+        if cfg["clear"]:
+            cmd.append("--clear")
+        if cfg["isolated"]:
+            cmd += ["--run-as", TEST_USER, "--runs-root", runs_root]
+        if cfg["temperature"] is not None:
+            cmd += ["--temperature", str(cfg["temperature"])]
+        if cfg["seed"] is not None:
+            cmd += ["--seed", str(cfg["seed"])]
+        if cfg["effort"]:
+            cmd += ["--reasoning-effort", cfg["effort"]]
+        task_tools = [t for t, on in (("compare_to_task", cfg["compare"]), ("check_report", cfg["report"]),
+                                      ("for_each", cfg["foreach"])) if on]
+        if task_tools:
+            cmd += ["--task-tools", ",".join(task_tools)]
+        if verify:
+            cmd += ["--verify", verify]
+        say(f"running {run_id}: verify {'on' if verify else 'off'}, clear {'on' if cfg['clear'] else 'OFF'}")
+        p = subprocess.run(cmd, capture_output=True, text=True, cwd="/")
+        if p.returncode != 0:
+            raise RuntimeError(f"harness exit {p.returncode}: {(p.stderr or p.stdout).strip()[-800:]}")
+        summary = json.loads(p.stdout)
+        json.dump({"config": cfg, "server_argv": srv["argv"], "server_user": srv["user"], "workdir": workdir},
+                  open(os.path.join(summary["folder"], "launcher.json"), "w"), indent=1)
+        say(f"done {run_id}: {summary['completion_tokens']} tokens, {summary['gen_tokens_per_second']} t/s, "
+            f"finished {summary['finished']}, verify exit {summary['verify_exit']}")
+    except Exception as e:
+        say(f"ERROR: {e}")
+    finally:
+        state["busy"] = False
+
+
+def do_server(action, cfg):
+    try:
+        if action == "stop":
+            stop_server()
+            say("server stopped")
+        else:
+            ensure_server(cfg)
+    except Exception as e:
+        say(f"ERROR: {e}")
+    finally:
+        state["busy"] = False
+
+
+def list_runs():
+    rows = []
+    for f in glob.glob(os.path.join(LOGS, "*", "summary.json")):
+        try:
+            s = json.load(open(f))
+        except (OSError, ValueError):
+            continue
+        folder = os.path.dirname(f)
+        row = {"name": os.path.basename(folder), "mtime": os.path.getmtime(f), **s}
+        try:
+            l = json.load(open(os.path.join(folder, "launcher.json")))
+            c = l["config"]
+            row.update(test=c["test"], system=c["system"], temperature=c["temperature"], seed=c["seed"],
+                       n_max=c["n_max"], isolated=c["isolated"], clear=c["clear"], n_tools=len(c["tools"]))
+        except (OSError, ValueError, KeyError):
+            pass
+        rows.append(row)
+    rows.sort(key=lambda r: -r["mtime"])
+    return rows
+
+
+# ---------- web ----------
+
+PAGE = r"""<!doctype html><html><head><meta charset="utf-8"><title>E-GD launcher</title>
+<style>
+body{font:14px system-ui,sans-serif;margin:20px;max-width:1200px;color:#222;background:#fafafa}
+h1{font-size:20px} h2{font-size:15px;margin-top:22px}
+fieldset{border:1px solid #ccc;border-radius:6px;margin:0 0 10px;padding:10px 12px;background:#fff}
+label{display:inline-block;margin:4px 14px 4px 0} input[type=text],input[type=number],select{font:inherit;padding:2px 4px}
+input[type=number]{width:70px} #prompt_dir{width:420px}
+button{font:inherit;padding:5px 12px;margin-right:8px} button:disabled{opacity:.5}
+table{border-collapse:collapse;width:100%;background:#fff} th,td{border:1px solid #ddd;padding:4px 8px;text-align:right;white-space:nowrap}
+th{background:#eee} td:first-child,th:first-child{text-align:left}
+pre{background:#111;color:#ddd;padding:10px;border-radius:6px;height:190px;overflow:auto;font-size:12px;white-space:pre-wrap}
+.ok{color:#0a7a2f;font-weight:600}.bad{color:#b00020;font-weight:600}.warn{color:#b26a00}
+#srv{font-family:monospace;font-size:12px;word-break:break-all}
+</style></head><body>
+<h1>E-GD launcher</h1>
+<fieldset><legend>Test</legend>
+<label>Prompt folder <input type="text" id="prompt_dir"></label><button id="rescan">Rescan</button><span id="dirmsg"></span><br>
+<label>Test <select id="test"></select></label>
+<label>Prompt version <select id="system"></select></label>
+<label>Run id <input type="text" id="run_id" placeholder="auto: test-version"></label><br>
+<label>Temperature <input type="number" id="temperature" value="0" step="0.1" min="0"></label>
+<label>Seed <input type="number" id="seed" value="1"></label>
+<label>Reasoning effort <select id="effort"><option value="">template default (xhigh)</option><option>low</option><option>medium</option><option>xhigh</option></select></label>
+<label>Max turns <input type="number" id="max_turns" value="60" min="1"></label>
+<label><input type="checkbox" id="clear" checked> Clear run folders first (untick only for a contamination test)</label>
+<label><input type="checkbox" id="verify" checked> Run verify script</label>
+<label><input type="checkbox" id="compare"> Offer compare_to_task (harness tool, rule 14)</label>
+<label><input type="checkbox" id="foreach"> Offer for_each (harness tool, rules 4 and 15)</label>
+<label><input type="checkbox" id="report"> Offer check_report and label tool results E1, E2, ... (rules 8, 12, 13)</label>
+</fieldset>
+<fieldset><legend>Server</legend>
+<label>n-max <input type="number" id="n_max" value="2" min="0" max="16"></label>
+<label><input type="checkbox" id="agent" checked> --agent</label>
+<label><input type="checkbox" id="isolated"> Run as test user <span id="isomsg"></span></label><br>
+<span id="tools"></span>
+<div id="srv"></div>
+</fieldset>
+<button id="run">Run test</button><button id="start">Start or restart server only</button><button id="stop">Stop server</button>
+<h2>Launcher log</h2><pre id="log"></pre>
+<h2>Runs</h2><table id="runs"></table>
+<script>
+const $=id=>document.getElementById(id), TOOLS=__TOOLS__;
+$('tools').innerHTML=TOOLS.map(t=>`<label><input type="checkbox" class="tool" value="${t}" ${t=='get_info'?'':'checked'}> ${t}</label>`).join('');
+const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});return r.json();}
+function cfg(){return {prompt_dir:$('prompt_dir').value,test:$('test').value,system:$('system').value,run_id:$('run_id').value,
+ temperature:$('temperature').value,seed:$('seed').value,effort:$('effort').value,max_turns:$('max_turns').value,n_max:$('n_max').value,
+ agent:$('agent').checked,isolated:$('isolated').checked,clear:$('clear').checked,verify:$('verify').checked,compare:$('compare').checked,report:$('report').checked,foreach:$('foreach').checked,
+ tools:[...document.querySelectorAll('.tool:checked')].map(x=>x.value)};}
+async function options(first){
+ const o=await api('/api/options?dir='+encodeURIComponent(first?'':$('prompt_dir').value));
+ if(first)$('prompt_dir').value=o.prompts.dir;
+ const keepT=$('test').value,keepS=$('system').value;
+ $('test').innerHTML=o.prompts.tests.map(t=>`<option>${esc(t)}</option>`).join('');
+ $('system').innerHTML=o.prompts.systems.map(t=>`<option>${esc(t)}</option>`).join('');
+ if(o.prompts.tests.includes(keepT))$('test').value=keepT;
+ if(o.prompts.systems.includes(keepS))$('system').value=keepS;
+ $('dirmsg').innerHTML=o.prompts.exists?` ${o.prompts.tests.length} tests, ${o.prompts.systems.length} prompt versions, verify for: ${esc(Object.keys(o.prompts.verify).join(', ')||'none')}`:' <span class="bad">folder not found (drive not mounted?)</span>';
+ if(first){$('isolated').checked=o.test_user_ready;}
+ $('isolated').disabled=!o.test_user_ready;
+ $('isomsg').innerHTML=o.test_user_ready?'('+esc(o.test_user)+')':'<span class="warn">(not set up: runs are NOT isolated from your home folder)</span>';
+}
+async function poll(){
+ const s=await api('/api/status');
+ const atEnd=$('log').scrollTop+$('log').clientHeight>=$('log').scrollHeight-20;
+ $('log').textContent=s.log.join('\n'); if(atEnd)$('log').scrollTop=$('log').scrollHeight;
+ for(const b of ['run','start','stop'])$(b).disabled=s.busy;
+ $('srv').innerHTML=s.server?`running: pid ${s.server.pid}, user <b>${esc(s.server.user)}</b>, ${s.healthy?'healthy':'<span class="warn">not ready</span>'}<br>${esc(s.server.argv.join(' '))}`:'<span class="warn">llama-server is not running</span>';
+ const rows=await api('/api/runs'); const v=x=>x==null?'':esc(x);
+ $('runs').innerHTML='<tr><th>Run</th><th>Test</th><th>Prompt</th><th>Temp</th><th>Seed</th><th>n-max</th><th>Effort</th><th>Task tools</th><th>Isolated</th><th>Cleared</th><th>Turns</th><th>Tool calls</th><th>Tokens</th><th>t/s</th><th>Wall s</th><th>Finished</th><th>Verify</th><th>Files</th></tr>'+
+ rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${v(r.test)}</td><td>${v(r.system)}</td><td>${v(r.temperature)}</td><td>${v(r.seed)}</td><td>${v(r.n_max)}</td><td>${v(r.reasoning_effort)}</td><td>${esc((r.task_tools||[]).join(", "))}</td><td>${r.isolated==null?'':r.isolated?'yes':'<span class="bad">no</span>'}</td><td>${r.clear==null?'':r.clear?'yes':'<span class="warn">no</span>'}</td><td>${v(r.turns)}</td><td>${v(r.tool_calls)}</td><td>${v(r.completion_tokens)}</td><td>${v(r.gen_tokens_per_second)}</td><td>${v(r.wall_seconds)}</td><td>${r.finished?'yes':'<span class="bad">no</span>'}</td><td>${r.verify_exit==null?'not run':r.verify_exit===0?'<span class="ok">pass</span>':'<span class="bad">fail ('+r.verify_exit+')</span>'}</td><td><a href="/log/${encodeURIComponent(r.name)}/transcript.md" target="_blank">transcript</a> <a href="/log/${encodeURIComponent(r.name)}/events.jsonl" target="_blank">events</a></td></tr>`).join('');
+}
+async function act(path,body){const r=await api(path,body); if(r.error)alert(r.error); poll();}
+$('run').onclick=()=>act('/api/run',cfg());
+$('start').onclick=()=>act('/api/server',{action:'start',cfg:cfg()});
+$('stop').onclick=()=>act('/api/server',{action:'stop',cfg:cfg()});
+$('rescan').onclick=()=>options(false);
+options(true).then(poll); setInterval(poll,2000);
+</script></body></html>"""
+
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def send(self, code, body, ctype="application/json"):
+        b = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(b)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(b)
+
+    def local_only(self):
+        # refuse requests made by other web pages or under another host name
+        host = self.headers.get("Host", "")
+        origin = self.headers.get("Origin")
+        ok = (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
+        return host in ok and (origin is None or origin in tuple("http://" + h for h in ok))
+
+    def do_GET(self):
+        if not self.local_only():
+            return self.send(403, {"error": "forbidden"})
+        path, _, query = self.path.partition("?")
+        if path == "/":
+            return self.send(200, PAGE.replace("__TOOLS__", json.dumps(ALL_TOOLS)), "text/html")
+        if path == "/api/options":
+            d = urllib.request.unquote(query[4:]) if query.startswith("dir=") else ""
+            return self.send(200, {"prompts": scan_prompt_dir(d or default_prompt_dir()),
+                                   "test_user": TEST_USER, "test_user_ready": test_user_ready()})
+        if path == "/api/status":
+            with lock:
+                log = list(state["log"])
+            return self.send(200, {"busy": state["busy"], "log": log, "server": find_server(), "healthy": healthy()})
+        if path == "/api/runs":
+            return self.send(200, list_runs())
+        m = re.fullmatch(r"/log/([A-Za-z0-9._%-]+)/(transcript\.md|events\.jsonl|summary\.json|launcher\.json)", path)
+        if m:
+            name = urllib.request.unquote(m.group(1))
+            f = os.path.join(LOGS, name, m.group(2))
+            if "/" not in name and name not in (".", "..") and os.path.isfile(f):
+                return self.send(200, open(f, "rb").read(), "text/plain")
+        self.send(404, {"error": "not found"})
+
+    def do_POST(self):
+        if not self.local_only() or "application/json" not in self.headers.get("Content-Type", ""):
+            return self.send(403, {"error": "forbidden"})
+        try:
+            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            if self.path == "/api/run":
+                cfg, target, args = clean_cfg(body), do_run, None
+                args = (cfg,)
+            elif self.path == "/api/server":
+                action = body.get("action")
+                if action not in ("start", "stop"):
+                    raise ValueError("bad action")
+                args = (action, clean_cfg(body.get("cfg", {})) if action == "start" else None)
+                target = do_server
+            else:
+                return self.send(404, {"error": "not found"})
+        except (ValueError, TypeError, KeyError) as e:
+            return self.send(400, {"error": str(e)})
+        with lock:
+            if state["busy"]:
+                return self.send(409, {"error": "a job is already running"})
+            state["busy"] = True
+        threading.Thread(target=target, args=args, daemon=True).start()
+        self.send(200, {"ok": True})
+
+
+if __name__ == "__main__":
+    os.makedirs(LOGS, exist_ok=True)
+    print(f"E-GD launcher on http://127.0.0.1:{PORT}  (Ctrl+C to quit; llama-server keeps running)")
+    ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

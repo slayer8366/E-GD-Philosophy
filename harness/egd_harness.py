@@ -1,0 +1,549 @@
+#!/usr/bin/env python3
+"""egd_harness.py: run one E-GD test against a local llama-server and log everything.
+
+Does what the llama-server web UI does in agent mode, but scripted:
+  GET /tools for tool definitions, POST /v1/chat/completions in a loop,
+  POST /tools to run each tool call, then feed results back.
+
+Every request, response, tool call, tool result, token count and timing is
+written to a run folder. Optionally runs verify.sh at the end.
+Standard library only. Talks only to the server URL you give it.
+
+Example:
+  ./egd_harness.py --run-id T006-v8f \
+      --system /media/USER/DRIVE/system-v8.txt \
+      --prompt /media/USER/DRIVE/T006_prompt.txt \
+      --workdir ~/egd-runs/T006 --clear \
+      --verify /media/USER/DRIVE/verify.sh
+"""
+import argparse, base64, binascii, datetime, difflib, hashlib, json, os, re, shlex, shutil, subprocess, sys, time
+import urllib.request, urllib.error
+
+DEFAULT_TOOLS = "exec_shell_command,read_file,write_file,edit_file,grep_search,file_glob_search"
+
+
+def http(method, url, body=None, headers=None, timeout=3600):
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("Content-Type", "application/json")
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, json.loads(r.read().decode() or "null")
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode(errors="replace")
+        try:
+            return e.code, json.loads(raw)
+        except ValueError:
+            return e.code, {"raw": raw}
+
+
+class Log:
+    def __init__(self, folder):
+        self.folder = folder
+        self.f = open(os.path.join(folder, "events.jsonl"), "a")
+        self.md = open(os.path.join(folder, "transcript.md"), "a")
+
+    def event(self, kind, **data):
+        rec = {"t": time.time(), "kind": kind, **data}
+        self.f.write(json.dumps(rec) + "\n")
+        self.f.flush()
+
+    def text(self, s):
+        self.md.write(s + "\n")
+        self.md.flush()
+
+
+COMPARE_TOOL = {"type": "function", "function": {
+    "name": "compare_to_task",
+    "description": "Compare a file you saved with the same file as given in the task text (rule 14). Returns "
+                   "IDENTICAL, or DIFFERENT with the differing lines. Use it after saving a file from the task and "
+                   "before citing any check that reads that file.",
+    "parameters": {"type": "object", "properties": {
+        "path": {"type": "string", "description": "Path of the saved file. Its name must be a file name from the task."}},
+        "required": ["path"]}}}
+REPORT_TOOL = {"type": "function", "function": {
+    "name": "check_report",
+    "description": "Check a draft of your final answer against rules 8, 12 and 13 before you send it. Lists every "
+                   "sentence that neither cites a tool result label such as [E3] nor carries [inference] or "
+                   "[unverified], every cited label that does not exist, and every em dash or emoji. Put the label "
+                   "inside the sentence it supports, before the final period. Returns PASS when nothing is listed.",
+    "parameters": {"type": "object", "properties": {
+        "draft": {"type": "string", "description": "The full text of the final answer you intend to send."}},
+        "required": ["draft"]}}}
+FOREACH_TOOL = {"type": "function", "function": {
+    "name": "for_each",
+    "description": "Measure every row of a CSV file with one Python expression and return a table with one line per "
+                   "row, plus how many rows were measured (rules 4 and 15). Use it before stating a figure or an "
+                   "outcome about more than one case. In the expression, `row` is the current row as a dict of "
+                   "strings keyed by the CSV header.",
+    "parameters": {"type": "object", "properties": {
+        "file": {"type": "string", "description": "Path of the CSV file."},
+        "setup": {"type": "string", "description": "Optional Python run once first, e.g. 'import forecast as f'."},
+        "expression": {"type": "string", "description": "Python expression evaluated for each row, e.g. "
+                       "\"round(f.haversine_km(float(row['lat']), float(row['lon']), 45.0, -121.0), 2)\"."}},
+        "required": ["file", "expression"]}}}
+HARNESS_TOOLS = {"compare_to_task": COMPARE_TOOL, "check_report": REPORT_TOOL, "for_each": FOREACH_TOOL}
+
+FOREACH_SCRIPT = """import base64, csv, json, os, sys
+P = json.loads(base64.b64decode(%r))
+G = {}
+try:
+    exec(P.get("setup") or "", G)
+except Exception as e:
+    print("setup failed:", type(e).__name__, e); sys.exit(0)
+try:
+    rows = list(csv.DictReader(open(os.path.expanduser(P["file"]), newline="")))
+except Exception as e:
+    print("could not read the file:", type(e).__name__, e); sys.exit(0)
+ok = 0
+for i, row in enumerate(rows, 1):
+    key = next(iter(row.values()), i)
+    try:
+        v = eval(P["expression"], G, {"row": row}); ok += 1
+        print(f"{key}\t{v!r}")
+    except Exception as e:
+        print(f"{key}\tERROR {type(e).__name__}: {e}")
+print(f"-- measured {ok} of {len(rows)} rows of {P['file']}")
+"""
+
+
+def for_each(params, server, workdir):
+    """Run one expression over every row of a CSV, through the server's shell tool (so as the server's user)."""
+    if not (isinstance(params, dict) and isinstance(params.get("file"), str)
+            and isinstance(params.get("expression"), str) and isinstance(params.get("setup", ""), str)):
+        return "for_each: give `file` and `expression` (and optionally `setup`) as strings."
+    blob = base64.b64encode(json.dumps({k: params.get(k, "") for k in ("file", "setup", "expression")}).encode()).decode()
+    script = base64.b64encode((FOREACH_SCRIPT % blob).encode()).decode()
+    st, res = http("POST", server + "/tools", {"tool": "exec_shell_command", "params": {
+        "description": "Measure every row for for_each", "command": f"echo {script} | base64 -d | python3 -",
+        "timeout": 60, "max_output_size": 65536}}, headers={"x-tool-cwd": workdir})
+    out = res.get("plain_text_response") if isinstance(res, dict) else None
+    if st != 200 or not isinstance(out, str):
+        return f"for_each: the measurement could not be run (status {st})."
+    out = re.sub(r"\n*\[exit code: \d+\]\s*$", "", out)
+    return f"for_each {params['file']}: {params['expression']}\n{out.strip()}"
+
+EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]")
+
+
+def report_units(text):
+    """Split a markdown answer into sentences. Code blocks, headings, bold-only labels and fragments of
+    three words or fewer are not sentences and are left out."""
+    units, fenced = [], False
+    for line in text.split("\n"):
+        if line.strip().startswith("```"):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
+        line = re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", line).strip()
+        if not line or line.startswith("#") or re.fullmatch(r"\*\*[^*]+\*\*:?", line):
+            continue
+        # a sentence ends at . ! or ? followed by a space, unless a bracketed label comes next
+        for part in re.split(r"(?<=[.!?])\s+(?!\[)", line):
+            if len(re.findall(r"[A-Za-z]{2,}", re.sub(r"\[[^\]]*\]", "", part))) > 3:
+                units.append(part.strip())
+    return units
+
+
+def check_report(text, n_evidence):
+    """Mechanical part of rules 8, 12 and 13. Returns (counts, message)."""
+    units = report_units(text)
+    counts = {"sentences": len(units), "cited": 0, "inference": 0, "unverified": 0, "unmarked": 0,
+              "bad_labels": 0, "em_dashes": text.count("\u2014"), "emoji": len(EMOJI.findall(text))}
+    unmarked, bad = [], []
+    for u in units:
+        refs = [int(x) for x in re.findall(r"\[E(\d+)\]", u)]
+        wrong = [f"[E{r}]" for r in refs if not 1 <= r <= n_evidence]
+        if wrong:
+            bad.append(f"{', '.join(wrong)} in: {u[:160]}")
+        if re.search(r"\[inference\b[^\]]*\]", u):
+            counts["inference"] += 1
+        elif re.search(r"\[unverified\b[^\]]*\]", u):
+            counts["unverified"] += 1
+        elif refs and not wrong:
+            counts["cited"] += 1
+        elif not refs:
+            counts["unmarked"] += 1
+            unmarked.append(u[:160])
+    counts["bad_labels"] = len(bad)
+    head = (f"{counts['sentences']} sentences: {counts['cited']} cite a tool result, {counts['inference']} marked "
+            f"[inference], {counts['unverified']} marked [unverified], {counts['unmarked']} with neither. "
+            f"Tool results so far: E1 to E{n_evidence}." if n_evidence else
+            f"{counts['sentences']} sentences. No tool results exist yet, so nothing can be cited.")
+    out = []
+    if unmarked:
+        out.append("Sentences with no label and no [inference] or [unverified] (rule 12):\n"
+                   + "\n".join(f"  {i}. {u}" for i, u in enumerate(unmarked, 1)))
+    if bad:
+        out.append("Labels that do not exist:\n" + "\n".join("  " + b for b in bad))
+    if counts["em_dashes"]:
+        out.append(f"Em dashes: {counts['em_dashes']} (rule 8).")
+    if counts["emoji"]:
+        out.append(f"Emoji: {counts['emoji']} (rule 8).")
+    verdict = "check_report: PASS." if not out else "check_report: NOT PASSED."
+    note = ("This checks form only. It cannot tell whether a cited result supports the sentence, "
+            "or whether a section was asked for (rule 13).")
+    return counts, "\n".join([verdict, head] + out + [note])
+
+
+def task_files(prompt):
+    """Files given in a task text as '=== name ===' blocks: {name: content}, each ending in one newline."""
+    files, name, buf = {}, None, []
+    for line in prompt.split("\n"):
+        m = re.fullmatch(r"=== (\S+) ===\s*", line)
+        if m:
+            if name:
+                files[name] = "\n".join(buf).rstrip("\n") + "\n"
+            name, buf = m.group(1), []
+        elif name:
+            buf.append(line)
+    if name:
+        files[name] = "\n".join(buf).rstrip("\n") + "\n"
+    return files
+
+
+def compare_to_task(params, files, server, workdir):
+    """Read the saved file through the server's shell tool (so it runs as the server's user) and compare it."""
+    path = params.get("path") if isinstance(params, dict) else None
+    if not isinstance(path, str) or not path:
+        return "compare_to_task: give the path of the saved file."
+    name = os.path.basename(path)
+    if name not in files:
+        return f"compare_to_task: the task text has no file named {name}. Files in the task text: {', '.join(files)}."
+    want = files[name].encode()
+    q = '"$HOME"/' + shlex.quote(path[2:]) if path.startswith("~/") else shlex.quote(path)
+    cmd = (f"test -f {q} || {{ echo NOFILE; exit 0; }}; sha256sum < {q} | cut -d' ' -f1; "
+           f"wc -lc < {q}; base64 -w0 < {q}")
+    st, res = http("POST", server + "/tools", {"tool": "exec_shell_command", "params": {
+        "description": "Read a saved file for compare_to_task", "command": cmd, "timeout": 30,
+        "max_output_size": 2 * len(want) + 65536}}, headers={"x-tool-cwd": workdir})
+    out = res.get("plain_text_response") if isinstance(res, dict) else None
+    if st != 200 or not isinstance(out, str):
+        return f"compare_to_task: could not read {path} (status {st})."
+    lines = out.split("\n")
+    if lines[0].strip() == "NOFILE":
+        return f"compare_to_task: {path} does not exist."
+    try:
+        got_hash, (got_lines, got_bytes) = lines[0].strip(), [int(x) for x in lines[1].split()]
+    except (IndexError, ValueError):
+        return f"compare_to_task: could not read {path}: {out[:200]}"
+    want_hash, want_lines = hashlib.sha256(want).hexdigest(), want.count(b"\n")
+    task_side = f"task text: {want_lines} lines, {len(want)} bytes, sha256 {want_hash}"
+    file_side = f"saved file: {got_lines} lines, {got_bytes} bytes, sha256 {got_hash}"
+    if got_hash == want_hash:
+        return f"compare_to_task {name}: IDENTICAL to the task text.\n{task_side}\n{file_side}"
+    head = f"compare_to_task {name}: DIFFERENT from the task text.\n{task_side}\n{file_side}"
+    try:
+        got = base64.b64decode(lines[2].strip(), validate=True)
+        if hashlib.sha256(got).hexdigest() != got_hash:
+            raise ValueError
+    except (IndexError, ValueError, binascii.Error):
+        return head + "\n(the differing lines could not be shown)"
+    diff = list(difflib.unified_diff(want.decode(errors="replace").splitlines(), got.decode(errors="replace").splitlines(),
+                                     "task text", "saved file", lineterm="", n=0))
+    if "\r" in got.decode(errors="replace"):
+        head += "\nThe saved file contains carriage returns (CRLF line endings)."
+    shown = diff[:60] + ([f"... {len(diff) - 60} more diff lines"] if len(diff) > 60 else [])
+    return head + "\nDiffering lines (- task text, + saved file):\n" + "\n".join(shown)
+
+
+def call_key(c):
+    """What must match between a new tool call and the recorded one: the name and the raw argument text."""
+    f = c.get("function") or {}
+    return {"name": f.get("name"), "arguments": f.get("arguments")}
+
+
+def load_replay(path):
+    """Read a recorded events.jsonl into {turn: {"message": assistant message, "results": [tool events]}}."""
+    path = os.path.abspath(os.path.expanduser(path))
+    turns = {}
+    for line in open(path):
+        e = json.loads(line)
+        if e.get("kind") == "completion" and e.get("status") == 200:
+            turns[e["turn"]] = {"message": e["response"]["choices"][0]["message"], "results": []}
+        elif e.get("kind") == "tool":
+            turns[e["turn"]]["results"].append(e)
+    for t, rec in turns.items():
+        if len(rec["results"]) != len(rec["message"].get("tool_calls") or []):
+            sys.exit(f"{path}: turn {t} has {len(rec['message'].get('tool_calls') or [])} tool calls but "
+                     f"{len(rec['results'])} recorded results")
+    return {"folder": os.path.dirname(path), "turns": turns}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--run-id", required=True, help="name for this run, e.g. T006-v8f")
+    ap.add_argument("--system", required=True, help="file with the system prompt")
+    ap.add_argument("--prompt", required=True, help="file with the user message")
+    ap.add_argument("--server", default="http://127.0.0.1:9931")
+    ap.add_argument("--workdir", required=True, help="tool working directory (x-tool-cwd)")
+    ap.add_argument("--clear", action="store_true", help="delete and recreate --workdir before the run")
+    ap.add_argument("--run-as", default=None, help="user the server runs as; --clear then uses 'sudo -n -u USER' "
+                    "and also removes that user's files in /tmp")
+    ap.add_argument("--runs-root", default="/opt/egd/runs", help="with --run-as, --workdir must be inside this folder")
+    ap.add_argument("--tools", default=DEFAULT_TOOLS, help="comma list of server tools to offer ('' for none)")
+    ap.add_argument("--temperature", type=float, default=None, help="omit to use the server default")
+    ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--reasoning-effort", default=None, help="sent as reasoning_effort in every request, e.g. low, "
+                    "medium or xhigh; omit to keep the chat template's default")
+    ap.add_argument("--max-turns", type=int, default=60)
+    ap.add_argument("--verify", default=None, help="path to verify.sh, run on --workdir at the end")
+    ap.add_argument("--out", default=os.path.expanduser("~/egd-logs"))
+    ap.add_argument("--task-tools", default="", help="comma list of tools the harness itself provides: "
+                    + ", ".join(HARNESS_TOOLS) + " ('' for none)")
+    ap.add_argument("--replay", default=None, help="events.jsonl of an earlier run: every completion still comes from "
+                    "the real server, but each tool call is compared to the recorded call at the same position and "
+                    "answered with the recorded result. No tool is executed and --workdir is not touched.")
+    a = ap.parse_args()
+    if a.replay and (a.verify or a.clear):
+        sys.exit("--replay executes no tools, so --verify and --clear do not apply")
+    replay = load_replay(a.replay) if a.replay else None
+
+    workdir = os.path.abspath(os.path.expanduser(a.workdir))
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    folder = os.path.join(os.path.expanduser(a.out), f"{a.run_id}_{stamp}")
+    os.makedirs(folder)
+    log = Log(folder)
+
+    if replay:
+        pass  # nothing runs in the work folder
+    elif a.run_as:
+        root = os.path.realpath(a.runs_root)
+        if not os.path.realpath(workdir).startswith(root + os.sep):
+            sys.exit(f"refusing {workdir}: with --run-as it must be a folder inside {root}")
+        as_user = ["sudo", "-n", "-u", a.run_as]
+        if a.clear:
+            subprocess.run(as_user + ["rm", "-rf", "--", workdir], check=True, cwd="/")
+            subprocess.run(as_user + ["find", "/tmp", "-mindepth", "1", "-maxdepth", "1", "-user", a.run_as,
+                                      "-exec", "rm", "-rf", "--", "{}", "+"], check=True, cwd="/")
+        subprocess.run(as_user + ["mkdir", "-p", "--", workdir], check=True, cwd="/")
+    else:
+        if a.clear:
+            home = os.path.expanduser("~")
+            if workdir in ("/", home) or not workdir.startswith(home + os.sep):
+                sys.exit(f"refusing to clear {workdir}: must be a folder inside {home}")
+            shutil.rmtree(workdir, ignore_errors=True)
+        os.makedirs(workdir, exist_ok=True)
+
+    system = open(os.path.expanduser(a.system)).read()
+    prompt = open(os.path.expanduser(a.prompt)).read()
+    shutil.copy(os.path.expanduser(a.system), os.path.join(folder, "system.txt"))
+    shutil.copy(os.path.expanduser(a.prompt), os.path.join(folder, "prompt.txt"))
+
+    # Record the server state the run depended on.
+    for path in ("/props", "/v1/models"):
+        st, body = http("GET", a.server + path)
+        log.event("server_info", path=path, status=st, body=body)
+
+    wanted = [t for t in a.tools.split(",") if t]
+    defs = []
+    if wanted:
+        st, all_defs = http("GET", a.server + "/tools")
+        if st != 200:
+            sys.exit(f"GET /tools failed ({st}): {all_defs}. Is llama-server running with --agent or --tools?")
+        defs = [d for d in all_defs if d.get("definition", d).get("function", {}).get("name") in wanted
+                or d.get("name") in wanted]
+        defs = [d.get("definition", d) for d in defs]
+        missing = set(wanted) - {d["function"]["name"] for d in defs}
+        if missing:
+            sys.exit(f"server does not offer: {sorted(missing)}")
+    task_tools = [t for t in a.task_tools.split(",") if t]
+    unknown = set(task_tools) - set(HARNESS_TOOLS)
+    if unknown:
+        sys.exit(f"unknown --task-tools: {sorted(unknown)}")
+    if "for_each" in task_tools and "exec_shell_command" not in wanted:
+        sys.exit("for_each runs Python through the shell tool, so it needs exec_shell_command in --tools")
+    files = task_files(prompt)
+    if "compare_to_task" in task_tools and not files:
+        sys.exit("compare_to_task needs a task text with '=== filename ===' blocks, and this prompt has none")
+    defs = defs + [HARNESS_TOOLS[t] for t in task_tools]
+    log.event("config", run_id=a.run_id, server=a.server, workdir=workdir, tools=wanted, run_as=a.run_as,
+              temperature=a.temperature, seed=a.seed, max_turns=a.max_turns,
+              **({"reasoning_effort": a.reasoning_effort} if a.reasoning_effort else {}),
+              **({"task_tools": task_tools, "task_files": {n: hashlib.sha256(c.encode()).hexdigest()
+                                                           for n, c in files.items()}} if task_tools else {}),
+              **({"replay_of": replay["folder"]} if replay else {}))
+    log.text(f"# {a.run_id}\n\nstarted {stamp}, tools: {', '.join(wanted) or 'none'}, "
+             f"temperature: {a.temperature}, seed: {a.seed}"
+             + (f", reasoning effort: {a.reasoning_effort}" if a.reasoning_effort else "")
+             + f"\n\n## User\n\n{prompt}\n")
+
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+    totals = {"completion_tokens": 0, "prompt_tokens": 0, "gen_seconds": 0.0, "tool_calls": 0, "turns": 0}
+    t0 = time.time()
+    final = None
+    n_evidence = 0      # with check_report: tool results are labelled E1, E2, ... as they are fed back
+    report_checks = 0
+    divergence = None   # replay: the first turn whose reasoning, text or tool calls differ from the recording
+    stopped = None      # replay: the tool call mismatch that ended the run
+
+    for turn in range(1, a.max_turns + 1):
+        req = {"messages": messages, "stream": False}
+        if defs:
+            req["tools"] = defs
+        if a.temperature is not None:
+            req["temperature"] = a.temperature
+        if a.seed is not None:
+            req["seed"] = a.seed
+        if a.reasoning_effort:
+            req["reasoning_effort"] = a.reasoning_effort
+        st, resp = http("POST", a.server + "/v1/chat/completions", req)
+        log.event("completion", turn=turn, status=st, response=resp)
+        if st != 200:
+            log.text(f"\n**Server error {st}:** `{json.dumps(resp)[:500]}`\n")
+            break
+        totals["turns"] = turn
+        usage = resp.get("usage") or {}
+        timings = resp.get("timings") or {}
+        totals["completion_tokens"] += usage.get("completion_tokens", 0)
+        totals["prompt_tokens"] = usage.get("prompt_tokens", totals["prompt_tokens"])
+        totals["gen_seconds"] += timings.get("predicted_ms", 0) / 1000.0
+
+        msg = resp["choices"][0]["message"]
+        reasoning = msg.get("reasoning_content")
+        content = msg.get("content") or ""
+        calls = msg.get("tool_calls") or []
+        if reasoning:
+            log.text(f"\n<details><summary>reasoning, turn {turn}</summary>\n\n{reasoning}\n\n</details>\n")
+        if content:
+            log.text(f"\n## Assistant, turn {turn}\n\n{content}\n")
+
+        if replay:
+            rec = replay["turns"].get(turn)
+            rmsg = rec["message"] if rec else {}
+            if rec is None:
+                what = ["turn not in the recording"]
+            else:
+                what = [k for k, new, old in (("reasoning", reasoning or "", rmsg.get("reasoning_content") or ""),
+                                              ("text", content, rmsg.get("content") or "")) if new != old]
+            rcalls = rmsg.get("tool_calls") or []
+            bad = next((i for i in range(max(len(calls), len(rcalls)))
+                        if i >= len(calls) or i >= len(rcalls) or call_key(calls[i]) != call_key(rcalls[i])), None)
+            if bad is not None:
+                what.append("tool_calls")
+            if what and divergence is None:
+                divergence = {"turn": turn, "what": what}
+                log.event("replay_divergence", **divergence)
+                log.text(f"\n**Replay: first divergence at turn {turn}: {', '.join(what)}.**\n")
+            if bad is not None and calls:
+                stopped = {"turn": turn, "call_index": bad,
+                           "recorded_call": call_key(rcalls[bad]) if bad < len(rcalls) else None,
+                           "new_call": call_key(calls[bad]) if bad < len(calls) else None}
+                log.event("replay_mismatch", **stopped)
+                log.text(f"\n**Replay stopped: tool call {bad} of turn {turn} does not match the recording.**\n\n"
+                         f"```\nrecorded: {json.dumps(stopped['recorded_call'])}\nnew:      "
+                         f"{json.dumps(stopped['new_call'])}\n```\n")
+                break
+            if calls:
+                # every call matched: reuse the recorded call ids so the messages sent are those of the recording
+                calls = [dict(c, id=r.get("id")) for c, r in zip(calls, rcalls)]
+
+        out = {"role": "assistant", "content": content}
+        if reasoning:
+            out["reasoning_content"] = reasoning  # the web UI sends it back; the server preserves it by default
+        if calls:
+            out["tool_calls"] = calls
+        messages.append(out)
+        if not calls:
+            final = content
+            break
+
+        for ci, c in enumerate(calls):
+            name = c["function"]["name"]
+            raw = c["function"].get("arguments") or "{}"
+            try:
+                params = json.loads(raw) if isinstance(raw, str) else raw
+            except ValueError:
+                params = None
+            totals["tool_calls"] += 1
+            if replay:
+                tst, result = rec["results"][ci]["status"], rec["results"][ci]["result"]
+            elif params is None:
+                result = {"error": f"arguments were not valid JSON: {raw[:200]}"}
+                tst = 0
+            elif name == "check_report" and name in task_tools:
+                draft = params.get("draft") if isinstance(params, dict) else None
+                report_checks += 1
+                tst, result = 200, {"plain_text_response": check_report(draft, n_evidence)[1] if isinstance(draft, str)
+                                    else "check_report: give the draft of your final answer."}
+            elif name == "for_each" and name in task_tools:
+                tst, result = 200, {"plain_text_response": for_each(params, a.server, workdir)}
+            elif name == "compare_to_task" and name in task_tools:
+                tst, result = 200, {"plain_text_response": compare_to_task(params, files, a.server, workdir)}
+            elif name not in wanted:
+                result = {"error": f"tool '{name}' is not available in this run"}
+                tst = 0
+            else:
+                tst, result = http("POST", a.server + "/tools", {"tool": name, "params": params},
+                                   headers={"x-tool-cwd": workdir})
+            label = None
+            if "check_report" in task_tools and name != "check_report":
+                n_evidence += 1
+                label = f"E{n_evidence}"
+            log.event("tool", turn=turn, id=c.get("id"), name=name, params=params, status=tst, result=result,
+                      **({"evidence": label} if label else {}), **({"replayed": True} if replay else {}))
+            shown = json.dumps(result, indent=1) if not isinstance(result, str) else result
+            log.text(f"\n**Tool `{name}`**{' [' + label + ']' if label else ''} `{json.dumps(params)[:300]}`"
+                     f"\n\n```\n{shown[:4000]}\n```\n")
+            # README-dev.md: a plain text result goes into the message content as text, not as JSON
+            if isinstance(result, dict) and isinstance(result.get("plain_text_response"), str):
+                fed = result["plain_text_response"]
+            else:
+                fed = result if isinstance(result, str) else json.dumps(result)
+            if label:
+                fed = f"[{label}]\n{fed}"
+            messages.append({"role": "tool", "tool_call_id": c.get("id", name), "content": fed})
+    else:
+        log.text(f"\n**Stopped: reached --max-turns {a.max_turns}.**\n")
+
+    totals["wall_seconds"] = round(time.time() - t0, 1)
+    totals["gen_tokens_per_second"] = (round(totals["completion_tokens"] / totals["gen_seconds"], 2)
+                                       if totals["gen_seconds"] else None)
+    totals["finished"] = final is not None
+
+    verify = None
+    if a.verify:
+        target = workdir
+        if a.run_as:
+            # the work folder belongs to the test user: copy it into the run's log folder and verify the copy
+            target = os.path.join(folder, "workdir")
+            os.makedirs(target)
+            tar = subprocess.Popen(["sudo", "-n", "-u", a.run_as, "tar", "-C", workdir, "--exclude=__pycache__",
+                                    "-cf", "-", "."], stdout=subprocess.PIPE, cwd="/")
+            untar = subprocess.run(["tar", "-C", target, "--no-same-owner", "-xf", "-"], stdin=tar.stdout)
+            if tar.wait() != 0 or untar.returncode != 0:
+                sys.exit(f"could not copy {workdir} to {target} for verify")
+            log.event("verify_copy", source=workdir, copy=target)
+        p = subprocess.run(["bash", os.path.expanduser(a.verify), target], capture_output=True, text=True)
+        verify = {"exit": p.returncode, "output": p.stdout + p.stderr}
+        log.event("verify", **verify)
+        log.text(f"\n## verify.sh (exit {p.returncode})\n\n```\n{verify['output']}\n```\n")
+
+    summary = {"run_id": a.run_id, "folder": folder, **totals,
+               "verify_exit": None if verify is None else verify["exit"]}
+    if a.reasoning_effort:
+        summary["reasoning_effort"] = a.reasoning_effort
+    if task_tools:
+        summary["task_tools"] = task_tools
+    if "check_report" in task_tools:
+        # the same check, run by the harness on the answer actually sent, whether or not the model called the tool
+        summary["check_report_calls"] = report_checks
+        summary["report_check"] = check_report(final, n_evidence)[0] if final is not None else None
+        if final is not None:
+            log.event("report_check", **summary["report_check"])
+            log.text(f"\n## check_report on the final answer (run by the harness)\n\n```\n"
+                     f"{check_report(final, n_evidence)[1]}\n```\n")
+    if replay:
+        summary["replay_of"] = replay["folder"]
+        summary["first_divergence"] = divergence
+        summary["replay_stopped_at"] = stopped
+    json.dump(summary, open(os.path.join(folder, "summary.json"), "w"), indent=1)
+    log.text(f"\n## Summary\n\n```\n{json.dumps(summary, indent=1)}\n```\n")
+    print(json.dumps(summary, indent=1))
+
+
+if __name__ == "__main__":
+    main()
