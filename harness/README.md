@@ -23,6 +23,7 @@ Added under RECORD.md 2026-11-28-01. The files are byte-for-byte copies of the o
   - `compare_to_task` compares a saved file with the same file as given in the task text.
   - `check_report` labels every tool result (E1, E2, ...) and checks a draft answer for sentences that cite no label and carry no [inference] or [unverified].
   - `for_each` runs one expression over every row of a CSV file and states how many rows were measured.
+- `--report-sections` holds the final answer to the five disclosure sections of RECORDING.md, "Reports". The harness records which are present, which say None, and how many items each holds, and `check_report` lists any that are missing.
 
 ## What is not here, and why
 

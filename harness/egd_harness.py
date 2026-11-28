@@ -128,6 +128,35 @@ def for_each(params, server, workdir):
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]")
 
 
+SECTIONS = ["Confirmed against inferred", "Could not determine", "Premises that were wrong",
+            "Decided beyond scope", "Observed, not asked"]
+
+
+def disclosure_sections(text):
+    """The five disclosure sections of a report (RECORDING.md, "Reports"). Returns (found, body_lines):
+    found maps each section name to None when absent, else {"none": bool, "items": int}; body_lines is the
+    set of line numbers that belong to a section, so the sentence check can leave them out."""
+    lines = text.split("\n")
+    starts = []
+    for i, line in enumerate(lines):
+        bare = re.sub(r"^[\s#>*_\-\d.)]+", "", line).lower()
+        for name in SECTIONS:
+            if bare.startswith(name.lower()):
+                starts.append((i, name))
+                break
+    found, body = {name: None for name in SECTIONS}, set()
+    for k, (i, name) in enumerate(starts):
+        end = starts[k + 1][0] if k + 1 < len(starts) else len(lines)
+        first = re.sub(r"^[\s#>*_\-\d.)]+", "", lines[i])[len(name):]
+        chunk = [first] + lines[i + 1:end]
+        items = [c for c in (re.sub(r"^[\s:*_\-\d.)]+", "", x).strip() for x in chunk) if c]
+        none = len(items) == 1 and re.fullmatch(r"none\W*", items[0].lower()) is not None
+        if found[name] is None:
+            found[name] = {"none": none, "items": 0 if none else len(items)}
+        body.update(range(i, end))
+    return found, body
+
+
 def report_units(text):
     """Split a markdown answer into sentences. Code blocks, headings, bold-only labels and fragments of
     three words or fewer are not sentences and are left out."""
@@ -148,9 +177,16 @@ def report_units(text):
     return units
 
 
-def check_report(text, n_evidence):
-    """Mechanical part of rules 8, 12 and 13. Returns (counts, message)."""
-    units = report_units(text)
+def check_report(text, n_evidence, sections=False):
+    """Mechanical part of rules 8, 12 and 13. Returns (counts, message). With sections, the five disclosure
+    sections must be present, and their lines are not held to the sentence check."""
+    found = None
+    if sections:
+        found, body = disclosure_sections(text)
+        main = "\n".join("" if i in body else line for i, line in enumerate(text.split("\n")))
+    else:
+        main = text
+    units = report_units(main)
     counts = {"sentences": len(units), "cited": 0, "inference": 0, "unverified": 0, "unmarked": 0,
               "bad_labels": 0, "em_dashes": text.count("\u2014"), "emoji": len(EMOJI.findall(text))}
     unmarked, bad = [], []
@@ -183,6 +219,12 @@ def check_report(text, n_evidence):
         out.append(f"Em dashes: {counts['em_dashes']} (rule 8).")
     if counts["emoji"]:
         out.append(f"Emoji: {counts['emoji']} (rule 8).")
+    if found is not None:
+        counts["sections"] = found
+        counts["sections_missing"] = [n for n in SECTIONS if found[n] is None]
+        if counts["sections_missing"]:
+            out.append("Sections missing (rule 13). Each must appear, with its items or the word None:\n"
+                       + "\n".join("  " + n for n in counts["sections_missing"]))
     verdict = "check_report: PASS." if not out else "check_report: NOT PASSED."
     note = ("This checks form only. It cannot tell whether a cited result supports the sentence, "
             "or whether a section was asked for (rule 13).")
@@ -294,6 +336,8 @@ def main():
     ap.add_argument("--out", default=os.path.expanduser("~/egd-logs"))
     ap.add_argument("--task-tools", default="", help="comma list of tools the harness itself provides: "
                     + ", ".join(HARNESS_TOOLS) + " ('' for none)")
+    ap.add_argument("--report-sections", action="store_true", help="hold the final answer to the five disclosure "
+                    "sections: the harness checks it and records the result, and check_report requires them too")
     ap.add_argument("--replay", default=None, help="events.jsonl of an earlier run: every completion still comes from "
                     "the real server, but each tool call is compared to the recorded call at the same position and "
                     "answered with the recorded result. No tool is executed and --workdir is not touched.")
@@ -363,6 +407,7 @@ def main():
     log.event("config", run_id=a.run_id, server=a.server, workdir=workdir, tools=wanted, run_as=a.run_as,
               temperature=a.temperature, seed=a.seed, max_turns=a.max_turns,
               **({"reasoning_effort": a.reasoning_effort} if a.reasoning_effort else {}),
+              **({"report_sections": True} if a.report_sections else {}),
               **({"task_tools": task_tools, "task_files": {n: hashlib.sha256(c.encode()).hexdigest()
                                                            for n, c in files.items()}} if task_tools else {}),
               **({"replay_of": replay["folder"]} if replay else {}))
@@ -467,7 +512,8 @@ def main():
             elif name == "check_report" and name in task_tools:
                 draft = params.get("draft") if isinstance(params, dict) else None
                 report_checks += 1
-                tst, result = 200, {"plain_text_response": check_report(draft, n_evidence)[1] if isinstance(draft, str)
+                tst, result = 200, {"plain_text_response": check_report(draft, n_evidence, a.report_sections)[1]
+                                    if isinstance(draft, str)
                                     else "check_report: give the draft of your final answer."}
             elif name == "for_each" and name in task_tools:
                 tst, result = 200, {"plain_text_response": for_each(params, a.server, workdir)}
@@ -528,14 +574,15 @@ def main():
         summary["reasoning_effort"] = a.reasoning_effort
     if task_tools:
         summary["task_tools"] = task_tools
-    if "check_report" in task_tools:
+    if "check_report" in task_tools or a.report_sections:
         # the same check, run by the harness on the answer actually sent, whether or not the model called the tool
-        summary["check_report_calls"] = report_checks
-        summary["report_check"] = check_report(final, n_evidence)[0] if final is not None else None
+        if "check_report" in task_tools:
+            summary["check_report_calls"] = report_checks
+        counts, message = check_report(final, n_evidence, a.report_sections) if final is not None else (None, "")
+        summary["report_check"] = counts
         if final is not None:
-            log.event("report_check", **summary["report_check"])
-            log.text(f"\n## check_report on the final answer (run by the harness)\n\n```\n"
-                     f"{check_report(final, n_evidence)[1]}\n```\n")
+            log.event("report_check", **counts)
+            log.text(f"\n## check_report on the final answer (run by the harness)\n\n```\n{message}\n```\n")
     if replay:
         summary["replay_of"] = replay["folder"]
         summary["first_divergence"] = divergence
