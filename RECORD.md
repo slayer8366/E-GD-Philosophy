@@ -4178,3 +4178,101 @@ A later message from the session ended with two other numbered questions, about 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The branch was not yet pushed. Next free ID 2026-11-28-07.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-07
+
+**Timestamp:** 2026-11-28T17:12:45Z
+
+**Title:** Three rulings: the case for intent is not harvested yet; prompt version checks are observation entries on this branch; the second test task gets all its variants and prompts are validated
+
+**Continues:** 2026-11-28-06
+
+**What the operator was told before answering:** The session's message, 2026-11-28, ended:
+
+    1. Confirm or correct my reading of your first answer.
+    2. Where should each version check be recorded? I recommend an observation entry on the qwen3.8-27b-q6 branch per prompt version, so the check sits beside the harness it applies to.
+    3. The second task is on hold. My two questions about it are still open: all three variants or the complete one first, and whether to add a prompt-validation rule taken from BOOTSTRAP.md.
+
+The reading in point 1 was that "not yet, it's still early to be branding it properly. We will wait until the EGD evaluation is done" means the case in 2026-11-28-03 is not harvested into Test-1 yet. The three variants in point 3 were a second test task written in this method's full prompt format: one complete, one with a required element left out, and one with a planted conflict.
+
+**The operator, verbatim:** 2026-11-28:
+
+    1 confirmed 
+    2 an observation entry on the branch will work
+    3 a) all variations b) yes prompts should be validated. Is it in there that actions should also be written with intent?
+
+**What it sets:**
+1. The case for intent before action (2026-11-28-03) is not harvested into Test-1 yet. It waits until the evaluation of the method is done. This closes the part of the operator's earlier answer that 2026-11-28-06 left unrecorded.
+2. Each check of a new prompt version against this repository (2026-11-28-06) is recorded as an observation entry on this branch.
+3. The second test task is built in all three variants, and a rule telling the model to validate its task prompt goes into a trial prompt.
+
+**Not authorised by this:**
+- Any change to Test-1 or to a method document.
+- A rule telling the model to write its intent before acting. The operator's last sentence is a question, not a ruling. The session answers it, and tries such a rule in a separate trial prompt so its effect can be told apart from the validation rule's.
+- A version number for any trial prompt.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The branch was not yet pushed. Next free ID 2026-11-28-08.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-08
+
+**Timestamp:** 2026-11-28T17:12:46Z
+
+**Title:** Nine trial prompts for the local model checked against this repository, under 2026-11-28-06 and -07
+
+**Observed:**
+
+What was checked. Nine trial copies of the local model's system prompt. Each differs from version v8 only in the rule named, shown by a diff against v8 when it was made. Each changed rule was laid beside the method text it corresponds to, read in this repository at 8f9956f. The labels are working names, not version numbers.
+
+Read:
+
+- **r13sec.** Rule 13 becomes: "Answer only what the task asks. Then end your final answer with these five sections, each with its items or the word None: Confirmed against inferred. Could not determine. Premises that were wrong. Decided beyond scope. Observed, not asked." Against RECORDING.md, "Reports": aligned. The five names are the method's own.
+- **r14tool.** Rule 14 tells the model to call a tool that compares each saved file with the task text. Against ENFORCEMENT.md, Severity of Checks, point 2, "confirmed by a count read against a source outside the check": aligned. The task text is a source outside the check.
+- **r14cmd.** Rule 14 names a command that prints line counts, byte counts and hashes of the saved files. Against the same point: partly aligned. The figures are produced, and nothing outside the check is compared with them.
+- **r15rule.** Rule 15 asks for one command that prints a figure for every case before the figure is stated about more than one. Against ENFORCEMENT.md, Sourced Claims:
+
+      "All of them" names the sample it was checked against.
+
+  Partly aligned. The rule asks for the measurement and does not ask the model to name the cases measured.
+- **r15tool.** Rule 15 names a tool that measures every row of a file. Partly aligned, for the same reason. The tool's own description carries an example tied to one task (2026-11-28-02, "Observed, not asked").
+- **r16pred.** A new rule: "Before you run a test or a check, state the result you expect and why. After it runs, say whether it matched. If it did not match, find out why before you change any code." Against ENFORCEMENT.md, Confirm Failure Before Applying Fixes:
+
+      A failure that does not match the prediction is a defect in the check.
+
+  Partly aligned. The rule asks for the prediction and the comparison. It does not say that an unpredicted failure is a defect in the check, to be repaired before any fix.
+- **r12tool.** Rule 12 tells the model to cite a label on each tool result and to pass its draft to a checking tool. Against Sourced Claims: aligned in wording.
+- **val.** A new rule: "Before acting, validate your task prompt. It must contain your role, the scope boundary, the closed decisions, the prediction and finish line, the required checks, and the out-of-scope list. If one is missing, name it and stop. Do not fill it in." Against ENFORCEMENT.md, Complete Task Prompts:
+
+      A prompt failing validation is returned with the missing elements named, not filled in by the executor.
+
+  Aligned for those six elements. Not carried: the seventh element, the other work in flight where executors run in parallel, and the entry's warning that this validation is structural only.
+- **valint.** The val rule, and a second new rule: "Before you touch any file, write your intent: the change, its scope boundary, the baseline, what you will see if it works and what you will see if it fails, the finish line, and the conditions under which you stop." Against ENFORCEMENT.md, Intent-Driven Engineering:
+
+      Before touching any file: record the planned change, its scope boundary, its baseline, its prediction, and its finish line and abort conditions, in the project's record store.
+
+  Partly aligned. The fields are the method's, with the prediction in both directions as RECORDING.md allows. The model has no record store, so the intent is written in its answer, where nothing keeps it if the session is interrupted.
+
+Read across all nine:
+
+- Every one except r13sec still carries v8's rule 13, which contradicts the method (2026-11-28-03).
+- None carries the other three confirmations under Severity of Checks.
+
+Observed in use, from runs on the rig on 2026-11-27 and -28, one run or a few per prompt, on one task:
+
+- Under r12tool, three reports carried 55 sentences and none was marked as inference. Under r13sec, both reports listed what was inferred. The wording of r12tool is aligned and its effect in those runs worked against "Confirmed against inferred".
+- val and valint had not been run when this entry was written.
+
+Not checked:
+
+- PHILOSOPHY.md and PROTOCOL.md.
+- Rules 1 to 11 of v8, beyond what 2026-11-28-03 records.
+- The nine prompts in combination. Each changes one rule, and no prompt holds more than one of the changes except valint.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The trial prompts are kept off this repository (2026-11-28-01). The rule texts quoted here are the session's wording, tried on the operator's approval of each change. Next free ID 2026-11-28-09.
+
+---
