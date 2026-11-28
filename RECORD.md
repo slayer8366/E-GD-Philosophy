@@ -4099,3 +4099,48 @@ Out of scope:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-05.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-05
+
+**Timestamp:** 2026-11-28T12:38:49Z
+
+**Closes:** 2026-11-28-04
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6:**
+  - b20206e: the intent.
+  - eae20d2: harness/egd_harness.py and harness/egd_launcher.py replaced, and one line added to harness/README.md.
+- **Hash comparison after the copy:** all five files under harness/ the same as the live files. The two that changed: egd_harness.py 55b04e7237031427, egd_launcher.py f448928dd98c443d (first 16 hex digits of each sha256).
+- **Control, run from the branch copy:** a report carrying all five sections gave "check_report: PASS." with nothing missing. A report carrying two gave "check_report: NOT PASSED." and named the three it lacked: Confirmed against inferred, Premises that were wrong, Decided beyond scope.
+- **Sabotage:** in a throwaway copy with the list of sections emptied, the two-section report was reported as missing none. The branch copy was not touched by it.
+- **Syntax:** both changed files pass py_compile.
+
+The coder's predictions, scored:
+
+1. "If it works": held.
+2. "The sabotage": held. One thing it did not predict: with the list emptied, the five-section report read "NOT PASSED", because its section lines were then counted as sentences without a label. That follows from the same change and is not a second fault.
+
+Confirmed against inferred:
+- Confirmed: the hashes, the control, the sabotage run and the syntax check, each by running it.
+- Inferred: None.
+
+Could not determine: whether the launcher's new checkbox works from the branch copy. It was used from the live folder for four runs on 2026-11-28, and not from the branch.
+
+Premises that were wrong: None.
+
+Decided beyond scope: None.
+
+Observed, not asked:
+- The branch is still not pushed (2026-11-28-02, Deferred). Every entry from 2026-11-28-01 on exists only in the checkout on the rig.
+- Four runs on the test machine used the section check with two trial prompts on 2026-11-28. Their results are in the rig's run logs and are not recorded here.
+
+**Deviations:** None from the intent. As in 2026-11-28-02, the entry does not name the model the session ran on.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-06.
+
+---
