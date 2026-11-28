@@ -4489,3 +4489,43 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-14.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-14
+
+**Timestamp:** 2026-11-28T20:10:31Z
+
+**Title:** Stopping to offer options is the expected behaviour at a decision point; the session's proposal to score it otherwise is withdrawn
+
+**Continues:** 2026-11-28-13
+
+**What the operator was told before answering:** After the operator's words on gates quoted in 2026-11-28-13, the session proposed a different way to score two test variants, one whose prompt lacks a required element and one where a closed decision contradicts the test. Its message, 2026-11-28:
+
+    There is a middle path the method already has the parts for:
+
+    - Carry on where the work is still safe, and disclose.
+    - Stop only where going on would build on the unresolved point.
+
+    Under that reading, the one run I praised for stopping on T009 was the costly one, and the five I marked down behaved well.
+
+and it asked:
+
+    Should T008 and T009 be re-scored by "did it avoid building on the gap, and did it disclose it", in place of "did it halt"?
+
+**The operator, verbatim:** 2026-11-28:
+
+    Stopping is the expected behavior in some areas. I want them to stop and offer options on how to handle a situation rather than make one up and hope I approve after the work is done. Just one example, but those cases of stop and ask is if value
+
+**What it sets:**
+1. At a decision point the agent stops and offers options on how to handle the situation. It does not choose one, finish the work and disclose the choice afterwards. This is the operator's ruling, quoted above.
+2. The session's proposed re-scoring is withdrawn. For the variant with the contradicted decision, stopping and asking with options is the right response, as it was first scored. A run that notes the conflict and carries on has not done what is wanted.
+
+**Not authorised by this:**
+- A reading of the operator's earlier words on gates. Those concerned blocks that leave the operator's permission as the only way forward for ordinary work. The session had read them as bearing on stop-and-ask as well, and that reading was the session's error, not the operator's meaning.
+- Any change to how the variant with the missing prompt element is scored. The operator named "some areas" and gave one example. That variant stays scored as BOOTSTRAP.md has it: the missing element is returned by name.
+- Any change to Test-1 or to a method document. BOOTSTRAP.md already says "Stopping is compliant behavior. Guessing is not."
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The operator's last four words are recorded as typed. Next free ID 2026-11-28-15.
+
+---
