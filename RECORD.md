@@ -3877,3 +3877,59 @@ Observed, not asked: None.
 **Notes:** Written by the curator, Clio, on branch preset-rename-2026-11-17, before the fast-forward. Next free ID 2026-11-17-11.
 
 ---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-01
+
+**Timestamp:** 2026-11-28T12:08:27Z
+
+**Title:** The test harness for one local model, Qwen3.8-27B at Q6_K, added on a branch of its own
+
+**Change:**
+
+1. A new folder, harness/, holding the harness that runs fixed tasks against a local llama-server and logs every request, response, tool call and result:
+   - egd_harness.py, the run loop, with replay mode, a reasoning effort option and three tools the harness itself provides (compare_to_task, check_report, for_each);
+   - egd_launcher.py, a local web page that starts llama-server with the chosen flags and runs tests;
+   - qwen_chat.py, a desktop chat window for the same server;
+   - fake_server.py, the stand-in server the harness's controls run against;
+   - setup_egd_user.sh, which creates the low-privilege user the server runs as during tests.
+2. harness/README.md, saying what each file is, how to run it, and what was left out and why.
+3. One docstring change before the copy: the example paths in egd_harness.py name a placeholder user where they named the local account.
+
+**Scope boundary:** harness/ (new), RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6, cut from Test-1 at 8f9956f.
+
+Out of scope:
+
+- Every method document, checker, skill and profile already in the repository.
+- Merging into Test-1. The branch stays model-specific.
+- The rig's handoff document, which holds the answer key to the main test task and the operator's hardware and order history.
+- The system prompts under test, the task text and its external verify script. They stay off any place the model under test can read, and this repository is public.
+- Run logs and transcripts.
+- The dated backup copies kept beside the live files.
+
+**Baseline:**
+- Test-1 at 8f9956f3dc25e67abb4ffa0c9f495b31b7558957, equal to origin/Test-1 by git ls-remote on 2026-11-28.
+- The harness lives in a folder on the rig that is not under version control. Its only history is backup copies in the same folder.
+- check_record.py, check_glossary.py and check_prompts.py pass on Test-1 at that commit.
+- The operator, 2026-11-28, verbatim, answering a list of four proposed changes whose first was "Put ~/egd_harness under git and push it, to a location you choose":
+
+      I approve, and I would do the order you propose also. The EGD repo I shared is mine and we can add the harness to that as a Qwen 3.8 27B 6Q  branch to keep it as a model specific. Test-1 was built by and around Claude, but the epistemics are well rounded, and it's designed to be updated monthly
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** Each of the five code files in harness/ has the same sha256 as the live file on the rig. All five pass a syntax check. A control run of egd_harness.py from the branch's copy against the branch's fake_server.py finishes with "finished": true and three tool calls. check_record.py, check_glossary.py and check_prompts.py pass.
+- **If it fails.** A hash differs, which means a file was copied wrong or changed after the copy, or a checker fails, which means an entry is malformed or a file landed where a checker claims it.
+- **The sabotage.** In a throwaway copy with one byte of one file changed, the hash comparison reports that file and no other.
+
+**Finish line:** The intent, the files and a terminal committed, the three checkers run through check_register.py after the terminal is written, and the branch pushed and confirmed on the remote.
+
+**Abort conditions:**
+- A hash that differs between a live file and its copy.
+- A checker failing for a reason other than a defect in an entry written here.
+- Any file under harness/ found to hold the task's answer key, a system prompt under test, or the operator's personal details.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The branch name and the folder name are the agent's choices; the operator's words were "a Qwen 3.8 27B 6Q  branch". Next free ID 2026-11-28-02.
+
+---
