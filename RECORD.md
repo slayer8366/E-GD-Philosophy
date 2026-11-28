@@ -4276,3 +4276,36 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The trial prompts are kept off this repository (2026-11-28-01). The rule texts quoted here are the session's wording, tried on the operator's approval of each change. Next free ID 2026-11-28-09.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-09
+
+**Timestamp:** 2026-11-28T17:27:11Z
+
+**Title:** Intent before action is a standing rule in the local model's prompt
+
+**Continues:** 2026-11-28-07
+
+**What the operator was told before answering:** The session's message, 2026-11-28, answering the operator's question "Is it in there that actions should also be written with intent?":
+
+    Because your sentence was a question, not a ruling, I recorded it that way and put the intent rule in its own trial prompt, so its effect can be told apart from the validation rule's. If you want it standing, say so and I will record that.
+
+The same message said that intent before action is the first non-negotiable in BOOTSTRAP.md and that none of the fifteen rules of the model's prompt at v8 asks for it.
+
+**The operator, verbatim:** 2026-11-28:
+
+    I want it standing. It's a non negotiable for a reason, one that frontier models are fluent in working through. I don't know about Qwen yet.
+
+**What it sets:** A rule telling the model to write its intent before it touches any file is part of the model's prompt from here on. It is no longer a trial that can be dropped on its results. This is the operator's ruling, quoted above.
+
+**Not authorised by this:**
+- The wording of the rule. The trial wording is the session's (2026-11-28-08, valint), and it is only partly aligned with Intent-Driven Engineering, because the model has no record store to write the intent into.
+- A version number for the prompt that carries it.
+- Any change to Test-1 or to a method document.
+
+**Before build, unverified:** Whether the model follows the rule. Runs with the trial wording were in progress when this entry was written and none had been read. The operator's words say as much: "I don't know about Qwen yet".
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The branch was not yet pushed. Next free ID 2026-11-28-10.
+
+---
