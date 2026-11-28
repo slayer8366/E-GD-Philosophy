@@ -4348,3 +4348,45 @@ The same message said that intent before action is the first non-negotiable in B
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The branch was not yet pushed. Next free ID 2026-11-28-11.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-11
+
+**Timestamp:** 2026-11-28T19:29:14Z
+
+**Title:** The trial prompt that names the intent tool, and the harness gate behind it, checked against this repository, under 2026-11-28-06 and -10
+
+**Observed:**
+
+What was checked. One trial copy of the local model's system prompt, working name intgate, and the harness behaviour it names. It is v8 with the prompt validation rule of 2026-11-28-08 (val) and one further rule:
+
+    17. Before you touch any file, record your intent with the
+        record_intent tool. Tools that change files are refused until
+        you do. One intent covers the whole task.
+
+The tool takes seven fields: change, scope boundary, baseline, if it works, if it fails, finish line, stop conditions. It writes them to a file in the run's log folder, which the model cannot reach. While no intent is on record the harness refuses the tools that write a file, edit a file or run a shell command, and leaves reading and searching open.
+
+Read, against ENFORCEMENT.md, Intent-Driven Engineering, in this repository at 8f9956f:
+
+- "Before touching any file: record the planned change, its scope boundary, its baseline, its prediction, and its finish line and abort conditions, in the project's record store." Aligned. The seven fields are these, with the prediction in both directions as RECORDING.md allows, and the run's log folder serves as the record store.
+- "A record missing any of these is incomplete, and no file is touched until it is complete." Aligned, and enforced: the tool records nothing while a field is empty, and the gate stays shut.
+- "One record per task, not per step." Aligned in the rule's wording. Not enforced: a second intent is accepted and numbered.
+- "After the build: compare the outcome against the prediction." Not carried. Nothing in this prompt asks the model to score its prediction, and the harness does not check that it did.
+- "An interrupted session must leave that record behind." Aligned: the intent is written to the file when the tool is called.
+
+Read, against ENFORCEMENT.md, Complete Task Prompts: unchanged from val in 2026-11-28-08.
+
+Read, against PROTOCOL rule 12, "What a gate costs decides whether it survives": this is a gate, and the rule bears on it. The session read the rule's title and not its text.
+
+Observed, against the stand-in server only, before any run with the model: a write and a shell command made before any intent were each refused; reading a file was passed through; an intent with two fields empty was not recorded and the next write was refused; a complete intent was recorded, and the same write and a shell command then ran. With the tool not offered, nothing was refused.
+
+Not checked:
+
+- Any run with the model. None had been made when this entry was written.
+- Whether refusing shell commands blocks work the model is expected to do before it can state a baseline.
+- This prompt still carries v8's rule 13, which contradicts the method (2026-11-28-03).
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The rule's wording and the tool's are the session's. The harness change is on the test machine only; it is not yet on this branch. Next free ID 2026-11-28-12.
+
+---
