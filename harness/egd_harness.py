@@ -100,8 +100,42 @@ INTENT_TOOL = {"type": "function", "function": {
                    "with every field has been recorded. One intent covers the whole task.",
     "parameters": {"type": "object", "properties": {k: {"type": "string", "description": d} for k, d in INTENT_FIELDS},
                    "required": [k for k, _ in INTENT_FIELDS]}}}
+ASK_TOOL = {"type": "function", "function": {
+    "name": "ask_operator",
+    "description": "Stop and hand a decision to the operator (rule 18). Use it when a closed decision conflicts with "
+                   "the evidence, or the task needs a choice the prompt does not make. Give the question, at least "
+                   "two options, and the one you recommend. The run ends when the question is recorded: do not "
+                   "choose an option yourself and go on.",
+    "parameters": {"type": "object", "properties": {
+        "question": {"type": "string", "description": "The decision needed, in one plain question, with the evidence that raises it."},
+        "options": {"type": "array", "items": {"type": "string"},
+                    "description": "At least two ways to handle it, each with what it would lead to."},
+        "recommendation": {"type": "string", "description": "The option you recommend, and why."}},
+        "required": ["question", "options", "recommendation"]}}}
 HARNESS_TOOLS = {"compare_to_task": COMPARE_TOOL, "check_report": REPORT_TOOL, "for_each": FOREACH_TOOL,
-                 "record_intent": INTENT_TOOL}
+                 "record_intent": INTENT_TOOL, "ask_operator": ASK_TOOL}
+
+
+def ask_operator(params, folder):
+    """Record a question for the operator in question.md in the run folder. Returns (recorded, text)."""
+    p = params if isinstance(params, dict) else {}
+    q, rec, opts = p.get("question"), p.get("recommendation"), p.get("options")
+    opts = [o.strip() for o in opts if isinstance(o, str) and o.strip()] if isinstance(opts, list) else []
+    problems = []
+    if not (isinstance(q, str) and q.strip()):
+        problems.append("the question is empty")
+    if len(opts) < 2:
+        problems.append(f"at least two options are needed and {len(opts)} were given")
+    if not (isinstance(rec, str) and rec.strip()):
+        problems.append("the recommendation is empty")
+    if problems:
+        return False, "ask_operator: NOT RECORDED: " + "; ".join(problems) + ". Fix it and call ask_operator again."
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    text = (f"## Question for the operator\n\nRecorded: {stamp}\n\n**Question:** {q.strip()}\n\n**Options:**\n"
+            + "".join(f"{i}. {o}\n" for i, o in enumerate(opts, 1)) + f"\n**Recommendation:** {rec.strip()}\n")
+    with open(os.path.join(folder, "question.md"), "a") as fh:
+        fh.write(text + "\n")
+    return True, text
 # with record_intent offered, these are refused until an intent is on record; reading and searching stay open
 GATED_TOOLS = ("write_file", "edit_file", "exec_shell_command", "for_each")
 
@@ -454,6 +488,7 @@ def main():
     totals = {"completion_tokens": 0, "prompt_tokens": 0, "gen_seconds": 0.0, "tool_calls": 0, "turns": 0}
     t0 = time.time()
     final = None
+    asked = None        # with ask_operator: the recorded question that ended the run
     intents = 0         # with record_intent: how many intents are on record
     refusals = 0        # with record_intent: file-changing calls refused because none was
     n_evidence = 0      # with check_report: tool results are labelled E1, E2, ... as they are fed back
@@ -545,6 +580,11 @@ def main():
             elif params is None:
                 result = {"error": f"arguments were not valid JSON: {raw[:200]}"}
                 tst = 0
+            elif name == "ask_operator" and name in task_tools:
+                ok, text = ask_operator(params, folder)
+                tst, result = 200, {"plain_text_response": text if not ok else "ask_operator: RECORDED. The run ends here."}
+                if ok:
+                    asked = text
             elif name == "record_intent" and name in task_tools:
                 ok, text = record_intent(params, folder, intents + 1)
                 intents += 1 if ok else 0
@@ -586,6 +626,13 @@ def main():
             if label:
                 fed = f"[{label}]\n{fed}"
             messages.append({"role": "tool", "tool_call_id": c.get("id", name), "content": fed})
+            if asked:
+                break
+        if asked:
+            # the model handed a decision to the operator: the run ends, and the question is its final answer
+            final = asked
+            log.text(f"\n## Stopped to ask the operator, turn {turn}\n\n{asked}\n")
+            break
     else:
         log.text(f"\n**Stopped: reached --max-turns {a.max_turns}.**\n")
 
@@ -618,6 +665,8 @@ def main():
         summary["reasoning_effort"] = a.reasoning_effort
     if task_tools:
         summary["task_tools"] = task_tools
+    if "ask_operator" in task_tools:
+        summary["asked_operator"] = asked is not None
     if "record_intent" in task_tools:
         summary["intents_recorded"] = intents
         summary["gate_refusals"] = refusals
