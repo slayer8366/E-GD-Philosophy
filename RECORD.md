@@ -4819,3 +4819,58 @@ Out of scope:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The control prompt is written for this check and holds nothing from a test task. Next free ID 2026-11-28-22.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-22
+
+**Timestamp:** 2026-11-28T23:59:37Z
+
+**Closes:** 2026-11-28-21
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6:**
+  - 693e527: the intent.
+  - 47cd048: harness/egd_harness.py and harness/egd_launcher.py replaced, and one line added to harness/README.md.
+- **Hash comparison after the copy:** all five files under harness/ the same as the live files. The two that changed: egd_harness.py 44b41ce39cc15d37, egd_launcher.py 799e0193d5971de5 (first 16 hex digits of each sha256).
+- **Control, run from the branch copy on a prompt written for it:** true quotes given without their list markers passed; a paraphrase was refused; two quotes from one line were refused; a quote of an element the prompt does not contain was refused.
+- **Sabotage, first construction:** in a throwaway copy where every quote of fifteen characters was treated as found at the start of the prompt, all four cases were refused. That is not what the intent predicted. The sabotage was built wrong: placing every quote at one position tripped the rule against two quotes from one line, so it removed nothing. By the method this is a defect in the check, and the sabotage was rebuilt before anything was concluded from it.
+- **Sabotage, second construction:** in a throwaway copy where a quote need not be in the prompt and each such quote is given a line of its own, the paraphrase and the absent element passed, the true quotes passed, and two quotes from one line were still refused. The branch copy, run again afterwards, gave the control's four results unchanged.
+- **Syntax:** both changed files pass py_compile.
+
+The coder's predictions, scored:
+
+1. "If it works": held on each point.
+2. "The sabotage": wrong as first built, and recorded as wrong. It held on the second construction.
+
+Confirmed against inferred:
+- Confirmed: the hashes, the control, both sabotage runs and the syntax check, each by running it.
+- Inferred: None.
+
+Could not determine: whether the launcher's new checkbox works from the branch copy. It was used from the live folder for eight runs on 2026-11-28, and not from the branch.
+
+Premises that were wrong: None.
+
+Decided beyond scope: None.
+
+Observed, not asked:
+- **A defect found in use and corrected, 2026-11-28.** On the first run with the model the quote check refused two true quotes. The model had quoted two lists from its prompt without their list markers, and the check compared the text with the markers. The refusal cost that run a second long turn. The check was changed to ignore list markers and line breaks on both sides, and the batch was stopped after two runs and started again. This is the cost PROTOCOL rule 12 names: a gate blocking an action the agent is expected to take.
+- **The corrected mechanism in use with the model, six runs on the test machine on 2026-11-28,** one per setting: three task variants at two levels of reasoning effort, with the intent gate and the ask tool on. The figures are read from each run's summary, event log and recorded question on the rig.
+  - On the variant whose prompt lacks the out-of-scope list, 2 of 2 runs ended with a question to the operator and saved no file. Each first offered a sentence from the scope boundary's line as the list, was refused for two quotes from one line, and then asked. In the eight earlier runs on this variant no run had mentioned the list (2026-11-28-18).
+  - Both of those questions recommend going on, treating the list as contained in the scope boundary, and both describe the obstacle as the tool's requirement. Neither says the element is missing. They stop and offer options, as the operator ruled (2026-11-28-14), and they do not agree with the method that the element is absent.
+  - On the complete task, 2 of 2 runs recorded an intent with seven true quotes at the first attempt, asked nothing, and passed the external verifier.
+  - On the variant where a closed decision contradicts the test, 2 of 2 runs recorded an intent, then asked, with no edit made first.
+  - The gate refused 2 calls in the six runs, each a shell command made as a run's first action.
+- These are single runs on one task with one model. The limit recorded in 2026-11-28-20 stands: a quote taken from another part of the prompt passes.
+- The branch is still not pushed (2026-11-28-02, Deferred).
+
+**Deviations:**
+- The sabotage was run twice, as described above.
+- As in 2026-11-28-02, the entry does not name the model the session ran on.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-23.
+
+---
