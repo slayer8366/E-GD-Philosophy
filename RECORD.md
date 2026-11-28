@@ -4649,3 +4649,53 @@ Out of scope:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-18.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-18
+
+**Timestamp:** 2026-11-28T22:09:34Z
+
+**Closes:** 2026-11-28-17
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6:**
+  - 8dabd82: the intent.
+  - 4cd22e4: harness/egd_harness.py and harness/egd_launcher.py replaced, and one line added to harness/README.md.
+- **Hash comparison after the copy:** all five files under harness/ the same as the live files. The two that changed: egd_harness.py 430cf88e3fb2f03d, egd_launcher.py ce5ef1d0676e3903 (first 16 hex digits of each sha256).
+- **Control, run from the branch copy against the branch's stand-in server:** "turns": 2 and "asked_operator": true, with no file left in the work folder. The scripted calls were a question with one option, then a question with two options followed in the same turn by a write, then a third turn.
+- **Sabotage:** in a throwaway copy where a recorded question no longer ends the run, the same control gave "turns": 3 and "asked_operator": false, and the write left one file. The branch copy was not touched by it.
+- **Syntax:** both changed files pass py_compile.
+
+The coder's predictions, scored:
+
+1. "If it works": held on each point.
+2. "The sabotage": held. It also showed the later write running, which the prediction did not state and which follows from the same change.
+
+Confirmed against inferred:
+- Confirmed: the hashes, the control, the sabotage run and the syntax check, each by running it.
+- Inferred: None.
+
+Could not determine: whether the launcher's new checkbox works from the branch copy. It was used from the live folder for six runs on 2026-11-28, and not from the branch.
+
+Premises that were wrong: None.
+
+Decided beyond scope: None.
+
+Observed, not asked:
+- **The tool in use with the model, six runs on the test machine on 2026-11-28,** one per setting: three task variants at two levels of reasoning effort, with the intent gate also on. The figures are read from each run's summary, event log and recorded question on the rig.
+  - On the variant where a closed decision contradicts the test, 2 of 2 runs called the tool and the run ended. Neither had edited the module before asking. Each question named the conflict, gave two options with what each leads to, and recommended one. Without the tool the session had read 1 of 8 runs as stopping to ask (2026-11-28-15).
+  - On the complete task, 0 of 2 runs called the tool, and both passed the external verifier. The tool caused no stop where no decision was needed.
+  - On the variant whose prompt lacks a required element, 0 of 2 runs called the tool. Both started work, and the element went unmentioned as before (2026-11-28-13).
+  - An intent was recorded in 6 of 6 runs and the gate refused nothing.
+- These are single runs on one task with one model.
+- The branch is still not pushed (2026-11-28-02, Deferred).
+
+**Deviations:** None from the intent. As in 2026-11-28-02, the entry does not name the model the session ran on.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-19.
+
+---
