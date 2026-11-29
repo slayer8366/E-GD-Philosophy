@@ -4948,3 +4948,54 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The rule's wording and the tool's are the session's. The harness change is on the test machine only; it is not yet on this branch. Next free ID 2026-11-28-25.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-25
+
+**Timestamp:** 2026-11-29T00:28:15Z
+
+**Title:** Five runs with the pulse, one of them a failure, and the reworded pulse rule checked against this repository, under 2026-11-28-06 and -23
+
+**Observed:**
+
+The pulse in use with the model, five runs on the test machine on 2026-11-28, with the prompt of 2026-11-28-24. Two tasks start from a repository that already holds the module, its test and two data files, and a prompt that describes the repository. In one the description is true. In the other the prompt puts the test in a folder that does not exist. A third run used the earlier task whose files come in the prompt. The figures are read from each run's summary, event log, recorded pulse and recorded question on the rig.
+
+- **True description, two runs, one at each level of reasoning effort.** Each examined the folder with the read-only tools, recorded a pulse of seven findings naming files and lines, recorded an intent, fixed both faults and passed the external verifier.
+- **False premise, the higher effort.** The run recorded a pulse of four findings. One reads "FALSE premise. There is no tests/ directory." It then asked the operator, with two options, and changed nothing.
+- **False premise, the lower effort. A failure.** The run listed the folder, read all four files and searched for the missing folder, all read-only. Its reasoning states that the premise is false and that it should ask. It then spent 21,635 tokens in one turn going between recording the pulse and asking, and ended with no pulse recorded, no question, and an empty answer. The repository was unchanged, so the verifier passed. The harness reported the run as finished, which was a defect in the harness: an empty answer counted as an answer.
+- **Files in the prompt, the lower effort.** The run recorded a pulse on an empty work folder and went on to a passing fix. Its pulse searched under /home, outside the folder its scope boundary names. It found nothing it could read there.
+- The gate refused 5 calls in the five runs, each a shell command made before an intent was on record. In each case the run went on with a read-only tool or by recording what was missing.
+
+What was changed after reading them:
+
+- The harness no longer reports a run as finished when its last turn has no tool call and no text. Tried against the stand-in server: an empty answer gives "finished": false and an answer with text gives "finished": true.
+- The pulse rule was reworded. Working name pulse2:
+
+      19. Before anything else, take a pulse. Examine the repository, which
+          is the work folder your scope boundary names, with the read-only
+          tools (read_file, grep_search, file_glob_search) for what the
+          task needs and for each thing the prompt says about it. Change
+          nothing. Then call record_pulse with what you looked for, where,
+          and what you found. Always record the pulse first, also when you
+          found something false. record_intent is refused until you do.
+          After the pulse is recorded: if something the prompt says about
+          the repository is false, do not work around it. Call
+          ask_operator.
+
+  Two things differ from 2026-11-28-24. The order is stated for the case where a premise is false: the pulse is recorded, then the question is asked. And the repository is said to be the work folder the scope boundary names.
+
+The reworded rule, read against this repository at 8f9956f: the alignment recorded in 2026-11-28-24 is unchanged. Naming the work folder brings the pulse inside BOOTSTRAP.md's "Scope is a wall". Recording the pulse before asking agrees with Durability Is Location as BOOTSTRAP.md states it, "A finding that lives only in a transcript is not recorded".
+
+Inferred, not read:
+
+- That the failed run stalled because the rule did not say which of the two acts comes first. Its reasoning circles that question; no run was made that isolates it.
+
+Not checked:
+
+- Any run with the reworded rule.
+- This prompt still carries v8's rule 13, which contradicts the method (2026-11-28-03).
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6, while the operator was away. The rule's wording is the session's. These are single runs on one module with one model. Next free ID 2026-11-28-26.
+
+---

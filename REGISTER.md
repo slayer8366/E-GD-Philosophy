@@ -10969,3 +10969,69 @@ header for why, in full.
 
     (nothing captured)
 
+---
+
+**Check:** check_record_observation_2026_11_28_25
+
+**Timestamp:** 2026-11-29T00:28:15Z
+
+**Expected failure mode:** PASS: entries structurally valid; 119 entries; no quoted line reads as a field
+
+**Command:** python3 -I check_record.py
+
+**Exit code:** 0
+
+**Vacuous:** no
+
+**Stdout:**
+
+    repository: .
+    config: default (RECORDING.md format; no records.json)
+    record files: RECORD.md
+    entries: 119
+    intent entries with prediction sentinels (reported, not a failure):
+      2026-08-13-01: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-08-13-05: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-08-13-09: Prediction (outcome — planner) = 'withheld' (pending)
+      2026-08-13-13: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-08-14-01: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-08-14-03: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-08-15-03: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-08-15-05: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-16-01: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-16-03: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-16-05: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-16-07: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-16-09: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-16-11: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-16-13: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-16-15: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-16-17: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-16-19: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-16-21: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-16-23: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-17-01: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-17-03: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-17-05: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-17-07: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-17-09: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-17-11: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-17-14: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-10-17-19: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-11-28-01: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-11-28-04: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-11-28-12: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-11-28-17: Prediction (outcome — planner) = 'not authored' (pending)
+      2026-11-28-21: Prediction (outcome — planner) = 'not authored' (pending)
+    
+    [working-tree check: RECORD.md -- changes since the last commit] PASS: current file starts with HEAD's content unchanged
+    [history walk: RECORD.md -- every committed version] PASS: 100 commit(s) checked, each a byte-prefix extension of the one before it
+    [Superseded-by cross-reference -- terminals whose outcome must name an intent] PASS: no entry declares such an outcome (vacuous)
+    [closed-once check -- no intent closed by more than one closing entry] PASS: 0 intent(s) closed more than once
+    
+    PASS: entries structurally valid across 1 record file(s); working-tree check, history walk, and cross-references all clean
+
+**Stderr:**
+
+    (nothing captured)
+
