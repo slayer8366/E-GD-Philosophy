@@ -5048,3 +5048,57 @@ Out of scope:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6, while the operator was away. Next free ID 2026-11-28-27.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-27
+
+**Timestamp:** 2026-11-29T00:47:45Z
+
+**Closes:** 2026-11-28-26
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6:**
+  - 5d43c27: the intent.
+  - f437f0e: harness/egd_harness.py, harness/egd_launcher.py and harness/fake_server.py replaced, and lines added to harness/README.md.
+- **Hash comparison after the copy:** all five files under harness/ the same as the live files. The three that changed: egd_harness.py b0d4789dcfd03f4f, egd_launcher.py eafc79700a81d3df, fake_server.py c017982d2ebb8667 (first 16 hex digits of each sha256).
+- **Control, run from the branch copy against the branch's stand-in server with a seeded folder:** "pulses_recorded": 1 and "intents_recorded": 1, with the seeded file present in the work folder. The scripted calls offered an intent before any pulse, a pulse before anything was read, then a search, a pulse with a part missing, a full pulse, the intent again, and a command.
+- **The empty run, from the branch copy:** "finished": false.
+- **Sabotage:** in a throwaway copy where the intent tool no longer waits for a pulse, the same control gave "intents_recorded": 2. The branch copy was not touched by it.
+- **Syntax:** the three changed files pass py_compile.
+
+The coder's predictions, scored:
+
+1. "If it works": held on each point.
+2. "The sabotage": held.
+
+Confirmed against inferred:
+- Confirmed: the hashes, the control, the empty run, the sabotage run and the syntax check, each by running it.
+- Inferred: None.
+
+Could not determine: whether the launcher's new checkbox and its use of a seed folder work from the branch copy. Both were used from the live folder for nine runs on 2026-11-28, and not from the branch.
+
+Premises that were wrong: None.
+
+Decided beyond scope: None.
+
+Observed, not asked:
+- **The reworded pulse rule in use with the model, four runs on the test machine on 2026-11-28,** with the prompt of 2026-11-28-25. The figures are read from each run's summary, event log, recorded pulse and recorded question on the rig.
+  - No run stalled, and all four finished. The run that had failed under the first wording (2026-11-28-25) recorded a pulse this time.
+  - On the task with the false premise, both runs recorded a pulse that names the premise as false, and both asked the operator. Neither changed the repository.
+  - The two differ in what came between. At the higher reasoning effort the run asked straight after its pulse. At the lower it recorded an intent and ran the test from the place the test really is, twice, and then asked. It had begun to work around the false premise before putting it to the operator, which the rule tells it not to do.
+  - Both questions recommend running the test where it is. Both put stopping as the other option.
+  - On the task with the true description, the run recorded a pulse of seven findings, an intent, and a fix that passed the external verifier.
+  - On the task whose files come in the prompt, the run recorded a pulse and went on to a passing fix. Its searches reached the parent of its work folder and no further; under the first wording a run had searched under /home.
+  - The gate refused 3 calls in the four runs, each a shell command made before an intent was on record.
+- These are single runs on one module with one model.
+- The branch is still not pushed (2026-11-28-02, Deferred).
+
+**Deviations:** None from the intent. As in 2026-11-28-02, the entry does not name the model the session ran on.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6, while the operator was away. Next free ID 2026-11-28-28.
+
+---
