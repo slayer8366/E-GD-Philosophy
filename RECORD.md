@@ -4999,3 +4999,52 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6, while the operator was away. The rule's wording is the session's. These are single runs on one module with one model. Next free ID 2026-11-28-26.
 
 ---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-26
+
+**Timestamp:** 2026-11-29T00:47:12Z
+
+**Title:** The pulse, repository seeding and one correction brought onto the branch
+
+**Change:**
+
+1. harness/egd_harness.py, harness/egd_launcher.py and harness/fake_server.py replaced by the files now in use on the test machine. The differences from 47cd048:
+   - a tool, record_pulse, that writes the model's findings from a read-only look at the repository to a file in the run's log folder, and records nothing if nothing has been read or searched (2026-11-28-23);
+   - the intent tool records nothing while no pulse is on record, when the pulse tool is offered;
+   - an option, --seed-dir, that copies a folder into the work folder before the run, for a task that starts from a repository with files in it, and the launcher uses a task's seed folder when there is one;
+   - a correction: a run whose last turn has no tool call and no text is no longer reported as finished (2026-11-28-25);
+   - the stand-in server answers the read and search tools, so that a pulse can be exercised against it.
+2. harness/README.md gains lines naming the pulse, the order the harness holds, and the seeding option.
+
+**Scope boundary:** harness/egd_harness.py, harness/egd_launcher.py, harness/fake_server.py, harness/README.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at ae904a3.
+
+Out of scope:
+
+- The other two files under harness/, unchanged on the test machine.
+- Every method document, checker, skill and profile.
+- The task texts, seed folders, trial prompts and verifier, which stay off this repository.
+- Pushing, which this session cannot do (2026-11-28-02, Deferred).
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at ae904a3. harness/ as committed in 47cd048.
+- On the test machine three files changed after that commit and the other two did not, by sha256 read when this entry was written.
+- The operator, 2026-11-28, verbatim: "The pulse is done before anything gets done by the coder that is" (2026-11-28-23).
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** After the copy all five files under harness/ have the same sha256 as the live files. Run from the branch copy against the branch's stand-in server with a seeded folder: an intent offered before any pulse is not recorded, a pulse offered before anything is read is not recorded, and after one search a pulse and then an intent are recorded, giving "pulses_recorded": 1 and "intents_recorded": 1, with the seeded file present. A run whose only turn is empty gives "finished": false.
+- **If it fails.** A hash differs, an intent is recorded with no pulse on record, or the empty run reads as finished.
+- **The sabotage.** In a throwaway copy where the intent tool no longer waits for a pulse, the same control records the intent at its first offer, so "intents_recorded" is 2.
+
+**Finish line:** The intent, the three files with the README lines, and a terminal committed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A hash that differs after the copy.
+- The control recording an intent with no pulse on record.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6, while the operator was away. Next free ID 2026-11-28-27.
+
+---
