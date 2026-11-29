@@ -6325,3 +6325,42 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The maker's system prompt is a third party's text and is not copied to this branch. Next free ID 2026-11-28-56.
 
 ---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-56
+
+**Timestamp:** 2026-11-29T20:48:31Z
+
+**Title:** The overview on the branch brought up to the reviewer results of 2026-11-28-55
+
+**Change:** harness/OVERVIEW.md replaced by the copy now on the test machine. The differences from 111272b: the table of reviewer results gains the third candidate's row and columns for accepted and blank answers; the notes under it state the fault in the runner's two counts; the first open item is reworded; the count of commits and entries in the last section is replaced by the command that lists them; the opening line says the results were updated.
+
+**Scope boundary:** harness/OVERVIEW.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at 9af304c.
+
+Out of scope:
+
+- harness/reviewer/run_claims_test.py. The fault in its counts named in 2026-11-28-55 is not fixed here.
+- Every other file under harness/, and every method document, checker, skill and profile.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 9af304c, equal to the remote.
+- 2026-11-28-54 said the branch's overview would be behind the test machine's once the row was filled in, "until the next change brings it across".
+- The scan named below was already run once on the test machine's copy before this entry was written, and matched nothing. The prediction is therefore made with that result known.
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** After the copy the file has the same sha256 as the live file. A scan of the branch copy for lines of the test tasks, prompts and verifier scripts (every line of 20 characters or more), the local account name, the drive's label and an email address matches nothing. Every figure in the table equals the figure in 2026-11-28-55.
+- **If it fails.** The hash differs, the scan matches, or a figure differs.
+- **The sabotage.** A copy of the overview with the local account name written into one line is reported by the same scan.
+
+**Finish line:** The intent, the file and a terminal committed and pushed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A hash that differs after the copy.
+- The scan matching anything in the overview.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-57.
+
+---
