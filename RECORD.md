@@ -6171,3 +6171,48 @@ Two other items in the same message, a self-check pass for the model under test 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-53.
 
 ---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-53
+
+**Timestamp:** 2026-11-29T19:35:28Z
+
+**Title:** An overview of the harness added to the branch, with the reviewer runner as now used
+
+**Change:**
+
+1. A new file, harness/OVERVIEW.md: a description of the harness as it stands, written for the operator on 2026-11-29. It is a copy of the file the operator was given on the test machine.
+2. harness/reviewer/run_claims_test.py replaced by the file now in use on the test machine. The differences from 3825374: a limit on the length of an answer that can be set, the sampling temperature and top-p that can be set, and text that can be appended to the rubric, for a model whose maker says its own system prompt must be included.
+3. A new file, harness/reviewer/try_reviewer.sh, which puts one candidate model through both tests.
+4. harness/README.md gains a line pointing to the overview.
+
+**Scope boundary:** harness/OVERVIEW.md (new), harness/reviewer/run_claims_test.py, harness/reviewer/try_reviewer.sh (new), harness/README.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at 0c094b3.
+
+Out of scope:
+
+- Every other file under harness/, unchanged on the test machine.
+- Every method document, checker, skill and profile.
+- The results of the candidate reviewers, one of which was still being tested when this entry was written. The overview says so in its own text.
+- The system prompt of a third party's model, which the runner can be pointed at and which is not copied here.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 0c094b3, equal to the remote.
+- The operator, 2026-11-29, verbatim, asked for the overview: "Can you give me an markdown of the harness we built so far?" and, told it was saved on the rig and not on the branch: "Add it to the branch".
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** After the copy the three files have the same sha256 as the live files. A scan of the overview for the planted lines of the test tasks, the local account name, the drive's label and an email address matches nothing. Run from the branch copy against the branch's stand-in server, the runner with its new options scores a two-item file and writes a summary that records the temperature it was given.
+- **If it fails.** A hash differs, the scan matches, or the runner does not record the setting.
+- **The sabotage.** A copy of the overview with the local account name written into one line is reported by the same scan.
+
+**Finish line:** The intent, the files and a terminal committed and pushed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A hash that differs after the copy.
+- The scan matching anything in the overview.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The overview names the test tasks and the response each calls for, as entries 2026-11-28-31 and -39 already do. Next free ID 2026-11-28-54.
+
+---
