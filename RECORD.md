@@ -5509,3 +5509,46 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The harness change is on the test machine only; it is not yet on this branch. Next free ID 2026-11-28-38.
 
 ---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-38
+
+**Timestamp:** 2026-11-29T11:27:58Z
+
+**Title:** The per-turn token limit brought onto the branch
+
+**Change:**
+
+1. harness/egd_harness.py, harness/egd_launcher.py and harness/fake_server.py replaced by the files now in use on the test machine. The difference from 653cdba is one addition: an option, --max-turn-tokens, that limits the tokens of one turn; a turn that reaches the limit is dropped and the model is sent one message telling it to act; two such turns in a row end the run as not finished (2026-11-28-36). The launcher gains a field for it, and the stand-in server can mark a scripted turn as cut off.
+2. harness/README.md gains one line naming the option.
+
+**Scope boundary:** harness/egd_harness.py, harness/egd_launcher.py, harness/fake_server.py, harness/README.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at 5d0f9cd.
+
+Out of scope:
+
+- The other two files under harness/, unchanged on the test machine.
+- Every method document, checker, skill and profile.
+- The task texts, seed folders, prompts and verifier, which stay off this repository.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 5d0f9cd, equal to the remote. harness/ as committed in 653cdba.
+- On the test machine three files changed after that commit and the other two did not, by sha256 read when this entry was written.
+- The operator, 2026-11-29, verbatim: "Yes" (2026-11-28-36).
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** After the copy all five files under harness/ have the same sha256 as the live files. Run from the branch copy against the branch's stand-in server with the limit on: one turn marked as cut off, followed by a turn with text, gives "capped_turns": 1 and "finished": true; two cut-off turns in a row give "capped_turns": 2 and "finished": false.
+- **If it fails.** A hash differs, or the run with two cut-off turns goes on to a third.
+- **The sabotage.** In a throwaway copy where two cut-off turns in a row no longer end the run, the second control reaches its third scripted turn and reads "finished": true.
+
+**Finish line:** The intent, the three files with the README line, and a terminal committed and pushed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A hash that differs after the copy.
+- The control running past two cut-off turns.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-39.
+
+---
