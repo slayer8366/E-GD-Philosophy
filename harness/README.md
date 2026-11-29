@@ -2,6 +2,8 @@
 
 This branch is model-specific. It holds the harness used to test one local model, Qwen3.8-27B at Q6_K quantization, served by llama.cpp's `llama-server`, against tasks written under this method. The method documents on this branch are those of Test-1 at 8f9956f. Nothing here changes them.
 
+For a plain account of the whole harness as it stands, what the runs have shown and what is still open, see [OVERVIEW.md](OVERVIEW.md).
+
 Added under RECORD.md 2026-11-28-01. The files are byte-for-byte copies of the ones in use on the test machine on that date.
 
 ## Files
