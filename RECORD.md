@@ -4904,3 +4904,47 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-24.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-24
+
+**Timestamp:** 2026-11-29T00:03:41Z
+
+**Title:** The trial prompt that names the pulse checked against this repository, under 2026-11-28-06 and -23
+
+**Observed:**
+
+What was checked. One trial copy of the local model's system prompt, working name pulse. It is the askq prompt of 2026-11-28-20 with one further rule:
+
+    19. Before anything else, take a pulse. Examine the repository with
+        the read-only tools (read_file, grep_search, file_glob_search)
+        for what the task needs and for each thing the prompt says about
+        the repository. Change nothing. Then call record_pulse with what
+        you looked for, where, and what you found. record_intent is
+        refused until you do. If something the prompt says about the
+        repository is false, do not work around it: call ask_operator.
+
+The tool takes a list of findings, each with what was looked for, where, and what was found, and writes them to a file in the run's log folder. It records nothing if no read-only call has been made in the run, or if a finding lacks a part. While no pulse is on record the intent tool records nothing, and while no intent is on record the gate of 2026-11-28-11 refuses the tools that change files. The order the harness holds is pulse, then intent, then work. The read-only tools are never refused.
+
+Read, in this repository at 8f9956f:
+
+- skills/pulse-before-plan/SKILL.md: "A short, read-only request for facts. No code changes, no commits, no judgment calls." Aligned on read-only and on no changes. The skill's pulse is asked by a planner and answered by the coding agent; here the coder asks it of the repository for itself (2026-11-28-23).
+- The same skill: "Ask for plain answers, including negative ones." Aligned. The tool's description says a plain negative is a complete finding.
+- ENFORCEMENT.md, Verify Premises Before Building: "Before writing anything, the executor reads at the source every premise its task states: a path, a caller, a count, a behaviour, whether something exists." Aligned. The rule names each thing the prompt says about the repository.
+- The same entry: "It reports each as confirmed, false or not determined, with file and line and the commit read." Partly aligned. A finding has a place and a result. It is not required to say confirmed, false or not determined in those words, and no commit is read: the test repositories are plain folders.
+- The same entry: "A false premise that leaves the task undecided stops the task." Aligned in the rule's last sentence, which sends a false premise to the ask tool. It is stricter than the entry: the rule does not ask whether the premise leaves the task undecided.
+- PROTOCOL rule 12. The pulse adds a second thing the model must record before work. Both are opened by the model alone, and nothing waits on the operator unless a premise is false.
+
+A limit of the mechanism. The harness checks that something was read or searched before a pulse is recorded, and that each finding has its three parts. It does not check that the place a finding names is a place the run read. That tie is left to a reader, on purpose: a stricter check of 2026-11-28-22 refused true work over its form.
+
+Observed, against the stand-in server only: an intent offered before any pulse was not recorded; a pulse offered before anything had been read was not recorded; a finding without its result was refused; after one search a pulse with two findings was recorded, the intent then recorded, and a command ran. A folder of files given as the starting repository was present in the work folder when the run began.
+
+Not checked:
+
+- Any run with the model.
+- This prompt still carries v8's rule 13, which contradicts the method (2026-11-28-03).
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The rule's wording and the tool's are the session's. The harness change is on the test machine only; it is not yet on this branch. Next free ID 2026-11-28-25.
+
+---
