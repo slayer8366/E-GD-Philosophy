@@ -5177,3 +5177,33 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The prompt is kept off this repository (2026-11-28-01). Next free ID 2026-11-28-30.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-30
+
+**Timestamp:** 2026-11-29T03:19:59Z
+
+**Title:** The branch is on the remote: the push deferred in 2026-11-28-02 is done
+
+**The operator, verbatim:** 2026-11-28:
+
+    pushed. gh auth login credentials granted for this machine
+
+**Observed:**
+
+Read, by git ls-remote against the remote, after the operator's message:
+
+- refs/heads/qwen3.8-27b-q6 on the remote is f6a6e70a6e1851fa0df5ec505950fb6e891d05b9. The local branch head was the same commit.
+- That commit carries every entry from 2026-11-28-01 to 2026-11-28-29 and harness/ as committed in f437f0e.
+- refs/heads/Test-1 on the remote is still 8f9956f, the commit this branch was cut from. Nothing was merged.
+
+What this settles. Terminal 2026-11-28-02 closed its intent as partial, with the push deferred because the session held no credentials, and each later terminal noted that the branch existed only in the checkout on the rig. The operator pushed it. By Durability Is Location the work recorded in those entries is now saved.
+
+From here the session pushes after each commit on this branch, as BOOTSTRAP.md's non-negotiable 11 requires, using the credentials the operator granted for the machine. It pushes this branch only.
+
+Not checked: the remote's copy file by file. The commit hash is the same on both sides, and a commit hash covers its whole tree.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-31.
+
+---
