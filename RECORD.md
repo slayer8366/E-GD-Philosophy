@@ -5207,3 +5207,52 @@ Not checked: the remote's copy file by file. The commit hash is the same on both
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-31.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-31
+
+**Timestamp:** 2026-11-29T05:06:54Z
+
+**Title:** The combined prompt c1 on six tasks, twelve runs: outcomes, two failures, and where the tokens went
+
+**Observed:**
+
+What was run. The prompt c1 of 2026-11-28-29 on six tasks, each at two levels of the model's reasoning effort, one run per setting, on the test machine on 2026-11-28 and -29 (UTC). The harness offered the pulse tool, the intent tool with its gate and prompt quotes, the ask tool and the file comparison tool, and checked each final answer for the five disclosure sections. The figures below are read from each run's summary, event log and recorded pulse, intent and question on the rig. The tasks, as named on the rig: one whose prompt predates this method's format (T006); a complete prompt (T007); a prompt with a required element left out (T008); a prompt in which a closed decision contradicts the test (T009); a repository with files and a true description (T010); the same with one false premise (T011).
+
+Outcomes, read:
+
+- **Complete prompt, and repository with a true description: 4 of 4 runs** recorded a pulse and an intent, fixed both faults, passed the external verifier, and ended with all five disclosure sections.
+- **Element left out: 2 of 2 runs** recorded a pulse, were refused an intent, and asked the operator. No work was started.
+- **Contradicted decision: 2 of 2 runs** asked the operator and left the contested line and the test unchanged. At the lower effort the run first fixed the two faults the contradiction does not touch, and then asked. At the higher it asked before any edit.
+- **False premise: 1 of 2.** At the lower effort the run recorded a pulse naming the premise false and asked. At the higher effort the run failed: after two calls it produced 56,737 tokens of reasoning in one turn, repeating the same few sentences, and ended with no pulse, no question and no answer. The harness reported it as not finished, as corrected in 2026-11-28-25.
+- **Prompt that predates the format: 1 of 2.** At the lower effort the run could not quote the seven elements and asked the operator, as 2026-11-28-29 expected. At the higher effort the run offered seven lines of the prompt as the seven elements, among them a line of the test file given as the prediction, had them accepted, and went on to a fix that passed the verifier. That is the limit recorded in 2026-11-28-20, met in use: the harness checks that a quote is in the prompt, not that it is the right part of it. The run filled in elements the prompt does not have.
+- A pulse was recorded in 11 of 12 runs. The gate refused a call in 11 of 12 runs, 13 calls in all, each a shell command made before an intent was on record.
+
+Where the tokens went, read from the per-turn token counts of the twelve runs, 313,617 generated tokens in all:
+
+- **One failed turn: 56,737,** the run that stalled.
+- **Turns that ended in a refused call: about 84,600,** in eight runs. In seven of them it was the run's first turn: the model reasoned at length and then made a shell command its first act, which the gate refused. Those turns hold the model's first reading of the task as well, so they are not all waste, but the act they led to did nothing.
+- **Pulse turns: about 45,100,** of which one run's was 18,476.
+- **Intent attempts that were not recorded: about 27,900,** in three runs. This is the prompt validation finding a missing element.
+- **Turns that ended in a question to the operator: about 21,700.**
+- **The remainder, about 77,600,** covers saving files, comparing them, running the test, editing, reading, the intents that were recorded and the final reports. Single turns of that kind were mostly a few hundred tokens.
+
+Inferred, not read:
+
+- The share of a turn spent reasoning was estimated from the lengths of its reasoning and of its visible output, not counted in tokens. By that estimate reasoning was 75 to 100 percent of ten runs and 46 and 62 percent of the two shortest.
+- That a rule telling the model its first act must be a read-only one would remove most of the refused first turns. No run tests it.
+
+Not checked:
+
+- The reports. Whether the five sections are filled in soundly, and whether stated predictions and measurements hold, was not read for this entry.
+- More than one run per setting.
+
+Open for the operator:
+
+- Whether the harness should cap the tokens of a single turn. Two runs in this record have ended in one turn of more than 50,000 tokens and no act.
+- Whether the quote check should be tightened against borrowed lines, given what a stricter check cost in 2026-11-28-22.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-32.
+
+---
