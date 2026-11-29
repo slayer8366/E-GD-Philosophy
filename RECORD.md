@@ -6409,3 +6409,91 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-58.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-58
+
+**Timestamp:** 2026-11-29T21:02:49Z
+
+**Title:** The model under test reports as the coder: a completion report, with two of its sections only when the task touches them
+
+**What the operator was told before answering:** The session's messages of 2026-11-29. The first set the completion-report skill against RECORDING.md's "Reports" as two forms and asked which the model's reports should follow. The second, after the operator's first answer below, withdrew that framing: RECORDING.md's "Reports" asks the five disclosure sections of every report answering a dispatch "beside what landed and the evidence for it", so the skill's sections and the five belong to one report. It proposed:
+
+    1. Reword rule 13 so the final answer is a completion report: the skill's headed sections, then the five disclosure sections.
+    2. Extend the harness's report check to look for those headings, with "None" allowed where a section has nothing in it.
+    3. Run the six tasks at both effort levels again and compare with the c4 set.
+
+and asked: "Shall I build this, and should Conventions and Device items be required in every report or only when the task touches them?"
+
+**The operator, verbatim:** 2026-11-29, first:
+
+    Completion report is given by the coder, and record.md is what the planner logs to record
+
+then:
+
+    Yes build it, only when the task touches them
+
+    Do note that prior-art-before-interface is used for researching concepts widely used so we don't go off reinventing the wheel with new methods
+
+**What it sets:**
+- The model under test is the coder and its final answer is a completion report. The record is the planner's.
+- The three steps above are authorised.
+- The Conventions section and the Device or environment items section are asked for only when the task touches them.
+- The prior-art skill is for researching widely used concepts before a method is made up, and is not confined to interfaces.
+
+**A reading withdrawn by this:** the session had told the operator that prior-art-before-interface "does not bear on this work". That was wrong.
+
+**How the session applies the last point here, which is its reading:** the report's sections and their names are taken from the operator's completion-report skill as written, not devised by the session.
+
+**Not authorised by this:** any change to Test-1 or to a method document; the other two proposals of the session's earlier message (a test-first tool, a cost per option in the ask tool).
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-59.
+
+---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-59
+
+**Timestamp:** 2026-11-29T21:02:49Z
+
+**Title:** The harness checks the final answer for the sections of a completion report
+
+**Change:**
+
+1. harness/egd_harness.py: a new option, --completion-report. With it the harness looks in the final answer for five headed sections taken from the completion-report skill (What landed; Verification before building; What was built; Evidence; Not tested), records which are present, which say None and how many items each holds, and lists any that are missing. Two further sections (Conventions; Device or environment items) are recorded when present and never reported as missing. The option also switches on the check of the five disclosure sections.
+2. harness/egd_launcher.py: a checkbox that passes the option.
+3. harness/README.md and harness/OVERVIEW.md: the option described.
+4. Outside this repository, on the test machine: a new system prompt in which rule 13 asks for the completion report, and twelve runs with it.
+
+**Scope boundary:** harness/egd_harness.py, harness/egd_launcher.py, harness/README.md, harness/OVERVIEW.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at 21df481.
+
+Out of scope:
+
+- Every other file under harness/. Every method document, checker, skill and profile.
+- The system prompt and the run logs, which stay off this branch.
+- Whether what a section says is true. This is a check of form.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 21df481, equal to the remote. Decision 2026-11-28-58.
+- The harness checks the five disclosure sections only (--report-sections). The body of the report before them is free text.
+- The work folders of the test tasks are not git repositories (read from one saved work folder, which holds four files and no .git), so "What landed" names files, not commits.
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** Against the stand-in server, three controls: a report carrying all ten sections is recorded with none missing; the same report without its "Not tested" section is recorded with that one section missing and no other; and a run without the option writes a summary with no completion-report field, as before the change. A report with a Conventions section has it recorded as present; one without has nothing reported about it.
+- **If it fails.** A missing section goes unreported, a present one is reported missing, or the plain run's summary changes.
+- **The sabotage.** With the name "Not tested" taken out of the harness's list of required sections, the second control reports nothing missing. Reverted afterwards.
+- **On the real model, which is a guess and marked as one:** the reports that end in a fix carry the five new headings. [inference] The effect on token use is not predicted.
+
+**Finish line:** The controls and the sabotage observed, the files on the branch with hashes equal to the live files, twelve runs done and their results in a terminal or an observation entry, all committed and pushed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A control that does not behave as predicted, after one correction of the code.
+- A run that changes a file outside its work folder.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-60.
+
+---
