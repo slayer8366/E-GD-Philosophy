@@ -49,8 +49,15 @@ ap.add_argument("--items", default=os.path.join(os.path.dirname(os.path.abspath(
 ap.add_argument("--out", default=os.path.expanduser("~/egd-logs/reviewer-tests"))
 ap.add_argument("--limit", type=int, default=0)
 ap.add_argument("--reasoning-effort", default=None)
+ap.add_argument("--temperature", type=float, default=0.0, help="0 unless the model's maker recommends otherwise")
+ap.add_argument("--top-p", type=float, default=None)
+ap.add_argument("--system-suffix-file", default=None, help="text appended to the rubric as part of the system "
+                "message, for a model whose maker says its own system prompt must be included")
+ap.add_argument("--max-tokens", type=int, default=4000, help="limit per answer; raise it for a model that reasons at length")
 a = ap.parse_args()
 
+if a.system_suffix_file:
+    RUBRIC = RUBRIC + "\n\n" + open(a.system_suffix_file).read().strip()
 items = [json.loads(l) for l in open(a.items)]
 if a.limit:
     items = items[:a.limit]
@@ -61,10 +68,12 @@ t0, tokens, rows, rationale = time.time(), 0, [], []
 for it in items:
     body = {"messages": [{"role": "system", "content": RUBRIC},
                          {"role": "user", "content": f"EVIDENCE:\n{it['evidence']}\n\nCLAIM:\n{it['claim']}"}],
-            "temperature": 0, "seed": 1, "stream": False, "max_tokens": 4000,
+            "temperature": a.temperature, "seed": 1, "stream": False, "max_tokens": a.max_tokens,
             "response_format": {"type": "json_schema", "json_schema": {"name": "verdict", "schema": SCHEMA, "strict": True}}}
     if a.reasoning_effort:
         body["reasoning_effort"] = a.reasoning_effort
+    if a.top_p is not None:
+        body["top_p"] = a.top_p
     req = urllib.request.Request(a.server + "/v1/chat/completions", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     resp = json.loads(urllib.request.urlopen(req, timeout=1800).read())
@@ -92,7 +101,8 @@ for it, v in rows:
     by_fault[it["planted"]][0] += it["label"] == v
     by_fault[it["planted"]][1] += 1
 summary = {
-    "model": a.name, "server": a.server, "items": len(rows), "exact_label_right": right,
+    "model": a.name, "server": a.server, "temperature": a.temperature, "top_p": a.top_p,
+    "system_suffix_file": a.system_suffix_file, "items": len(rows), "exact_label_right": right,
     "faulty_claims": len(faulty), "faulty_caught": sum(v != "SUPPORTED" for _, v in faulty),
     "sound_claims": len(sound), "sound_flagged_wrongly": sum(v != "SUPPORTED" for _, v in sound),
     "unreadable": sum(v == "UNREADABLE" for _, v in rows),

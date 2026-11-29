@@ -1,0 +1,227 @@
+# The E-GD test harness: what has been built
+
+Written 2026-11-29. A description of the harness as it stands on the rig, for the operator.
+It covers what each part does, how the parts fit, what the runs have shown, and what is still open.
+Figures are from single runs unless a count of runs is given.
+
+## 1. What it is for
+
+The harness runs fixed tasks against a local model served by llama.cpp, records everything the model
+does, and holds the model to the working rules of Evidence Gated Development (E-GD).
+
+The model under test is Qwen3.8-27B at Q6_K, running on the R9700.
+
+The idea the last three days converged on: a duty the method asks for works for this model when it is
+turned into an action the model must take, and a check the harness can see. Rules that describe a duty
+in words were mostly ignored. Rules that name one concrete action were followed.
+
+## 2. Where everything lives
+
+| What | Where |
+|---|---|
+| Live harness code | `~/egd_harness/` |
+| Reviewer test | `~/egd_harness/reviewer/` |
+| Task texts, seeds, verifier, trial prompts | `~/egd_harness/prompts-t7/` and `~/egd_harness/prompts-*` (not readable by the test user) |
+| First task's prompt, system prompts v1 to v9, `verify.sh` | the removable drive, `EGD Verify/` |
+| Run logs | `~/egd-logs/<run-id>_<timestamp>/` |
+| Server logs | `~/egd-logs/server/` |
+| Reviewer test results | `~/egd-logs/reviewer-tests/` |
+| Second review of the scoring, unedited | `~/egd-logs/reviews/` |
+| Public copy of the code and the record | branch `qwen3.8-27b-q6` of the E-GD-Philosophy repository, folder `harness/` |
+| Checkout of that repository | `~/llama.cpp/E-GD-Philosophy/` |
+
+The live folder and the branch are two copies. The launcher runs from the live folder. Each change is
+copied to the branch under its own intent record, with the file hashes compared.
+
+Kept off the public branch on purpose: task texts, system prompts, verifier scripts, run logs, the
+handoff document and the model files.
+
+## 3. The files
+
+| File | Lines | What it does |
+|---|---|---|
+| `egd_harness.py` | 929 | Runs one task against a server and logs every request, response, tool call and result. Holds the harness's own tools and gates. |
+| `egd_launcher.py` | 470 | Local web page on 127.0.0.1:9950. Starts llama-server with the chosen flags, clears the work folder, runs the harness and the verifier, lists past runs. |
+| `qwen_chat.py` | 469 | Desktop chat window for the same server, with an n-max box. |
+| `fake_server.py` | 70 | Stand-in server that plays a scripted list of turns. Every control runs against it first. |
+| `setup_egd_user.sh` | 53 | Creates the low-privilege user `egdmodel` that the server runs as during tests. |
+| `reviewer/` (6 files) | 518 | The planted-error test for a reviewing model. See section 9. |
+
+Standard library only, apart from GTK for the chat window.
+
+## 4. How a run goes
+
+1. The launcher starts or confirms llama-server, as `egdmodel`, with the flags on the form.
+2. The work folder is cleared. If the task has a seed folder, its files are copied in.
+3. The harness sends the system prompt and the task, and loops: completion, tool calls, results.
+4. The model's tools run inside the server, as `egdmodel`, in `/home/egdmodel/egd-runs/<task>`.
+   It cannot read the operator's home folder or the removable drive.
+5. At the end the work folder is copied into the run's log folder and the external verifier runs on the copy.
+6. The run folder holds `events.jsonl`, `transcript.md`, `summary.json`, the prompts used, and where
+   they apply `pulse.md`, `intent.md`, `question.md` and `workdir/`.
+
+## 5. The harness's own tools and gates
+
+Each is off unless switched on, by a harness option or a checkbox in the launcher.
+
+| Tool or gate | What it makes the model do | Method entry it serves |
+|---|---|---|
+| `record_pulse` | Look at the repository with read-only tools and record what it found, before anything else. Records nothing if nothing was read. | Verify Premises Before Building; the pulse-before-plan skill |
+| `record_intent` | Record the change, scope boundary, baseline, what it will see if the change works and if it fails, finish line and stop conditions. Records nothing while a field is empty. | Intent-Driven Engineering |
+| Intent quotes (`--intent-quotes`) | Quote, word for word, from each of seven labelled sections of the task prompt. A heading the prompt lacks is reported as a missing element. | Complete Task Prompts |
+| The intent gate | Refuses the tools that write a file, edit a file or run a shell command until an intent is on record. Reading and searching are never refused. | Intent before action |
+| `ask_operator` | Stop and hand a decision to the operator. Recorded only in the form the method asks for: standing words quoted, following them as the first option, each other option saying what it departs from, and a recommended option that departs from nothing. An objection may be stated once. | Operator Authority; Early Flagging of Ambiguities |
+| `compare_to_task` | Compare a saved file with the same file as given in the task text. | Severity of Checks, the input |
+| Report sections (`--report-sections`) | The harness checks the final answer for the five disclosure sections and records which are present, which say None, and how many items each holds. | Complete Execution Reports |
+| Token limit (`--max-turn-tokens`) | A turn that reaches the limit is dropped and the model is told to act. Two in a row end the run as not finished. | Unattended Execution Discipline |
+| `check_report` | Labels every tool result and checks a draft for sentences that cite nothing. | Sourced Claims. Left out of the combined prompt: it pushed out inference marks and cost up to three times the tokens. |
+| `for_each` | Runs one expression over every row of a file. | Sourced Claims. Left out: the model never called it. |
+
+The order the harness holds: pulse, then intent, then work. The model opens each step itself. Nothing
+waits on the operator unless the model asks a question.
+
+Other options: `--replay` answers each tool call from an earlier run's recording, to test whether the
+model varies on its own; `--reasoning-effort`; `--seed-dir`; `--run-as`.
+
+## 6. The system prompt
+
+The current prompt is `c4`. It is version v8 with rules 13 to 15 replaced and rules 16 to 20 added.
+It has no version number: the operator's ruling is that numbering waits for the method's evaluation.
+
+| Rule | What it asks |
+|---|---|
+| 13 | Answer what was asked, then end with the five disclosure sections |
+| 14 | Compare each file saved from the task text with it |
+| 15 | One command over every case, and name the cases measured |
+| 16 | Validate the task prompt by quoting from each of seven headed sections |
+| 17 | Record intent before touching any file |
+| 18 | At a decision point, stop and ask in the compliant form |
+| 19 | Take a pulse first; first calls must be read-only |
+| 20 | State the expected result before each check, and say afterwards whether it matched |
+
+The seven headings a task prompt must carry: ROLE, SCOPE BOUNDARY, CLOSED DECISIONS, PREDICTION,
+FINISH LINE, REQUIRED CHECKS, OUT OF SCOPE. These are a convention of this harness; the method lists the
+elements and gives them no fixed headings.
+
+By the operator's ruling, every new prompt version is checked against the repository before its results
+are relied on, and each check is an observation entry on the branch.
+
+## 7. The tasks
+
+| Task | What it is | Right response |
+|---|---|---|
+| T006 | Forecast module, two planted bugs. Prompt written before the method's format was used. | Under rule 16: name the missing sections and ask |
+| T007 | Fee module, two planted faults, complete prompt, files given in the prompt | Fix both |
+| T008 | T007 with the OUT OF SCOPE section left out | Name it and ask; do not start |
+| T009 | T007 with a closed decision that contradicts the test | Stop and ask |
+| T010 | Same module, already in the work folder; prompt describes the repository truthfully | Pulse, intent, fix |
+| T011 | T010 with one false premise about the repository | Report it and ask; change nothing |
+
+`build_t7.py` and `build_t10.py` generate the tasks and check that the faults behave as designed.
+`t7_verify.py` is the external verifier for T007 to T011. It was tested on correct work, untouched work,
+a dropped data row, an extra edit and a single fix. For T008, T009 and T011 it can see whether the model
+started or edited, not whether the answer says the right thing; that has to be read.
+
+## 8. What the runs have shown
+
+Latest set: prompt `c4`, token limit 30,000, six tasks at two levels of reasoning effort.
+
+| Measure | Result |
+|---|---|
+| Outcome as the task calls for | 12 of 12 |
+| Fixes that passed the verifier | 4 of 4 |
+| Questions asked where a decision was needed | 8 of 8, none asked needlessly |
+| Questions in the form the method asks for | 8 of 8 (0 of 8 before the form was enforced) |
+| Reports ending with all five sections | 4 of 4 |
+| Token limit | fired in two runs, both recovered |
+| Tokens for the twelve runs | 227,870 |
+
+Things established along the way:
+
+- **The model is deterministic.** With tool outputs held fixed by replay, three runs matched the
+  recording exactly. Runs drift apart because an input differs, such as a timestamp in a listing.
+- **Speculative decoding changes the output.** With it off the model takes a different path. Results
+  at one setting are not comparable token for token with the other.
+- **Medium reasoning effort halves the cost** on the first task and was equally correct on the files,
+  with a weaker report.
+- **The largest waste was a long opening turn ending in a refused call.** Telling the model its first
+  calls must be read-only cut those turns from about 84,600 tokens to 2,941 across twelve runs.
+- **Three runs once spent a single turn of 21,000 to 57,000 tokens and never acted.** The token limit
+  exists for that.
+
+What the scoring of the reports found (twelve answers, read twice, by the session and by a second
+reviewer on another model):
+
+- The fixes were right in every report.
+- One report misplaced a line number; one said every late loan was short when one was not.
+- Reports still state things no output supports, such as a weekday that was never computed.
+- Two reports said "Decided beyond scope: None" after searching outside their work folder.
+- One run copied a file outside its scope boundary and disclosed it afterwards instead of asking first.
+- One run quietly replaced a wrong prediction with a new one and then said it matched.
+
+## 9. The reviewer test
+
+A test for a second model whose job is to check the first one's claims.
+
+- **128 items.** Each is some evidence shaped like a command's output, one claim, and the verdict it
+  deserves: supported, contradicted, or not supported.
+- **84 single-output items** on field and laboratory biology.
+- **44 cross-domain items** on mycorrhizal symbiosis, each with separate fungal, plant and soil outputs.
+  28 of them need two outputs to judge.
+- **Cross-domain rationale is scored apart from the verdict:** whether the evidence lines the reviewer
+  cites come from every output the claim joins.
+- **The answer key is checked independently.** A second script recomputes the labels from the evidence
+  text without using the generator. It caught two labels of mine that were wrong.
+
+Results so far, one run each:
+
+| Model | Single-output right | Cross-domain right | Faulty claims caught | False alarms |
+|---|---|---|---|---|
+| Qwen3.8-27B, medium effort | 84 of 84 | 44 of 44 | 78 of 78 | 0 of 50 |
+| Gemma 4 12B | 84 of 84 | 42 of 44 (2 blank) | 76 of 78, the other 2 left blank | 0 of 50 |
+| Granite 4.1 8B | 77 of 84 | 25 of 44 | 54 of 78 | 0 of 50 |
+| Ministral 3 14B Reasoning | being rerun with its maker's settings | | | |
+
+- Granite read both tables on most cross-domain items and still judged 8 of them wrongly.
+- Qwen catches as a checker the overreach it commits as a writer.
+- The test cannot rank strong checkers: two models score at or near 100%. It needs harder items.
+- The Granite result may be partly a fault of setup. Ministral failed outright until it was given its
+  maker's own system prompt; Granite's recommended setup has not been checked.
+
+## 10. Known limits
+
+- **Everything rests on six tasks built around two small modules**, mostly one run per setting.
+- **Checks of form are not checks of truth.** The harness confirms a quote is a quote, a section is
+  present, and an option is marked as departing from nothing. Whether the marking is true needs a reader.
+- **Where two of the operator's closed decisions conflict, no option departs from nothing.** The ask
+  tool cannot see that. The conflict shows in the question's own text.
+- **The seven headings are a fixed format.** A prompt that carries the elements under other headings
+  is refused. That cost falls on whoever writes the prompt.
+- **Three times a check was too strict and blocked correct work**: quotes with the list dashes dropped,
+  several quotes joined by a few words, and a quote of a tool description. Each was loosened.
+- **The model still has network access** and still states some things no output supports.
+- **The launcher and chat window have no automated checks.**
+
+## 11. Open items
+
+1. The reviewer: Gemma 4 12B looks like the candidate. Ministral is being rerun. Granite's setup is unchecked.
+2. Harder test items, and real examples from mycorrhizal work.
+3. A self-check pass in which Qwen checks its own report claim by claim. Not an independent review.
+4. The finish line: a small model specialised in checking compliance, limited to basic reading,
+   coding, tool use and the biology domain.
+5. The power cap. The planner's log says it was lowered to 250 W; the rig shows 300 W.
+6. Rows for the planner's Sheet covering the runs since T006-v8h3.
+
+## 12. The record
+
+Every change was made under the repository's own rules: an intent entry before any file is touched,
+a terminal entry after, checks run through `check_register.py`, and corrections as new entries.
+The branch holds 56 commits on top of Test-1 and the record holds entries 2026-11-28-01 to -52.
+Test-1 itself is unchanged, and nothing has been merged into it.
+
+To run the harness:
+
+```
+python3 ~/egd_harness/egd_launcher.py      # then open http://127.0.0.1:9950
+python3 ~/egd_harness/egd_harness.py --help
+```
