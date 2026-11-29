@@ -5791,3 +5791,42 @@ Checked at the source by the session before writing this entry: each of the thre
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The harness change of 2026-11-28-42 was built on the count "0 of 8", which both scorings give, so it does not rest on the statement corrected in point 1. Next free ID 2026-11-28-44.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-44
+
+**Timestamp:** 2026-11-29T15:52:48Z
+
+**Title:** A second local model as reviewer and a test with planted errors, building toward a small model specialised in checking compliance with this method
+
+**Continues:** 2026-11-28-43
+
+**What the operator was told before answering:** The operator had asked, 2026-11-29: "Can we build a specialized reasoning LLM without general training, specialized in EGD compliance, to double check the other models?" The session answered that a model with no general training cannot read the reports it would check, and set out three options: mechanical checks with no model; a different existing model as reviewer, untrained; and "A small pretrained model fine-tuned as an E-GD checker", which it called option 3. It proposed four steps and asked about the first two:
+
+    1. Set up a second local model as reviewer, using the rubric the reviewer wrote today.
+    2. Test it on reports with planted errors, so we know its catch rate before trusting it.
+    3. Keep every review as labelled data, with my scoring and the outside reviewer's as the reference.
+    4. Once there are a few hundred labelled judgments over more task types, fine-tune a small model on the narrow questions and measure it against the untrained reviewer.
+
+    Do you want me to start with step 1 and 2: pick a second local model, and build the planted-error test for it?
+
+**The operator, verbatim:** 2026-11-29:
+
+    Yes, start with steps 1 and 2 and build towards option 3 as a finish line. Basic reading, coding, tool use, is fine. But limit the knowledge to the biology domain.
+
+**What it sets:**
+1. A second local model is set up as a reviewer, and tested on reports with planted errors.
+2. The finish line is option 3: a small model specialised in checking compliance with this method.
+3. A limit on that model: basic reading, coding and tool use, and beyond those its knowledge is limited to the biology domain.
+
+**Not authorised by this:**
+- Which model is used as the second reviewer. The session chooses it against the limits it can check (a different family from the model under test, a licence that allows tuning, a size the rig can run beside the model under test) and reports the choice.
+- How the limit to biology is carried out. The session reads it as bearing on the specialised model of the finish line and on what the test with planted errors is about, and will say so where it acts on that reading.
+- Any change to Test-1 or to a method document.
+
+**Before build, unverified:** Whether a small model can do this checking at all. Nothing has been run.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-45.
+
+---
