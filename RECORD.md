@@ -5860,3 +5860,46 @@ Checked at the source by the session before writing this entry: each of the thre
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-46.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-46
+
+**Timestamp:** 2026-11-29T16:30:52Z
+
+**Title:** A second local model stood up as reviewer and tested on claims with planted errors, single-output and cross-domain, under 2026-11-28-44 and -45
+
+**Observed:**
+
+The model. IBM Granite 4.1 8B, in the 5-bit GGUF build published by its maker. Read from its Hugging Face listing on 2026-11-29: licence Apache 2.0, not gated, 8,791,592,960 parameters. It is a different family from the model under test, which Independent Review asks of a reviewer. The downloaded file is 6,253,884,064 bytes and its sha256, 353a4939 followed by 56 further digits, equals the checksum the listing publishes. It runs on the rig's CPU with the graphics card disabled for it, on its own port, under a process name of its own so that the launcher cannot take it for the model under test. Choosing this model was the session's (2026-11-28-44).
+
+The test. Each item is some evidence shaped like a command's output, one claim, and the verdict the claim deserves: supported, contradicted, or not supported. The reviewer sees one item at a time, with no tools, and answers with a reason, the lines of evidence it relied on, and a verdict. Two sets:
+
+- **Single-output, 84 items.** Fungus sightings and their distance from a site, a germination trial, seedling heights, an amphibian tally. 36 supported, 27 contradicted, 21 not supported.
+- **Cross-domain, 44 items,** on mycorrhizal symbiosis. Each gives two or three separate outputs: root colonization, the host's shoot mass and phosphorus, and inoculation and soil phosphorus. 14 supported, 14 contradicted, 16 not supported. 28 of them name two outputs that a sound rationale has to draw on.
+
+The answer keys. Labels are set where the items are built, from the computed values. A separate script for each set reads the numbers back out of the evidence text and recomputes each label that numbers can settle: 66 of 84 and 32 of 44, with no mismatch. The remaining items are claims about facts, causes or exchanges the evidence does not hold, and each is stored as not supported. With one label flipped in a copy, each checker reported that item and exited 1.
+
+Results, one run of each set, read from the summaries written by the test runner:
+
+- **Single-output set.** Verdict right on 77 of 84. Of 48 faulty claims, 42 flagged. Of 36 sound claims, none flagged. By planted fault: a changed value, 12 of 12; a fact not in the evidence, 9 of 9; "all" from 3 of 8 rows, 1 of 3; one transect stretched to a region, 0 of 3.
+- **Cross-domain set.** Verdict right on 26 of 44. Of 30 faulty claims, 13 flagged. Of 14 sound claims, none flagged. By planted fault: "all" across two tables with a counterexample, 0 of 4; one side of the exchange measured and the other claimed, 0 of 4; an association stated as a cause, 1 of 4; the two groups swapped, 1 of 4; one side of a join changed, 3 of 4; a cause chosen among measured variables, 4 of 4.
+- **Cross-domain rationale, on the 28 items that need two outputs.** The reviewer cited lines from both outputs on 26. Its verdict was right on 19. Right with both cited: 18. Right from one output only: 1. Both cited and the verdict wrong: 8.
+
+Read from those figures:
+
+- The reviewer raised no false alarm in 50 sound claims.
+- It read both outputs nearly every time and still reached a wrong verdict on 8 of those 26. Its failures on the cross-domain set are of reasoning over the joined evidence, not of leaving one table unread.
+- Its misses in both sets are of one family: accepting a claim that reaches past what the evidence covers, or that turns an association into a cause. That is the fault the method's Sourced Claims entry names, and the one found in the model under test's own reports (2026-11-28-41).
+
+A correction made to the scoring before these figures were taken. The first scoring of the cross-domain rationale gave 21 of 28 citing both outputs. The reviewer had sometimes cited a whole output as one entry with its label in front, and the scorer compared entries whole. The scorer now takes cited entries line by line and drops the label. The answers were rescored from the saved file; no item was run again. The figure above, 26, is the rescored one.
+
+Not checked:
+
+- More than one run. The reviewer was run at a fixed seed and temperature 0.
+- The same sets against the model under test. That comparison had not been run when this entry was written.
+- Whether the test's four single-output scenarios and one cross-domain scenario stand for the research they are meant to resemble. They were written by the session.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The test items, the two checkers and the runner are on the rig and not yet on this branch. Next free ID 2026-11-28-47.
+
+---
