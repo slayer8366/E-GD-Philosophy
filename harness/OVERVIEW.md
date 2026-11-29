@@ -1,6 +1,6 @@
 # The E-GD test harness: what has been built
 
-Written 2026-11-29. A description of the harness as it stands on the rig, for the operator.
+Written 2026-11-29, reviewer results updated the same day. A description of the harness as it stands on the rig, for the operator.
 It covers what each part does, how the parts fit, what the runs have shown, and what is still open.
 Figures are from single runs unless a count of runs is given.
 
@@ -173,20 +173,26 @@ A test for a second model whose job is to check the first one's claims.
 - **The answer key is checked independently.** A second script recomputes the labels from the evidence
   text without using the generator. It caught two labels of mine that were wrong.
 
-Results so far, one run each:
+Results, one run each, both sets together (78 faulty claims, 50 sound):
 
-| Model | Single-output right | Cross-domain right | Faulty claims caught | False alarms |
-|---|---|---|---|---|
-| Qwen3.8-27B, medium effort | 84 of 84 | 44 of 44 | 78 of 78 | 0 of 50 |
-| Gemma 4 12B | 84 of 84 | 42 of 44 (2 blank) | 76 of 78, the other 2 left blank | 0 of 50 |
-| Granite 4.1 8B | 77 of 84 | 25 of 44 | 54 of 78 | 0 of 50 |
-| Ministral 3 14B Reasoning | being rerun with its maker's settings | | | |
+| Model | Single-output right | Cross-domain right | Faulty flagged with a verdict | Faulty accepted | Blank answers | False alarms |
+|---|---|---|---|---|---|---|
+| Qwen3.8-27B, medium effort | 84 of 84 | 44 of 44 | 78 of 78 | 0 | 0 | 0 of 50 |
+| Gemma 4 12B | 84 of 84 | 42 of 44 | 76 of 78 | 0 | 2 | 0 of 50 |
+| Ministral 3 14B Reasoning | 81 of 84 | 34 of 44 | 71 of 78 | 2 | 8 | 0 of 50 |
+| Granite 4.1 8B | 77 of 84 | 25 of 44 | 54 of 78 | 24 | 0 | 0 of 50 |
 
+- Gemma gave no wrong verdict in 128 items. Its two failures are blank answers.
+- Ministral gave 5 wrong verdicts and 8 blank answers and took about 2.8 times Gemma's time. It answered
+  blank throughout until it was given its maker's system prompt and sampling settings (temperature 0.7,
+  top-p 0.95), so a repeat run may differ.
 - Granite read both tables on most cross-domain items and still judged 8 of them wrongly.
 - Qwen catches as a checker the overreach it commits as a writer.
 - The test cannot rank strong checkers: two models score at or near 100%. It needs harder items.
-- The Granite result may be partly a fault of setup. Ministral failed outright until it was given its
-  maker's own system prompt; Granite's recommended setup has not been checked.
+- The Granite result may be partly a fault of setup: its maker's recommended setup has not been checked.
+- Why answers come back blank is not known. The runner does not save the reason a completion ended.
+- The runner's own "caught" and "false alarm" counts treat a blank answer as a catch and as a false
+  alarm. The table above is counted from the saved answers instead. The runner is not yet fixed.
 
 ## 10. Known limits
 
@@ -204,7 +210,8 @@ Results so far, one run each:
 
 ## 11. Open items
 
-1. The reviewer: Gemma 4 12B looks like the candidate. Ministral is being rerun. Granite's setup is unchecked.
+1. The reviewer: Gemma 4 12B is the strongest of the three candidates on one run. Granite's setup is unchecked.
+   The runner's two counts need fixing, and it should save why a completion ended.
 2. Harder test items, and real examples from mycorrhizal work.
 3. A self-check pass in which Qwen checks its own report claim by claim. Not an independent review.
 4. The finish line: a small model specialised in checking compliance, limited to basic reading,
@@ -216,7 +223,7 @@ Results so far, one run each:
 
 Every change was made under the repository's own rules: an intent entry before any file is touched,
 a terminal entry after, checks run through `check_register.py`, and corrections as new entries.
-The branch holds 56 commits on top of Test-1 and the record holds entries 2026-11-28-01 to -52.
+The record on the branch runs from entry 2026-11-28-01; `git log Test-1..qwen3.8-27b-q6` lists the commits.
 Test-1 itself is unchanged, and nothing has been merged into it.
 
 To run the harness:
