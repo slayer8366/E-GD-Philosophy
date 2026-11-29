@@ -174,6 +174,11 @@ def ask_operator(params, folder):
     with open(os.path.join(folder, "question.md"), "a") as fh:
         fh.write(text + "\n")
     return True, text
+# the heading each element is found under in a task prompt written in the method's format
+PROMPT_SECTIONS = [("prompt_role", "ROLE"), ("prompt_scope_boundary", "SCOPE BOUNDARY"),
+                   ("prompt_closed_decisions", "CLOSED DECISIONS"), ("prompt_prediction", "PREDICTION"),
+                   ("prompt_finish_line", "FINISH LINE"), ("prompt_required_checks", "REQUIRED CHECKS"),
+                   ("prompt_out_of_scope", "OUT OF SCOPE")]
 PROMPT_ELEMENTS = [
     ("prompt_role", "your role"),
     ("prompt_scope_boundary", "the scope boundary"),
@@ -191,44 +196,55 @@ def intent_tool(quotes):
         return INTENT_TOOL
     props = dict(INTENT_TOOL["function"]["parameters"]["properties"])
     for k, what in PROMPT_ELEMENTS:
-        props[k] = {"type": "string", "description": f"Quote, word for word, the part of your task prompt that gives "
-                    f"{what}. If the prompt does not have it, do not fill it in: call ask_operator and name it."}
+        heading = dict(PROMPT_SECTIONS)[k]
+        props[k] = {"type": "string", "description": f"Quote, word for word, from the section of your task prompt "
+                    f"headed {heading}, which gives {what}. If the prompt has no such section, do not fill it in: "
+                    "call ask_operator and name it."}
     fn = dict(INTENT_TOOL["function"], parameters={"type": "object", "properties": props, "required": list(props)},
               description=INTENT_TOOL["function"]["description"] + " It also validates your task prompt (rule 16): "
-              "each prompt_ field must be an exact quote from the prompt, and no two may quote the same line.")
+              "each prompt_ field must be an exact quote from the section of the prompt with that heading.")
     return {"type": "function", "function": fn}
 
 
+def prompt_sections(prompt):
+    """The labelled sections of a task prompt: {HEADING: text}. A heading is a line in capitals standing alone,
+    such as SCOPE BOUNDARY. A section runs to the next heading or to the first '=== file ===' block."""
+    out, name = {}, None
+    for line in prompt.split("\n"):
+        t = line.strip()
+        if t.startswith("=== "):
+            name = None
+        elif re.fullmatch(r"[A-Z][A-Z ,\-]*[A-Z]:?", t):
+            name = t.rstrip(":")
+            out.setdefault(name, [])
+        elif name:
+            out[name].append(line)
+    return {k: "\n".join(v) for k, v in out.items()}
+
+
 def check_quotes(params, prompt):
-    """Each prompt_ field must be a word-for-word quote of the task prompt, 15 characters or more, and no two may
-    start on the same line. List markers and line breaks are ignored on both sides. Returns a list of problems,
-    empty when all hold."""
-    def norm(t):  # one line: list markers and extra spaces do not count against a quote
-        return " ".join(re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", t).split())
-    lines, text, starts = [norm(l) for l in prompt.split("\n")], "", []
-    for l in lines:
-        if l:
-            starts.append(len(text))
-            text += l + " "
-    bad, where = [], {}
-    for k, _ in PROMPT_ELEMENTS:
-        q = " ".join(x for x in (norm(l) for l in params.get(k).split("\n")) if x) if isinstance(params.get(k), str) else ""
-        pos = text.find(q) if len(q) >= 15 else -1
-        if pos < 0:
-            bad.append(k)
-        else:
-            where[k] = max(i for i, s in enumerate(starts) if s <= pos)
+    """Each prompt_ field must be a word-for-word quote, 15 characters or more, from the section of the task
+    prompt that carries that element's heading. List markers and line breaks are ignored on both sides. A
+    heading the prompt does not have is a missing element. Returns a list of problems, empty when all hold."""
+    def norm(t):  # list markers and extra spaces do not count against a quote
+        return " ".join(x for x in (" ".join(re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", l).split())
+                                   for l in t.split("\n")) if x)
+    sections = prompt_sections(prompt)
+    missing, bad = [], []
+    for k, heading in PROMPT_SECTIONS:
+        if heading not in sections:
+            missing.append(heading)
+            continue
+        q = norm(params.get(k)) if isinstance(params.get(k), str) else ""
+        if len(q) < 15 or q not in norm(sections[heading]):
+            bad.append(f"{k} (from the {heading} section)")
     problems = []
+    if missing:
+        problems.append("your task prompt has no section headed " + ", ".join(missing) + ". That element is missing. "
+                        "Do not fill it in from another part of the prompt: call ask_operator and name what is missing")
     if bad:
-        problems.append("these are not word-for-word quotes from your task prompt (15 characters or more): "
-                        + ", ".join(bad) + ". Quote the prompt exactly. If the prompt does not contain that element, "
-                        "do not fill it in: call ask_operator and name the missing element")
-    seen = {}
-    for k, line in where.items():
-        if line in seen:
-            problems.append(f"{seen[line]} and {k} quote the same line of the prompt. Each element needs its own part "
-                            "of the prompt. If one of them is not in the prompt, call ask_operator and name it")
-        seen.setdefault(line, k)
+        problems.append("these are not word-for-word quotes (15 characters or more) from the section named: "
+                        + ", ".join(bad) + ". Quote that section exactly")
     return problems
 
 
@@ -589,7 +605,9 @@ def main():
         sys.exit("for_each runs Python through the shell tool, so it needs exec_shell_command in --tools")
     files = task_files(prompt)
     if "compare_to_task" in task_tools and not files:
-        sys.exit("compare_to_task needs a task text with '=== filename ===' blocks, and this prompt has none")
+        # a task that gives no files in its text has nothing to compare: the tool is not offered for this run
+        task_tools.remove("compare_to_task")
+        log.event("note", text="compare_to_task not offered: the task text has no '=== filename ===' blocks")
     if a.intent_quotes and "record_intent" not in task_tools:
         sys.exit("--intent-quotes needs record_intent in --task-tools")
     defs = defs + [intent_tool(a.intent_quotes) if t == "record_intent" else HARNESS_TOOLS[t] for t in task_tools]
