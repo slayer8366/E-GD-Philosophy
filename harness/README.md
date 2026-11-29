@@ -18,6 +18,7 @@ Added under RECORD.md 2026-11-28-01. The files are byte-for-byte copies of the o
 
 - `--replay EVENTS` answers each tool call with the result recorded in an earlier run, after checking that the call matches the recording. Every completion still comes from the real server. It separates "the model's input changed" from "the model varies on its own".
 - `--reasoning-effort LEVEL` sends `reasoning_effort` with every request.
+- `--max-turn-tokens N` limits the tokens of one turn. A turn that reaches the limit is dropped, and the model is sent one message, from the harness and marked as such, telling it to act. Two such turns in a row end the run, which is reported as not finished. It exists because a run can spend one turn of tens of thousands of tokens and never act.
 - `--run-as USER` is for a server running as another user. The work folder is then cleared and created as that user, and the verify script runs on a copy of it.
 - `--task-tools` offers tools the harness itself provides. Each is named by the rule it serves:
   - `compare_to_task` compares a saved file with the same file as given in the task text.

@@ -523,6 +523,9 @@ def main():
     ap.add_argument("--out", default=os.path.expanduser("~/egd-logs"))
     ap.add_argument("--task-tools", default="", help="comma list of tools the harness itself provides: "
                     + ", ".join(HARNESS_TOOLS) + " ('' for none)")
+    ap.add_argument("--max-turn-tokens", type=int, default=None, help="limit on the tokens of one turn, sent as "
+                    "max_tokens. A turn that reaches it is dropped and the model is told to act; two such turns in "
+                    "a row end the run as not finished")
     ap.add_argument("--seed-dir", default=None, help="folder whose contents are copied into --workdir before the run, "
                     "for a task that starts from a repository with files already in it")
     ap.add_argument("--intent-quotes", action="store_true", help="record_intent also takes one word-for-word quote "
@@ -616,6 +619,7 @@ def main():
               **({"reasoning_effort": a.reasoning_effort} if a.reasoning_effort else {}),
               **({"report_sections": True} if a.report_sections else {}),
               **({"intent_quotes": True} if a.intent_quotes else {}),
+              **({"max_turn_tokens": a.max_turn_tokens} if a.max_turn_tokens else {}),
               **({"task_tools": task_tools, "task_files": {n: hashlib.sha256(c.encode()).hexdigest()
                                                            for n, c in files.items()}} if task_tools else {}),
               **({"replay_of": replay["folder"]} if replay else {}))
@@ -628,6 +632,8 @@ def main():
     totals = {"completion_tokens": 0, "prompt_tokens": 0, "gen_seconds": 0.0, "tool_calls": 0, "turns": 0}
     t0 = time.time()
     final = None
+    capped = 0          # with --max-turn-tokens: turns that reached the limit and were dropped
+    cap_streak = 0
     pulses = 0          # with record_pulse: how many pulses are on record
     looks = 0           # read-only calls made so far (read_file, grep_search, file_glob_search)
     asked = None        # with ask_operator: the recorded question that ended the run
@@ -648,6 +654,8 @@ def main():
             req["seed"] = a.seed
         if a.reasoning_effort:
             req["reasoning_effort"] = a.reasoning_effort
+        if a.max_turn_tokens:
+            req["max_tokens"] = a.max_turn_tokens
         st, resp = http("POST", a.server + "/v1/chat/completions", req)
         log.event("completion", turn=turn, status=st, response=resp)
         if st != 200:
@@ -659,6 +667,21 @@ def main():
         totals["completion_tokens"] += usage.get("completion_tokens", 0)
         totals["prompt_tokens"] = usage.get("prompt_tokens", totals["prompt_tokens"])
         totals["gen_seconds"] += timings.get("predicted_ms", 0) / 1000.0
+
+        if a.max_turn_tokens and not replay and resp["choices"][0].get("finish_reason") == "length":
+            # the turn ran into the limit before it acted: it is dropped, and the model is told once to act
+            capped += 1
+            cap_streak += 1
+            log.event("capped_turn", turn=turn, limit=a.max_turn_tokens, in_a_row=cap_streak)
+            log.text(f"\n**Turn {turn} reached the limit of {a.max_turn_tokens} tokens and was dropped.**\n")
+            if cap_streak >= 2:
+                log.text("\n**Stopped: two turns in a row reached the limit.**\n")
+                break
+            messages.append({"role": "user", "content": f"[harness] Your last turn reached the limit of "
+                             f"{a.max_turn_tokens} tokens and was stopped before any action, so nothing from it was "
+                             "kept. Decide and act now: make a tool call, or give your answer."})
+            continue
+        cap_streak = 0
 
         msg = resp["choices"][0]["message"]
         reasoning = msg.get("reasoning_content")
@@ -818,6 +841,9 @@ def main():
         summary["reasoning_effort"] = a.reasoning_effort
     if task_tools:
         summary["task_tools"] = task_tools
+    if a.max_turn_tokens:
+        summary["max_turn_tokens"] = a.max_turn_tokens
+        summary["capped_turns"] = capped
     if "record_pulse" in task_tools:
         summary["pulses_recorded"] = pulses
     if "ask_operator" in task_tools:
