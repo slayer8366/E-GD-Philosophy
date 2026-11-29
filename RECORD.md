@@ -5256,3 +5256,83 @@ Open for the operator:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-32.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-32
+
+**Timestamp:** 2026-11-29T05:36:47Z
+
+**Title:** The prompt check is tightened against borrowed lines, by looking for labelled sections
+
+**Continues:** 2026-11-28-31
+
+**What the operator was told before answering:** The session's message, 2026-11-29 (UTC), after the twelve runs of 2026-11-28-31, ended with three numbered decisions. The third:
+
+    3. Tighten the quote check against borrowed lines? I would not, yet. The last time I made that check stricter it blocked correct work. Catching this needs a reader, or a prompt format with labelled sections the check can look for.
+
+The first two were to tell the model its first act must be read-only, and to cap the tokens of a single turn. The session recommended those two and recommended against the third.
+
+**The operator, verbatim:** 2026-11-29 (UTC):
+
+    Number 3 will work best
+
+**What it sets:** The harness's check of the model's prompt quotes is tightened so that a line borrowed from another part of the prompt no longer passes. The session carries it out by the second route its message named: the check looks for a labelled section for each element and takes a quote only from under that element's heading.
+
+**Context:** This overrules the session's recommendation. It also fixes a prompt format: the seven headings the test tasks written since 2026-11-28 already use. ENFORCEMENT.md, Complete Task Prompts, lists the elements a prompt must carry and gives them no fixed headings, so the headings are a convention of this harness and its tasks, not of the method.
+
+**Not authorised by this:**
+- The other two numbered decisions. The session reads "Number 3 will work best" as choosing the third, and has not acted on the first two.
+- The wording of the check or of the prompt rule, which is the session's and is checked against this repository before results are relied on (2026-11-28-06).
+- Any change to Test-1 or to a method document.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-33.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-33
+
+**Timestamp:** 2026-11-29T05:36:47Z
+
+**Title:** The combined prompt with labelled sections, c2, checked against this repository, under 2026-11-28-06 and -32
+
+**Observed:**
+
+What was checked. One copy of the local model's system prompt, working name c2. It is c1 of 2026-11-28-29 with rule 16 replaced:
+
+    16. Before acting, validate your task prompt. It must have a section
+        under each of these headings: ROLE, SCOPE BOUNDARY, CLOSED
+        DECISIONS, PREDICTION, FINISH LINE, REQUIRED CHECKS, OUT OF
+        SCOPE. In record_intent, quote word for word from each of those
+        sections. If the prompt has no section under one of the
+        headings, that element is missing. Do not fill it in from
+        another part of the prompt: call ask_operator and name it.
+
+The harness reads a task prompt's sections by their headings, a heading being a line in capitals standing alone. Each of the seven quotes must be word for word from the section under its own heading. A heading the prompt lacks is reported as a missing element. The earlier rule against two quotes from one line is gone, since sections cannot overlap.
+
+Read, against ENFORCEMENT.md, Complete Task Prompts, in this repository at 8f9956f:
+
+- "Before acting, the executing agent checks the prompt for each element and stops if one is missing." Aligned, and now enforced for the six elements the check covers plus the role: a missing section cannot be quoted, and the gate stays shut.
+- "A prompt failing validation is returned with the missing elements named, not filled in by the executor." Aligned. The harness's refusal and the rule both say not to fill it in from another part of the prompt. This closes the limit recorded in 2026-11-28-20 and met in use in 2026-11-28-31.
+- The entry names elements, not headings. The seven headings are this harness's convention (2026-11-28-32). A prompt that carries every element under other headings would be refused. That is a cost of this check, and it is the kind PROTOCOL rule 12 describes; it falls on whoever writes the prompt, not on the model.
+- Not carried, as before: the seventh element, and the warning that this validation is structural only.
+
+Observed, before any run with the model, on the task prompts themselves:
+
+- Complete prompt, true quotes with their list markers dropped: accepted.
+- A closed decision offered as the out-of-scope list: refused.
+- A paraphrase: refused.
+- The prompt without the list, with a sentence from its scope boundary offered as the list: refused as a missing element.
+- The seven borrowed lines that a run got accepted on the prompt that predates the format (2026-11-28-31): refused, all seven headings reported missing.
+- The repository task's prompt, true quotes: accepted.
+
+Not checked:
+
+- Any run with the model.
+- Rules other than 16, which are c1's.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The harness change is on the test machine only; it is not yet on this branch. Next free ID 2026-11-28-34.
+
+---
