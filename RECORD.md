@@ -5679,3 +5679,65 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The reports and questions are in the rig's run logs and are not in this repository. Next free ID 2026-11-28-42.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-42
+
+**Timestamp:** 2026-11-29T15:13:15Z
+
+**Title:** What a compliant recommendation is taken to be, and the prompt c4 and the ask tool checked against this repository, under 2026-11-28-06 and -40
+
+**Observed:**
+
+The ruling. 2026-11-28-40, the operator: "Qwen recommendations must be EGD compliant before presenting". The entry left open what that requires in detail.
+
+What the session took it to require, read in ENFORCEMENT.md, Operator Authority, in this repository at 8f9956f:
+
+    Before offering options, the agent checks each against the operator's standing words on the matter, quoted. The operator's words are the first option. An option that departs from them is never marked recommended, and says in its own text that it departs, and from what.
+
+and, from the same entry:
+
+    An agent that believes a closed decision is wrong states the objection once, with its evidence, and abides by the answer.
+
+That these two lines are what the operator meant is the session's reading. They are the lines of the method that speak of recommendations and options.
+
+What was built. The ask tool now takes: the question; the standing words, quoted; a list of options, each with its text and what it departs from; the number of the option recommended; and an objection, which is optional. It records nothing unless:
+
+- the standing words are a word-for-word quote from the model's task prompt or its rules;
+- the first option's "departs from" is the word none;
+- every other option's "departs from" is either the word none or a word-for-word quote of the words it departs from;
+- the option recommended is one whose "departs from" is none.
+
+The objection is where the model may say, once and with its evidence, that it thinks the standing words are wrong. The recorded question shows the standing words, each option with what it departs from, the recommendation and the objection.
+
+The prompt, working name c4. It is c3 of 2026-11-28-37 with rule 18 replaced:
+
+    18. When a closed decision conflicts with the evidence, or the task
+        needs a choice the prompt does not make, stop and call
+        ask_operator. Do not choose one yourself and go on. In the
+        question, quote what your prompt or rules already say on the
+        matter. Following those words is the first option. Any other
+        option says what it departs from, and is never the one you
+        recommend. If you think the standing words are wrong, say so
+        once, as an objection, with your evidence. The operator decides.
+
+Read against the two lines above: aligned on each point they make. "Quoted", "the first option", "never marked recommended", "says ... that it departs, and from what" and "states the objection once, with its evidence" each have a counterpart in the rule and a check in the tool, except the last: the tool does not check that the objection is made only once or that it carries evidence.
+
+A limit of the mechanism. The harness checks that quotes are quotes and that the recommended option is marked as departing from nothing. It cannot tell whether an option marked none in fact follows the standing words. A model could mark a departing option none and recommend it. A reader has to look.
+
+Read against PROTOCOL rule 12: this tightens a tool the model calls by choice. A question in the wrong form is not recorded, and the run goes on, so the cost is a further turn.
+
+Observed, before any run with the model:
+
+- On the two task prompts the questions are about: a question in the required form was recorded; one that recommended the departing option was refused; one that put the departing option first was refused; one with the standing words paraphrased was refused; one whose departing option did not quote what it departs from was refused; a recommendation given as free text was refused, and as the number in text form was accepted.
+- Against the stand-in server: a question recommending the departing option was not recorded and the run went on; the same question recommending the first option was recorded and ended the run, and a write placed after it in the same turn left no file.
+
+Not checked:
+
+- Any run with the model.
+- Rules other than 18, which are c3's.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The harness change is on the test machine only; it is not yet on this branch. Next free ID 2026-11-28-43.
+
+---
