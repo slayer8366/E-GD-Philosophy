@@ -6263,3 +6263,65 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-55.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-55
+
+**Timestamp:** 2026-11-29T20:47:30Z
+
+**Title:** Two more candidate reviewers put to the planted-error test under 2026-11-28-52: Gemma 4 12B and Ministral 3 14B Reasoning
+
+**Continues:** 2026-11-28-52
+
+**Observed:**
+
+The candidates. Both are from makers other than the maker of the model under test and of the first reviewer. Each was run in a 5-bit GGUF build, alone on the graphics card with the model under test stopped, through harness/reviewer/try_reviewer.sh or the same commands by hand. File sizes on the test machine: Gemma 4 12B, 8,413,576,000 bytes; Ministral 3 14B Reasoning (the 2512 release), 9,621,090,368 bytes. Each file's checksum was compared with its maker's listing when it was downloaded; the digests are not restated here.
+
+The test is that of 2026-11-28-46 with the answer key as corrected in 2026-11-28-49: 84 single-output items (48 faulty, 36 sound) and 44 cross-domain items (30 faulty, 14 sound), 28 of which need two outputs.
+
+Results, one run of each set, read from the summaries the runner wrote and from the saved answers.
+
+- **Gemma 4 12B,** temperature 0, the test's rubric only.
+  - Single-output: verdict right on 84 of 84. No blank answer.
+  - Cross-domain: verdict right on 42 of 44. The other two answers were blank, both on faulty claims. Of 30 faulty claims, 28 flagged with a verdict. Of 14 sound claims, none flagged.
+  - Cross-domain rationale, 28 items: both outputs cited and the verdict right on 27. The 28th is one of the blanks.
+  - Tokens and time: 37,589 tokens in 710 seconds, and 54,969 tokens in 1,044 seconds.
+- **Ministral 3 14B Reasoning, first attempt,** temperature 0, the test's rubric only. Stopped by the session after 21 items. It was answering blank. No figure is taken from it.
+- **Ministral 3 14B Reasoning, second attempt,** with the system prompt its maker publishes for it placed after the rubric, temperature 0.7 and top-p 0.95, which are the maker's settings as the session read them.
+  - Single-output: verdict right on 81 of 84. The other three answers were blank: two on sound claims, one on a faulty claim. No wrong verdict.
+  - Cross-domain: verdict right on 34 of 44. Five blank. Five wrong verdicts, all on claims the key stores as not supported: two accepted as supported, three called contradicted.
+  - Of 30 faulty cross-domain claims: 24 flagged with a verdict, 2 accepted, 4 blank. Of 14 sound: 13 judged supported, 1 blank, none flagged with a verdict.
+  - By planted fault, cross-domain, verdict right: a cause chosen among measured variables, 1 of 4; "all six" when the plant table lists four, 2 of 4; one side of the exchange measured and the other claimed, 2 of 4; an association stated as a cause, 3 of 4; one side of a join changed, 3 of 4.
+  - Cross-domain rationale, 28 items: both outputs cited and the verdict right on 26.
+  - Tokens and time: 126,230 tokens in 2,384 seconds, and 128,440 tokens in 2,454 seconds.
+
+The four models side by side, both sets together (78 faulty claims, 50 sound), one run each. The first two rows are from 2026-11-28-49.
+
+| Model | Verdict right, of 128 | Faulty flagged with a verdict, of 78 | Faulty accepted | Blank answers | Sound flagged with a verdict, of 50 |
+|---|---|---|---|---|---|
+| The model under test, medium effort | 128 | 78 | 0 | 0 | 0 |
+| Granite 4.1 8B | 102 | 54 | 24 | 0 | 0 |
+| Gemma 4 12B | 126 | 76 | 0 | 2 | 0 |
+| Ministral 3 14B Reasoning, second attempt | 115 | 71 | 2 | 8 | 0 |
+
+Read from those figures:
+
+- Gemma 4 12B gave no wrong verdict in 128 items. Its two failures are blank answers.
+- Ministral gave 5 wrong verdicts and 8 blank answers, took about 2.8 times Gemma's time, and was run at a temperature above zero, so a repeat run may differ.
+- Neither candidate showed the first reviewer's blind spot at its rate. Ministral accepted 2 overreaching claims of 78; Granite accepted 24.
+- No reviewer raised a false alarm with a verdict.
+
+A fault in the runner's own counts, found while reading these. Its figures "faulty_caught" and "sound_flagged_wrongly" count every answer that is not "supported", and so count a blank answer as a catch and as a false alarm. Ministral's summaries read 48 of 48 caught and 2 of 36 false alarms on the single-output set where the saved answers show 47 flagged, 1 blank, and 2 sound claims left blank. The figures in this entry are counted from the confusion tables and the saved answers, not from those two fields. The runner is not changed by this entry.
+
+Not checked:
+
+- Why answers came back blank. The runner does not save the reason a completion ended. A reasoning model spending its whole 8,000-token allowance before answering would produce this; that is [inference].
+- More than one run of either candidate.
+- Ministral at temperature 0 with its maker's system prompt. The two changes were made together, so which one ended the blank answers is not known.
+- Granite under its maker's recommended setup. Its result in 2026-11-28-46 was taken with the test's rubric only, as Ministral's failed first attempt was.
+- Whether the test can rank the two strongest checkers. It cannot on these figures: both are at or within two items of the ceiling.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The maker's system prompt is a third party's text and is not copied to this branch. Next free ID 2026-11-28-56.
+
+---
