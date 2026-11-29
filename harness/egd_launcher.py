@@ -191,6 +191,7 @@ def clean_cfg(c):
         "sections": bool(c.get("sections", False)),  # hold the final answer to the five disclosure sections
         "effort": re.sub(r"[^a-z]", "", str(c.get("effort", ""))),  # "" keeps the chat template's default
         "max_turns": int(c.get("max_turns", 60)),
+        "max_turn_tokens": None if c.get("max_turn_tokens") in ("", None, 0, "0") else int(c["max_turn_tokens"]),
         "tools": [t for t in c.get("tools", []) if t in ALL_TOOLS],
         "agent": bool(c.get("agent", True)),
         "isolated": bool(c.get("isolated", True)),
@@ -246,6 +247,8 @@ def do_run(cfg):
             cmd += ["--task-tools", ",".join(task_tools)]
         if cfg["sections"]:
             cmd.append("--report-sections")
+        if cfg["max_turn_tokens"]:
+            cmd += ["--max-turn-tokens", str(cfg["max_turn_tokens"])]
         if cfg["quotes"] and cfg["intent"]:
             cmd.append("--intent-quotes")
         seed = os.path.join(cfg["prompt_dir"], f"seed_{cfg['test']}")
@@ -328,6 +331,7 @@ pre{background:#111;color:#ddd;padding:10px;border-radius:6px;height:190px;overf
 <label>Seed <input type="number" id="seed" value="1"></label>
 <label>Reasoning effort <select id="effort"><option value="">template default (xhigh)</option><option>low</option><option>medium</option><option>xhigh</option></select></label>
 <label>Max turns <input type="number" id="max_turns" value="60" min="1"></label>
+<label>Token limit per turn (blank for none) <input type="number" id="max_turn_tokens" min="0" style="width:90px"></label>
 <label><input type="checkbox" id="clear" checked> Clear run folders first (untick only for a contamination test)</label>
 <label><input type="checkbox" id="verify" checked> Run verify script</label>
 <label><input type="checkbox" id="compare"> Offer compare_to_task (harness tool, rule 14)</label>
@@ -355,7 +359,7 @@ $('tools').innerHTML=TOOLS.map(t=>`<label><input type="checkbox" class="tool" va
 const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});return r.json();}
 function cfg(){return {prompt_dir:$('prompt_dir').value,test:$('test').value,system:$('system').value,run_id:$('run_id').value,
- temperature:$('temperature').value,seed:$('seed').value,effort:$('effort').value,max_turns:$('max_turns').value,n_max:$('n_max').value,
+ temperature:$('temperature').value,seed:$('seed').value,effort:$('effort').value,max_turns:$('max_turns').value,max_turn_tokens:$('max_turn_tokens').value,n_max:$('n_max').value,
  agent:$('agent').checked,isolated:$('isolated').checked,clear:$('clear').checked,verify:$('verify').checked,compare:$('compare').checked,report:$('report').checked,foreach:$('foreach').checked,sections:$('sections').checked,intent:$('intent').checked,ask:$('ask').checked,quotes:$('quotes').checked,pulse:$('pulse').checked,
  tools:[...document.querySelectorAll('.tool:checked')].map(x=>x.value)};}
 async function options(first){

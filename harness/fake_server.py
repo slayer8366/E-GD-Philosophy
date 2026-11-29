@@ -60,9 +60,10 @@ class H(BaseHTTPRequestHandler):
             # check the harness sent back tool results correctly
             assert body["messages"][0]["role"] == "system"
             print("fake server got reasoning_effort =", body.get("reasoning_effort"), flush=True)
-            if H.turn > 0: assert body["messages"][-1]["role"] == "tool", body["messages"][-1]
+            if H.turn > 0: assert body["messages"][-1]["role"] in ("tool", "user"), body["messages"][-1]
             msg = dict(SCRIPT[H.turn]); msg["role"] = "assistant"; H.turn += 1
-            self.send(200, {"choices": [{"message": msg}],
+            finish = msg.pop("_finish_reason", "stop")  # a scripted turn may say it was cut off: "length"
+            self.send(200, {"choices": [{"message": msg, "finish_reason": finish}],
                             "usage": {"completion_tokens": 100 * H.turn, "prompt_tokens": 500 + 50 * H.turn},
                             "timings": {"predicted_ms": 2500.0 * H.turn}})
 
