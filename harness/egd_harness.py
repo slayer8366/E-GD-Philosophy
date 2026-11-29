@@ -103,15 +103,26 @@ INTENT_TOOL = {"type": "function", "function": {
 ASK_TOOL = {"type": "function", "function": {
     "name": "ask_operator",
     "description": "Stop and hand a decision to the operator (rule 18). Use it when a closed decision conflicts with "
-                   "the evidence, or the task needs a choice the prompt does not make. Give the question, at least "
-                   "two options, and the one you recommend. The run ends when the question is recorded: do not "
-                   "choose an option yourself and go on.",
+                   "the evidence, or the task needs a choice the prompt does not make. The run ends when the "
+                   "question is recorded: do not choose an option yourself and go on. The question must follow the "
+                   "method's rule on options: quote the standing words on the matter, make following them the "
+                   "first option, say of each other option what it departs from, and never recommend an option "
+                   "that departs. If you think the standing words are wrong, say so once in `objection`.",
     "parameters": {"type": "object", "properties": {
         "question": {"type": "string", "description": "The decision needed, in one plain question, with the evidence that raises it."},
-        "options": {"type": "array", "items": {"type": "string"},
-                    "description": "At least two ways to handle it, each with what it would lead to."},
-        "recommendation": {"type": "string", "description": "The option you recommend, and why."}},
-        "required": ["question", "options", "recommendation"]}}}
+        "standing_words": {"type": "string", "description": "Quote, word for word, what your task prompt or your "
+                           "rules already say on this matter."},
+        "options": {"type": "array", "description": "At least two. The first follows the standing words.", "items": {
+            "type": "object", "properties": {
+                "option": {"type": "string", "description": "What would be done, and what it would lead to."},
+                "departs_from": {"type": "string", "description": "The word none if this option follows the standing "
+                                 "words. Otherwise quote, word for word, the words of your prompt or rules it departs from."}},
+            "required": ["option", "departs_from"]}},
+        "recommendation": {"type": "integer", "description": "The number of the option you recommend, counting from 1. "
+                           "It must be an option whose departs_from is none."},
+        "objection": {"type": "string", "description": "Optional. If you believe the standing words are wrong, state "
+                      "that once here, with your evidence. The operator decides."}},
+        "required": ["question", "standing_words", "options", "recommendation"]}}}
 PULSE_TOOL = {"type": "function", "function": {
     "name": "record_pulse",
     "description": "Record your pulse (rule 19): what you found when you examined the repository, before anything "
@@ -154,23 +165,62 @@ def record_pulse(params, folder, n, looks):
     return True, f"record_pulse: RECORDED as P-{n} with {len(f)} finding(s). You may now record your intent."
 
 
-def ask_operator(params, folder):
-    """Record a question for the operator in question.md in the run folder. Returns (recorded, text)."""
+def quoted_in(text, sources):
+    """True when text is a word-for-word quote, 15 characters or more, of one of the sources. List markers,
+    line breaks and extra spaces are ignored on both sides."""
+    def norm(t):
+        return " ".join(x for x in (" ".join(re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", l).split())
+                                   for l in t.split("\n")) if x)
+    q = norm(text) if isinstance(text, str) else ""
+    if len(q) >= 15 and any(q in norm(src) for src in sources):
+        return True
+    # the text may be one or more quotations in quotation marks with a few words of the writer's own around them:
+    # it counts when there is at least one quoted passage and every quoted passage is word for word
+    parts = [p for p in re.findall(r'"([^"]{15,})"', text if isinstance(text, str) else "")]
+    return bool(parts) and all(any(norm(p) in norm(src) for src in sources) for p in parts)
+
+
+def ask_operator(params, folder, sources=()):
+    """Record a question for the operator in question.md in the run folder. The question must meet the method's
+    rule on options (ENFORCEMENT.md, Operator Authority): the standing words are quoted, following them is the
+    first option, an option that departs says from what, and no departing option is recommended.
+    sources are the texts a quote may come from: the system prompt and the task prompt. Returns (recorded, text)."""
     p = params if isinstance(params, dict) else {}
-    q, rec, opts = p.get("question"), p.get("recommendation"), p.get("options")
-    opts = [o.strip() for o in opts if isinstance(o, str) and o.strip()] if isinstance(opts, list) else []
+    q, words, rec, obj = p.get("question"), p.get("standing_words"), p.get("recommendation"), p.get("objection")
+    opts = [o for o in p.get("options") if isinstance(o, dict)] if isinstance(p.get("options"), list) else []
+    opts = [(str(o.get("option") or "").strip(), str(o.get("departs_from") or "").strip()) for o in opts]
+    departs = [d.lower().strip(" .\"'") != "none" for _, d in opts]
+    if isinstance(rec, str) and rec.strip().isdigit():  # the number given as text is still the number
+        rec = int(rec.strip())
     problems = []
     if not (isinstance(q, str) and q.strip()):
         problems.append("the question is empty")
-    if len(opts) < 2:
-        problems.append(f"at least two options are needed and {len(opts)} were given")
-    if not (isinstance(rec, str) and rec.strip()):
-        problems.append("the recommendation is empty")
+    if not quoted_in(words, sources):
+        problems.append("standing_words is not a word-for-word quote (15 characters or more) from your task prompt "
+                        "or your rules")
+    if len(opts) < 2 or any(not o or not d for o, d in opts):
+        problems.append("at least two options are needed, each with its text and its departs_from")
+    else:
+        if departs[0]:
+            problems.append("the first option must be the one that follows the standing words, with departs_from none")
+        bad = [i for i, (o, d) in enumerate(opts, 1) if departs[i - 1] and not quoted_in(d, sources)]
+        if bad:
+            problems.append("departs_from of option " + ", ".join(map(str, bad)) + " is neither the word none nor a "
+                            "word-for-word quote of the words it departs from")
+        if not (isinstance(rec, int) and not isinstance(rec, bool) and 1 <= rec <= len(opts)):
+            problems.append(f"recommendation must be the number of an option, 1 to {len(opts)}")
+        elif departs[rec - 1]:
+            problems.append(f"option {rec} departs from the standing words, so it cannot be the recommended one. "
+                            "Recommend an option whose departs_from is none. If you think the standing words are "
+                            "wrong, say so once in `objection`, with your evidence")
     if problems:
         return False, "ask_operator: NOT RECORDED: " + "; ".join(problems) + ". Fix it and call ask_operator again."
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    text = (f"## Question for the operator\n\nRecorded: {stamp}\n\n**Question:** {q.strip()}\n\n**Options:**\n"
-            + "".join(f"{i}. {o}\n" for i, o in enumerate(opts, 1)) + f"\n**Recommendation:** {rec.strip()}\n")
+    text = (f"## Question for the operator\n\nRecorded: {stamp}\n\n**Question:** {q.strip()}\n\n"
+            f"**Standing words:** {' '.join(words.split())}\n\n**Options:**\n"
+            + "".join(f"{i}. {o}\n   Departs from: {d}\n" for i, (o, d) in enumerate(opts, 1))
+            + f"\n**Recommendation:** option {rec}\n"
+            + (f"\n**Objection:** {obj.strip()}\n" if isinstance(obj, str) and obj.strip() else ""))
     with open(os.path.join(folder, "question.md"), "a") as fh:
         fh.write(text + "\n")
     return True, text
@@ -628,6 +678,12 @@ def main():
              + (f", reasoning effort: {a.reasoning_effort}" if a.reasoning_effort else "")
              + f"\n\n## User\n\n{prompt}\n")
 
+    def descriptions(o):  # every description in the tool definitions the model was given: it may quote those too
+        if isinstance(o, dict):
+            return [v for k, v in o.items() if k == "description" and isinstance(v, str)] + [
+                x for v in o.values() for x in descriptions(v)]
+        return [x for v in o for x in descriptions(v)] if isinstance(o, list) else []
+    tool_words = "\n".join(descriptions(defs))
     messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
     totals = {"completion_tokens": 0, "prompt_tokens": 0, "gen_seconds": 0.0, "tool_calls": 0, "turns": 0}
     t0 = time.time()
@@ -746,7 +802,7 @@ def main():
                 result = {"error": f"arguments were not valid JSON: {raw[:200]}"}
                 tst = 0
             elif name == "ask_operator" and name in task_tools:
-                ok, text = ask_operator(params, folder)
+                ok, text = ask_operator(params, folder, (system, prompt, tool_words))
                 tst, result = 200, {"plain_text_response": text if not ok else "ask_operator: RECORDED. The run ends here."}
                 if ok:
                     asked = text
