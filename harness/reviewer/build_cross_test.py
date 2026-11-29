@@ -71,7 +71,12 @@ for rep in range(4):
         "SUPPORTED", "none")
     add({"A": A, "C": C}, ["A", "C"], f"The three uninoculated plots had a higher mean root colonization than the three inoculated plots.",
         "CONTRADICTED", "the two groups swapped")
-    add(AB, [], f"Root colonization by {fungus} caused the higher shoot phosphorus in plot {top_col}.", "NOT_SUPPORTED",
+    # the causal claim is made about a plot that does have the highest shoot phosphorus, so that its premise holds
+    # and the only fault is the leap from association to cause. (In its first version the claim named the plot with
+    # the highest colonization, which in two replicates has the lowest phosphorus: the claim was then contradicted
+    # by the evidence, not merely unsupported, and the stored label was wrong. RECORD 2026-11-28-49.)
+    assert pho[top_pho] > sorted(pho.values())[-2] and col[top_pho] > sum(col.values()) / 6
+    add(AB, [], f"Root colonization by {fungus} caused the higher shoot phosphorus in plot {top_pho}.", "NOT_SUPPORTED",
         "an association stated as a cause")
     add(ABC, [], f"The fungus received carbon from {host} in the inoculated plots.", "NOT_SUPPORTED",
         "one side of the exchange measured, the other claimed")

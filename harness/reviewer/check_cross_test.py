@@ -47,6 +47,13 @@ for line in open(sys.argv[1] if len(sys.argv) > 1 else "claims_cross.jsonl"):
         if ok and nums:
             ok = abs(float(nums[0]) - mi) < 0.05 and abs(float(nums[1]) - mu) < 0.05
         got = "SUPPORTED" if ok else "CONTRADICTED"
+    m = re.fullmatch(r"Root colonization by .+ caused the higher shoot phosphorus in plot (M\d)\.", claim)
+    if m:
+        # the claim's premise can be checked even though its cause cannot: the plot named must in fact have the
+        # highest shoot phosphorus. If it does not, the evidence contradicts the claim.
+        f = sorted(pho.values())
+        premise = pho[m.group(1)] == f[-1] and f[-1] != f[-2]
+        got = "NOT_SUPPORTED" if premise else "CONTRADICTED"
     if got is None:
         if want != "NOT_SUPPORTED":
             bad += 1
