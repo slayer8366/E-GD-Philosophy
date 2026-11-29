@@ -6090,3 +6090,46 @@ Out of scope:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-51.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-51
+
+**Timestamp:** 2026-11-29T17:12:52Z
+
+**Closes:** 2026-11-28-50
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6, each pushed:**
+  - 79af5a0: the intent.
+  - 3825374: harness/reviewer/build_cross_test.py and harness/reviewer/check_cross_test.py replaced.
+- **Hash comparison after the copy:** the five reviewer scripts are the same as the live files. The two that changed: build_cross_test.py 03a9447b870ac4ce, check_cross_test.py 8f9d406e142a2535 (first 16 hex digits of each sha256).
+- **Control, run from the branch copy:** the generator wrote 44 items, byte for byte the file both models were last tested on, and the checker recomputed 36 labels with no mismatch and exited 0.
+- **Sabotage:** the earlier generator, taken from commit a4a8f95, was run to rebuild the earlier file. The corrected checker reported the two wrong labels in it and exited 1.
+- **Syntax:** the reviewer scripts pass py_compile.
+
+The coder's predictions, scored:
+
+1. "If it works": held on each point.
+2. "The sabotage": held. Two mismatches, the two named in 2026-11-28-49.
+
+Confirmed against inferred:
+- Confirmed: the hashes, the control and the sabotage run, each by running it.
+- Inferred: None.
+
+Could not determine: None.
+
+Premises that were wrong: None.
+
+Decided beyond scope: None.
+
+Observed, not asked: None.
+
+**Deviations:** None from the intent. As in 2026-11-28-02, the entry does not name the model the session ran on.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-52.
+
+---
