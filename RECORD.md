@@ -6052,3 +6052,41 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The corrected generator and checker are on the rig; bringing them onto this branch is a separate change. Next free ID 2026-11-28-50.
 
 ---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-50
+
+**Timestamp:** 2026-11-29T17:12:27Z
+
+**Title:** The corrected cross-domain test and its checker brought onto the branch
+
+**Change:** harness/reviewer/build_cross_test.py and harness/reviewer/check_cross_test.py replaced by the files now in use on the test machine. The differences from a4a8f95 are the two corrections of 2026-11-28-49: the causal claim names the plot whose shoot phosphorus is in fact the highest, and the checker recomputes the premise of each causal claim.
+
+**Scope boundary:** harness/reviewer/build_cross_test.py, harness/reviewer/check_cross_test.py, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at the commit that holds 2026-11-28-49.
+
+Out of scope:
+
+- Every other file under harness/, unchanged on the test machine.
+- Every method document, checker, skill and profile.
+
+**Baseline:**
+- harness/reviewer/ as committed in a4a8f95. Its cross-domain generator writes a file with two wrong labels (2026-11-28-49).
+- The operator, 2026-11-29, verbatim: "Make sure the reasoning metrics include cross domain rationale" (2026-11-28-45).
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** After the copy both scripts have the same sha256 as the live files. Run from the branch copy, the generator writes 44 items, byte for byte the file both models were last tested on, and the checker recomputes 36 labels with no mismatch.
+- **If it fails.** A hash differs, the rebuilt file differs from the tested one, or the checker reports a mismatch.
+- **The sabotage.** The corrected checker, run on the file the earlier generator wrote, reports two mismatches and exits 1. That file is rebuilt from the earlier generator as committed in a4a8f95.
+
+**Finish line:** The intent, the two files, and a terminal committed and pushed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A hash that differs after the copy.
+- The checker passing the earlier file.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-51.
+
+---
