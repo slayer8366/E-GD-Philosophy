@@ -49,6 +49,12 @@ class H(BaseHTTPRequestHandler):
             elif body["tool"] == "exec_shell_command":
                 r = subprocess.run(p["command"], shell=True, cwd=cwd, capture_output=True, text=True)
                 self.send(200, {"plain_text_response": r.stdout + r.stderr})
+            elif body["tool"] == "read_file":
+                fp = os.path.join(cwd, p["path"])
+                self.send(200, {"plain_text_response": open(fp).read()} if os.path.isfile(fp) else {"error": "cannot stat file"})
+            elif body["tool"] == "file_glob_search":
+                import glob as _g
+                self.send(200, {"plain_text_response": "\n".join(sorted(os.path.relpath(x, cwd) for x in _g.glob(os.path.join(cwd, p.get("pattern", "*")), recursive=True))) or "no matches"})
             else: self.send(404, {"error": "no"})
         elif self.path == "/v1/chat/completions":
             # check the harness sent back tool results correctly

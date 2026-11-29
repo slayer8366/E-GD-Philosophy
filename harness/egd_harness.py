@@ -112,8 +112,46 @@ ASK_TOOL = {"type": "function", "function": {
                     "description": "At least two ways to handle it, each with what it would lead to."},
         "recommendation": {"type": "string", "description": "The option you recommend, and why."}},
         "required": ["question", "options", "recommendation"]}}}
+PULSE_TOOL = {"type": "function", "function": {
+    "name": "record_pulse",
+    "description": "Record your pulse (rule 19): what you found when you examined the repository, before anything "
+                   "else. A pulse is read-only: use read_file, grep_search and file_glob_search, change nothing, and "
+                   "decide nothing. Give one finding for each thing the task needs you to know and for each premise "
+                   "the prompt states about the repository. A plain negative, such as 'there is no such folder', is "
+                   "a complete finding. record_intent is refused until a pulse is on record.",
+    "parameters": {"type": "object", "properties": {
+        "findings": {"type": "array", "description": "At least one finding.", "items": {
+            "type": "object", "properties": {
+                "looked_for": {"type": "string", "description": "What you needed to know, or the premise you checked."},
+                "where": {"type": "string", "description": "The file and line you read, or the search you ran."},
+                "found": {"type": "string", "description": "What is there, in plain words. Say so if it is absent, "
+                          "or if a premise of the prompt is false."}},
+            "required": ["looked_for", "where", "found"]}}},
+        "required": ["findings"]}}}
 HARNESS_TOOLS = {"compare_to_task": COMPARE_TOOL, "check_report": REPORT_TOOL, "for_each": FOREACH_TOOL,
-                 "record_intent": INTENT_TOOL, "ask_operator": ASK_TOOL}
+                 "record_intent": INTENT_TOOL, "ask_operator": ASK_TOOL, "record_pulse": PULSE_TOOL}
+READ_ONLY_TOOLS = ("read_file", "grep_search", "file_glob_search")
+
+
+def record_pulse(params, folder, n, looks):
+    """Append pulse number n to pulse.md in the run folder. looks is how many read-only calls were made so far:
+    a pulse with no examination behind it is not recorded. Returns (recorded, message)."""
+    f = params.get("findings") if isinstance(params, dict) else None
+    f = [x for x in f if isinstance(x, dict)] if isinstance(f, list) else []
+    if looks == 0:
+        return False, ("record_pulse: NOT RECORDED: nothing has been read or searched in this run yet. Examine the "
+                       "repository with read_file, grep_search or file_glob_search first, then record what you found.")
+    bad = [i for i, x in enumerate(f, 1)
+           if not all(isinstance(x.get(k), str) and x[k].strip() for k in ("looked_for", "where", "found"))]
+    if not f or bad:
+        return False, ("record_pulse: NOT RECORDED: " + ("give at least one finding" if not f else
+                       f"finding {', '.join(map(str, bad))} lacks looked_for, where or found") + ".")
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with open(os.path.join(folder, "pulse.md"), "a") as fh:
+        fh.write(f"## Pulse P-{n}\n\nRecorded: {stamp}, after {looks} read-only call(s)\n\n"
+                 + "".join(f"{i}. **Looked for:** {x['looked_for'].strip()}\n   **Where:** {x['where'].strip()}\n"
+                           f"   **Found:** {x['found'].strip()}\n" for i, x in enumerate(f, 1)) + "\n")
+    return True, f"record_pulse: RECORDED as P-{n} with {len(f)} finding(s). You may now record your intent."
 
 
 def ask_operator(params, folder):
@@ -469,6 +507,8 @@ def main():
     ap.add_argument("--out", default=os.path.expanduser("~/egd-logs"))
     ap.add_argument("--task-tools", default="", help="comma list of tools the harness itself provides: "
                     + ", ".join(HARNESS_TOOLS) + " ('' for none)")
+    ap.add_argument("--seed-dir", default=None, help="folder whose contents are copied into --workdir before the run, "
+                    "for a task that starts from a repository with files already in it")
     ap.add_argument("--intent-quotes", action="store_true", help="record_intent also takes one word-for-word quote "
                     "of the task prompt per required element, and records nothing until each is a quote")
     ap.add_argument("--report-sections", action="store_true", help="hold the final answer to the five disclosure "
@@ -507,6 +547,18 @@ def main():
             shutil.rmtree(workdir, ignore_errors=True)
         os.makedirs(workdir, exist_ok=True)
 
+    if a.seed_dir and not replay:
+        seed = os.path.abspath(os.path.expanduser(a.seed_dir))
+        if not os.path.isdir(seed):
+            sys.exit(f"--seed-dir {seed} is not a folder")
+        if a.run_as:
+            tar = subprocess.Popen(["tar", "-C", seed, "-cf", "-", "."], stdout=subprocess.PIPE)
+            untar = subprocess.run(["sudo", "-n", "-u", a.run_as, "tar", "-C", workdir, "--no-same-owner", "-xf", "-"],
+                                   stdin=tar.stdout, cwd="/")
+            if tar.wait() != 0 or untar.returncode != 0:
+                sys.exit(f"could not copy the seed {seed} into {workdir}")
+        else:
+            shutil.copytree(seed, workdir, dirs_exist_ok=True)
     system = open(os.path.expanduser(a.system)).read()
     prompt = open(os.path.expanduser(a.prompt)).read()
     shutil.copy(os.path.expanduser(a.system), os.path.join(folder, "system.txt"))
@@ -558,6 +610,8 @@ def main():
     totals = {"completion_tokens": 0, "prompt_tokens": 0, "gen_seconds": 0.0, "tool_calls": 0, "turns": 0}
     t0 = time.time()
     final = None
+    pulses = 0          # with record_pulse: how many pulses are on record
+    looks = 0           # read-only calls made so far (read_file, grep_search, file_glob_search)
     asked = None        # with ask_operator: the recorded question that ended the run
     intents = 0         # with record_intent: how many intents are on record
     refusals = 0        # with record_intent: file-changing calls refused because none was
@@ -655,6 +709,14 @@ def main():
                 tst, result = 200, {"plain_text_response": text if not ok else "ask_operator: RECORDED. The run ends here."}
                 if ok:
                     asked = text
+            elif name == "record_pulse" and name in task_tools:
+                ok, text = record_pulse(params, folder, pulses + 1, looks)
+                pulses += 1 if ok else 0
+                tst, result = 200, {"plain_text_response": text}
+            elif name == "record_intent" and name in task_tools and "record_pulse" in task_tools and pulses == 0:
+                tst, result = 200, {"plain_text_response": "record_intent: NOT RECORDED: no pulse is on record. Examine "
+                                    "the repository with the read-only tools, call record_pulse with what you found "
+                                    "(rule 19), then record your intent."}
             elif name == "record_intent" and name in task_tools:
                 ok, text = record_intent(params, folder, intents + 1, prompt if a.intent_quotes else None)
                 intents += 1 if ok else 0
@@ -679,6 +741,8 @@ def main():
             else:
                 tst, result = http("POST", a.server + "/tools", {"tool": name, "params": params},
                                    headers={"x-tool-cwd": workdir})
+                if name in READ_ONLY_TOOLS:
+                    looks += 1
             label = None
             if "check_report" in task_tools and name != "check_report":
                 n_evidence += 1
@@ -709,7 +773,8 @@ def main():
     totals["wall_seconds"] = round(time.time() - t0, 1)
     totals["gen_tokens_per_second"] = (round(totals["completion_tokens"] / totals["gen_seconds"], 2)
                                        if totals["gen_seconds"] else None)
-    totals["finished"] = final is not None
+    # a turn that ends with no tool call and no text is not an answer: the run did not finish
+    totals["finished"] = bool(final and final.strip())
 
     verify = None
     if a.verify:
@@ -735,6 +800,8 @@ def main():
         summary["reasoning_effort"] = a.reasoning_effort
     if task_tools:
         summary["task_tools"] = task_tools
+    if "record_pulse" in task_tools:
+        summary["pulses_recorded"] = pulses
     if "ask_operator" in task_tools:
         summary["asked_operator"] = asked is not None
     if "record_intent" in task_tools:
