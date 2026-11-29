@@ -5603,3 +5603,41 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-40.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-40
+
+**Timestamp:** 2026-11-29T15:08:51Z
+
+**Title:** Three rulings and their order: score the reports, make the model's recommendations compliant with the method, then repeat the twelve runs
+
+**Continues:** 2026-11-28-39
+
+**What the operator was told before answering:** The session's message, 2026-11-29, after the twelve runs of 2026-11-28-39, listed three open items and asked which was wanted next:
+
+    1. Whether Qwen's recommendation should lean toward stopping when it asks you about a gap. It has recommended carrying on every time.
+    2. The reports are unread. The harness confirms the five sections are present, not that they are sound. Scoring them is the same job I did for the first six reports.
+    3. A repeat of the twelve runs would show how much of this holds from run to run. The earlier replay work says identical inputs give identical runs, so a repeat mainly tests whether timestamps and the like shift the results.
+
+**The operator, verbatim:** 2026-11-29:
+
+    1 Qwen recommendations must be EGD compliant before presenting
+    2 go ahead and score them 
+    3 repeat the twelve runs after 1 and 2 are complete.
+
+    Start with 2, then 1, then 3.
+
+**What it sets:**
+1. A recommendation the model puts to the operator must comply with this method before it is presented.
+2. The reports of the twelve runs are scored.
+3. The twelve runs are repeated once the first two are done.
+4. The order is: the scoring, then the recommendations, then the repeat.
+
+**Not authorised by this:**
+- What "EGD compliant" requires of a recommendation in detail, and how the harness holds the model to it. The session reads the method's entries that bear on recommendations, builds from them, and checks the result against this repository before results are relied on (2026-11-28-06). The reading will be the session's.
+- Any change to Test-1 or to a method document.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The operator's ruling on the first item answers a different question from the one asked: the session asked which way a recommendation should lean, and the ruling sets a standard it must meet. Next free ID 2026-11-28-41.
+
+---
