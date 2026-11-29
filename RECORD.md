@@ -6133,3 +6133,41 @@ Observed, not asked: None.
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-52.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-52
+
+**Timestamp:** 2026-11-29T17:36:55Z
+
+**Title:** Another model is tried as the independent reviewer, one without the same blind spots
+
+**Continues:** 2026-11-28-51
+
+**What the operator was told before answering:** The session's message, 2026-11-29, after the comparison of 2026-11-28-49, in which the reviewer chosen first flagged 42 of 48 and 12 of 30 faulty claims and the model under test flagged all of them:
+
+    1. Which way to go on the independent reviewer.
+       - Try another small model first (my recommendation). It takes half an hour per model and tells us whether Granite's weakness is that model or its size.
+       - Fine-tune Granite now, as the finish line describes.
+       - Use a larger second model, swapped onto the card for reviews.
+
+Two other items in the same message, a self-check pass for the model under test and real examples from the operator's research, were not answered.
+
+**The operator, verbatim:** 2026-11-29:
+
+    Try another model first, I want to use one without the same blind spots.
+
+**What it sets:** Before any tuning, another model is tried as the independent reviewer. The model wanted is one without the same blind spots.
+
+**How the session reads "the same blind spots", which is its reading:** two things, and it chooses candidates against both.
+- Not the blind spots of the model under test: a different maker and line of training, as Independent Review already asks.
+- Not the blind spot the first reviewer showed: accepting a claim that reaches past its evidence or reads a cause into an association. Whether a candidate has that one is what the test of 2026-11-28-46 and -49 measures, so each candidate is put to it.
+
+**Not authorised by this:**
+- Which models are tried. The session chooses and reports.
+- The two unanswered items.
+- Any change to Test-1 or to a method document.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-53.
+
+---
