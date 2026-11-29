@@ -4874,3 +4874,33 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-23.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-23
+
+**Timestamp:** 2026-11-29T00:01:16Z
+
+**Title:** A pulse precedes anything the local model does as coder
+
+**Continues:** 2026-11-28-22
+
+**What the operator was told before answering:** Nothing on this point. The session had asked whether to assemble one combined prompt. The operator's message did not answer that question and added the following of the operator's own accord.
+
+**The operator, verbatim:** 2026-11-28:
+
+    We should also have a procedure called a pulse, it's designed to examine the repo for info needed for the task at hand
+    The pulse is done before anything gets done by the coder that is
+
+**What it sets:** Before the model does anything else as coder, it takes a pulse: it examines the repository for the information the task at hand needs. This is the operator's ruling, quoted above.
+
+**Context:** This repository already names a pulse. skills/pulse-before-plan/SKILL.md describes it as "A short, read-only request for facts. No code changes, no commits, no judgment calls", sent by a planner and answered by the coding agent with file-and-line evidence before a plan is written. RECORDING.md lists pulse as a type of dispatch-note. The operator's words here place a pulse at the start of the coder's own work. The session reads the two as the same act, a read-only look at the repository's present state before anything rests on it, done here by the coder for itself. That reading is the session's.
+
+**Not authorised by this:**
+- How the pulse is carried in the harness, or its wording. The session builds it as an action the model takes, on the pattern of 2026-11-28-10, and checks the wording against this repository before results are relied on (2026-11-28-06).
+- The combined prompt, which remains unanswered.
+- Any change to Test-1 or to a method document.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-24.
+
+---
