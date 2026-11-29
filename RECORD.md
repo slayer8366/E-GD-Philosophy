@@ -6005,3 +6005,50 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-49.
 
 ---
+
+**Kind:** correction
+
+**ID:** 2026-11-28-49
+
+**Timestamp:** 2026-11-29T17:11:54Z
+
+**Corrects:** 2026-11-28-46
+
+**What was wrong:** The cross-domain test of 2026-11-28-46 had two wrong labels in its answer key, and the reviewer's figures in that entry were scored against it. The entry says:
+
+    **Cross-domain set.** Verdict right on 26 of 44. Of 30 faulty claims, 13 flagged.
+
+and says of the answer keys that each checker recomputed its labels "with no mismatch".
+
+The two items were of one kind: a claim that root colonization caused "the higher shoot phosphorus" in a named plot, stored as not supported, as a leap from association to cause. In two of the four replicates the test is built so that the plot with the highest colonization has the lowest phosphorus, and the claim named that plot. Its premise was false. The evidence contradicts such a claim; it does not merely fail to support it. The checker had not caught this because it did not recompute claims about causes: it only confirmed they were stored as not supported.
+
+How it was found. The same items were put to the model under test, which answered "contradicted" to both and gave the reason, that the plot named has the lowest shoot phosphorus of the six. The session read the evidence and found the model right and the key wrong.
+
+**What it corrects:** The test, its checker, and the figures.
+
+- **The test.** The causal claim now names the plot that has the highest shoot phosphorus, so that its premise holds and the leap to a cause is its only fault. Two of the 44 items changed, and no other; the two files were compared item by item.
+- **The checker.** It now recomputes the premise of each causal claim. Run on the first version of the file it reports those two labels as wrong and exits 1. On the corrected file it recomputes 36 of 44 labels with no mismatch.
+- **The reviewer's figures on the corrected cross-domain set,** one run: verdict right on 25 of 44; of 30 faulty claims, 12 flagged; of 14 sound claims, none flagged. On the 28 items that need two outputs: both cited on 25, verdict right on 19, right with both cited 17, right from one output only 2. Cite these and not those of 2026-11-28-46. The single-output figures of that entry stand.
+
+The comparison that found it: the same two sets put to the model under test, at its lower reasoning effort, one run each.
+
+- **Single-output set.** Verdict right on 84 of 84. All 48 faulty claims flagged, and none of the 36 sound ones.
+- **Cross-domain set, corrected.** Verdict right on 44 of 44. All 30 faulty claims flagged, and none of the 14 sound ones. On the 28 items that need two outputs, verdict right with both outputs cited on all 28.
+- Against the reviewer on the same items: the reviewer flagged 42 of 48 and 12 of 30.
+
+Read from those figures:
+
+- On these items the model under test is the stronger checker by a wide margin, most of all across domains. The reviewer chosen in 2026-11-28-44 is not, untrained, a reviewer whose silence could be relied on.
+- The model under test flagged every claim that stretches one case to all or reads a cause into an association. Its own reports make that stretch (2026-11-28-41). Judging one claim against one piece of evidence is a narrower act than writing a report, and it does the narrower act well.
+- Independent Review asks for a reviewer on a different model from the builder's. That the model under test checks well does not make it an independent reviewer of its own work.
+- A set on which one model scores every item right cannot rank stronger checkers. It needs harder items.
+
+Not checked:
+
+- More than one run of each.
+- The model under test at its higher reasoning effort.
+- Any other small model as reviewer.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The corrected generator and checker are on the rig; bringing them onto this branch is a separate change. Next free ID 2026-11-28-50.
+
+---
