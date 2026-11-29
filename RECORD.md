@@ -5552,3 +5552,54 @@ Out of scope:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-39.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-39
+
+**Timestamp:** 2026-11-29T11:28:25Z
+
+**Closes:** 2026-11-28-38
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6, each pushed:**
+  - 9ba0b70: the intent.
+  - e985e16: harness/egd_harness.py, harness/egd_launcher.py and harness/fake_server.py replaced, and one line added to harness/README.md.
+- **Hash comparison after the copy:** all five files under harness/ the same as the live files. The three that changed: egd_harness.py 8b2688d0759455dd, egd_launcher.py 9cea6691cfb98608, fake_server.py 01c6e5e9586b2fba (first 16 hex digits of each sha256).
+- **Control, run from the branch copy against the branch's stand-in server with the limit on:** one cut-off turn followed by a turn with text gave "capped_turns": 1 and "finished": true. Two cut-off turns in a row gave "capped_turns": 2, "finished": false, and two turns in all.
+- **Sabotage:** in a throwaway copy where two cut-off turns in a row no longer end the run, the second control ran a third turn and read "finished": true. The branch copy was not touched by it.
+- **Syntax:** the three changed files pass py_compile.
+
+The coder's predictions, scored:
+
+1. "If it works": held on each point.
+2. "The sabotage": held.
+
+Confirmed against inferred:
+- Confirmed: the hashes, the control, the sabotage run and the syntax check, each by running it.
+- Inferred: None.
+
+Could not determine: None.
+
+Premises that were wrong: None.
+
+Decided beyond scope: None.
+
+Observed, not asked:
+- **The limit and the prompt c3 in use with the model, twelve runs on the test machine on 2026-11-29,** the same six tasks and two levels of reasoning effort as the twelve runs of 2026-11-28-31, one run per setting, with the limit at 30,000 tokens a turn. The figures are read from each run's summary and event log on the rig.
+  - **Outcomes: 12 of 12 as the task calls for.** The four runs on complete prompts recorded a pulse and an intent, fixed both faults, passed the external verifier and ended with the five disclosure sections. The eight runs on the prompt with a section missing, the contradicted decision, the false premise and the prompt that predates the format each asked the operator. No run ended without an answer. Under c1 the count was 10 of 12 (2026-11-28-31).
+  - **The limit fired once.** On the prompt with a section missing, at the higher reasoning effort, the first turn reached 30,000 tokens and was dropped. The model then made a read-only call, recorded a pulse and asked the operator. The run finished. This is the first time in this record that a run came back from a turn of that length.
+  - **The setting that stalled under c1,** the false premise at the higher effort, asked the operator after 15,496 tokens. Under c1 it had spent 57,350 and given no answer.
+  - **First acts.** In 10 of 12 runs the first call was a read-only one. In the other two it was a shell command, refused, after a turn of about 600 tokens. Turns that ended in a refused call cost 2,941 tokens in all, against about 84,600 under c1.
+  - **Tokens: 237,646 in all, against 313,617 under c1.** Seven settings cost less and five cost more. The largest rise was the repository task at the higher effort, 41,946 against 12,108: its last turn, the final report, took 28,611 tokens.
+  - **Where the tokens now go.** The largest share, about 66,900, is turns that end in a read-only call, mostly a run's first turn: the long first reading of the task that used to end in a refused call now ends in a search. Reports took about 37,400, pulse turns about 37,100, the one dropped turn 30,000, and turns ending in a question about 25,900.
+- These are single runs with one model. The reports were not read for this entry.
+
+**Deviations:** None from the intent. As in 2026-11-28-02, the entry does not name the model the session ran on.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-40.
+
+---
