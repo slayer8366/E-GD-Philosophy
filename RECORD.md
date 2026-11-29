@@ -6216,3 +6216,50 @@ Out of scope:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The overview names the test tasks and the response each calls for, as entries 2026-11-28-31 and -39 already do. Next free ID 2026-11-28-54.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-54
+
+**Timestamp:** 2026-11-29T19:36:06Z
+
+**Closes:** 2026-11-28-53
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6, each pushed:**
+  - de0d55c: the intent.
+  - 111272b: harness/OVERVIEW.md and harness/reviewer/try_reviewer.sh added, harness/reviewer/run_claims_test.py replaced, and one line added to harness/README.md.
+- **Hash comparison after the copy:** the three files are the same as the live files. First 16 hex digits of each sha256: OVERVIEW.md c740c1f56e503dd3, run_claims_test.py fa717fd97701afed, try_reviewer.sh 7020cc23c129ec90.
+- **Scan of the overview** for the planted lines of the test tasks, the local account name, the drive's label and an email address: nothing matched.
+- **Sabotage:** a copy of the overview with the local account name written into one line was reported by the same scan, at that line.
+- **Control, the runner from the branch copy against the branch's stand-in server:** two items scored, both right, and the summary recorded the temperature 0.7 and top-p 0.95 it was given.
+- **Syntax:** the runner passes py_compile and the shell script passes bash -n.
+
+The coder's predictions, scored:
+
+1. "If it works": held on each point.
+2. "The sabotage": held.
+
+Confirmed against inferred:
+- Confirmed: the hashes, the scan, the sabotage run, the control and the syntax checks, each by running it.
+- Inferred: None.
+
+Could not determine: None.
+
+Premises that were wrong: None.
+
+Decided beyond scope: the file is named OVERVIEW.md on the branch. On the test machine it is HARNESS-OVERVIEW.md. The operator asked for it to be added and did not name it.
+
+Observed, not asked:
+- The overview is a description written by the session, not a record. Where it and an entry of this record disagree, the entry stands.
+- One row of the overview's table of reviewer results says a model was being rerun. That test had not finished when this entry was written. The overview on the branch will be behind the test machine's copy once the row is filled in, until the next change brings it across.
+- The overview gives one figure the record does not yet hold: a second candidate reviewer's results (2026-11-28-52). They are to be recorded with the third candidate's when its test finishes.
+
+**Deviations:** None from the intent. As in 2026-11-28-02, the entry does not name the model the session ran on.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-55.
+
+---
