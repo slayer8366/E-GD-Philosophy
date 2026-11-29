@@ -25,13 +25,26 @@ Added under RECORD.md 2026-11-28-01. The files are byte-for-byte copies of the o
   - `check_report` labels every tool result (E1, E2, ...) and checks a draft answer for sentences that cite no label and carry no [inference] or [unverified].
   - `for_each` runs one expression over every row of a CSV file and states how many rows were measured.
   - `record_intent` writes the model's intent (change, scope boundary, baseline, what it will see if the change works and if it fails, finish line, stop conditions) to `intent.md` in the run folder, which the model cannot reach. It records nothing while a field is empty.
-  - `ask_operator` records a question for the operator, with at least two options and a recommendation, in `question.md` in the run folder, and ends the run. It refuses nothing: the model decides when to call it.
+  - `ask_operator` records a question for the operator in `question.md` in the run folder and ends the run. The model decides when to call it. A question is recorded only in the form ENFORCEMENT.md's Operator Authority entry asks for: the standing words on the matter quoted word for word; following them as the first option; every other option quoting what it departs from; and a recommended option that departs from nothing. The model may state an objection once, with its evidence. The harness checks that quotes are quotes and that the recommended option is marked as departing from nothing; whether that marking is true is for a reader.
 - `--intent-quotes` makes prompt validation an action: `record_intent` then also takes one word-for-word quote from each section of the task prompt, read by its heading: ROLE, SCOPE BOUNDARY, CLOSED DECISIONS, PREDICTION, FINISH LINE, REQUIRED CHECKS, OUT OF SCOPE. A heading is a line in capitals standing alone. A quote must come from under its own heading, so a line borrowed from another section does not pass, and a heading the prompt lacks is reported as a missing element. List markers and line breaks are ignored. Its cost: the seven headings are this harness's convention, and a prompt that carries the elements under other headings is refused.
   - `record_pulse` writes the model's findings from a read-only look at the repository (what it looked for, where, what it found) to `pulse.md` in the run folder. It records nothing if nothing has been read or searched in the run.
 - **The order the harness holds: pulse, then intent, then work.** With `record_pulse` offered, `record_intent` records nothing until a pulse is on record. The read and search tools are never refused. The model opens each step itself.
 - `--seed-dir FOLDER` copies a folder into the work folder before the run, for a task that starts from a repository with files already in it. The launcher uses `seed_<test>/` beside the task's prompt when it exists.
 - **The intent gate.** While `record_intent` is offered and no intent is on record, the harness refuses the tools that write a file, edit a file or run a shell command, and answers with one line saying to record the intent first. Reading and searching stay open. The model opens the gate itself; nothing waits on a person.
 - `--report-sections` holds the final answer to the five disclosure sections of RECORDING.md, "Reports". The harness records which are present, which say None, and how many items each holds, and `check_report` lists any that are missing.
+
+## The reviewer test (`reviewer/`)
+
+A test for a second model used to check the first one's claims. It is run against any model served by `llama-server`.
+
+| File | What it is |
+|---|---|
+| `build_claims_test.py` | Writes `claims.jsonl`: 84 items, each some evidence shaped like a command's output, one claim, and the verdict it deserves (supported, contradicted, not supported). Field and laboratory biology, one output per item. |
+| `build_cross_test.py` | Writes `claims_cross.jsonl`: 44 items on mycorrhizal symbiosis, each with two or three separate outputs (fungal, plant, soil). Each item names the outputs a sound rationale has to draw on. |
+| `check_claims_test.py`, `check_cross_test.py` | Recompute each answer key from the evidence text alone, without the generator. Exit 0 only when every recomputed label equals the stored one. |
+| `run_claims_test.py` | Puts the items to a model one at a time, with no tools, and scores: verdicts right, faulty claims caught, sound claims wrongly flagged, results by planted fault, and for cross-domain items whether the cited evidence comes from every output the claim joins. |
+
+Both generators are deterministic, so the item files are rebuilt, not stored. The labels are right by construction and are then checked independently.
 
 ## What is not here, and why
 
