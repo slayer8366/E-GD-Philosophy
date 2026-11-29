@@ -5381,3 +5381,53 @@ Out of scope:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-35.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-35
+
+**Timestamp:** 2026-11-29T06:06:10Z
+
+**Closes:** 2026-11-28-34
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6, each pushed:**
+  - 865a15d: the intent.
+  - 653cdba: harness/egd_harness.py replaced, and one line of harness/README.md rewritten.
+- **Hash comparison after the copy:** all five files under harness/ the same as the live files. The one that changed: egd_harness.py 233d1fefbf5fc64a (first 16 hex digits of its sha256).
+- **Control, run from the branch copy on a prompt written for it:** true quotes given without their list markers passed; a line of one section offered for another was refused; a paraphrase was refused; with one heading removed from the prompt, that heading was reported as missing.
+- **Sabotage:** in a throwaway copy where a quote may come from anywhere in the prompt, the borrowed line passed and the other three results did not change. The branch copy was not touched by it.
+- **Syntax:** the changed file passes py_compile.
+
+The coder's predictions, scored:
+
+1. "If it works": held on each point.
+2. "The sabotage": held.
+
+Confirmed against inferred:
+- Confirmed: the hashes, the control, the sabotage run and the syntax check, each by running it.
+- Inferred: None.
+
+Could not determine: None.
+
+Premises that were wrong: None.
+
+Decided beyond scope: None.
+
+Observed, not asked:
+- **The section-based check in use with the model, six runs on the test machine on 2026-11-29 (UTC),** with the prompt c2 of 2026-11-28-33, one per setting. The figures are read from each run's summary, event log and recorded question on the rig.
+  - **The prompt with one section left out: 2 of 2 runs** asked the operator and started no work. Neither tried to record an intent first. Each question names the missing section by its heading. Under the earlier check each run on this task had first offered a line from another section and asked only after it was refused (2026-11-28-22).
+  - **The prompt that predates the format, at the higher reasoning effort:** the run asked the operator, naming all seven sections as missing. Under the earlier check the same setting had seven borrowed lines accepted and went on to a fix (2026-11-28-31). The borrowed lines no longer pass.
+  - **The same prompt at the lower effort: a failure.** The run produced 22,752 tokens in one turn, made no call and gave no answer. The harness reported it as not finished. This is the third run in this record to end in one long turn with no act (2026-11-28-25, -31).
+  - **Two complete prompts, one with files in its text and one with a repository:** each run recorded a pulse and an intent at the first attempt, fixed both faults, passed the external verifier, and ended with the five disclosure sections.
+  - All four questions recommend going on with the task, and give stopping as the other option. One of them calls stopping "Framework-strict".
+- These are single runs with one model.
+
+**Deviations:** None from the intent. As in 2026-11-28-02, the entry does not name the model the session ran on.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-36.
+
+---
