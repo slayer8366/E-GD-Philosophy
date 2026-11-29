@@ -5336,3 +5336,48 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The harness change is on the test machine only; it is not yet on this branch. Next free ID 2026-11-28-34.
 
 ---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-34
+
+**Timestamp:** 2026-11-29T06:05:41Z
+
+**Title:** The section-based prompt check and one small change brought onto the branch
+
+**Change:**
+
+1. harness/egd_harness.py replaced by the file now in use on the test machine. The differences from f437f0e:
+   - the check of the model's prompt quotes reads the task prompt by its headings and takes each quote only from the section under that element's heading; a heading the prompt lacks is reported as a missing element; the rule against two quotes from one line is removed (2026-11-28-32);
+   - on a task whose text gives no files, the file comparison tool is not offered, where before the harness refused to start (2026-11-28-29).
+2. harness/README.md's line on --intent-quotes rewritten to say this, with the seven headings and the cost.
+
+**Scope boundary:** harness/egd_harness.py, harness/README.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at 0deba81.
+
+Out of scope:
+
+- The other four files under harness/, unchanged on the test machine.
+- Every method document, checker, skill and profile.
+- The task texts, seed folders, prompts and verifier, which stay off this repository.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 0deba81, equal to the remote. harness/ as committed in f437f0e.
+- On the test machine one file changed after that commit and the other four did not, by sha256 read when this entry was written.
+- The operator, 2026-11-29 (UTC), verbatim: "Number 3 will work best" (2026-11-28-32).
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** After the copy all five files under harness/ have the same sha256 as the live files. Run from the branch copy on a prompt written for the control, with all seven headings: true quotes given without their list markers pass; a line of one section offered for another is refused; a paraphrase is refused. On the same prompt with one heading removed, that heading is reported as missing.
+- **If it fails.** A hash differs, or the line borrowed from another section passes.
+- **The sabotage.** In a throwaway copy where a quote may come from anywhere in the prompt, the borrowed line passes, and the other three results do not change.
+
+**Finish line:** The intent, the file with the README line, and a terminal committed and pushed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A hash that differs after the copy.
+- The control passing a line borrowed from another section.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-35.
+
+---
