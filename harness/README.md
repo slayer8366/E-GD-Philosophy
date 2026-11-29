@@ -11,7 +11,7 @@ Added under RECORD.md 2026-11-28-01. The files are byte-for-byte copies of the o
 | `egd_harness.py` | Runs one task against a local `llama-server` and logs everything. It fetches the server's tool definitions, loops on chat completions, runs each tool call through the server, and feeds the result back. It writes `events.jsonl`, `transcript.md` and `summary.json` to a run folder. Standard library only. |
 | `egd_launcher.py` | A local web page, on 127.0.0.1 only, that starts `llama-server` with the chosen flags, clears the work folder, runs the harness and an external verify script, and lists past runs. It restarts the server when the running flags differ from the form. |
 | `qwen_chat.py` | A desktop chat window for the same server. Needs the system's Python GTK 3. |
-| `fake_server.py` | A stand-in server with the same request and response shapes. The harness's controls run against it. |
+| `fake_server.py` | A stand-in server with the same request and response shapes, which plays a scripted list of assistant turns. The harness's controls run against it. |
 | `setup_egd_user.sh` | Creates the low-privilege user the server runs as during tests, so the model's tools cannot read the operator's home folder. Run once, with sudo. |
 
 ## Harness options beyond a plain run
@@ -26,6 +26,9 @@ Added under RECORD.md 2026-11-28-01. The files are byte-for-byte copies of the o
   - `record_intent` writes the model's intent (change, scope boundary, baseline, what it will see if the change works and if it fails, finish line, stop conditions) to `intent.md` in the run folder, which the model cannot reach. It records nothing while a field is empty.
   - `ask_operator` records a question for the operator, with at least two options and a recommendation, in `question.md` in the run folder, and ends the run. It refuses nothing: the model decides when to call it.
 - `--intent-quotes` makes prompt validation an action: `record_intent` then also takes one word-for-word quote of the task prompt for each element a prompt must carry (role, scope boundary, closed decisions, prediction, finish line, required checks, out-of-scope list), and records nothing until each is a quote and no two start on the same line. List markers and line breaks are ignored. Its limit: it checks that a quote is in the prompt, not that it is the right part of it.
+  - `record_pulse` writes the model's findings from a read-only look at the repository (what it looked for, where, what it found) to `pulse.md` in the run folder. It records nothing if nothing has been read or searched in the run.
+- **The order the harness holds: pulse, then intent, then work.** With `record_pulse` offered, `record_intent` records nothing until a pulse is on record. The read and search tools are never refused. The model opens each step itself.
+- `--seed-dir FOLDER` copies a folder into the work folder before the run, for a task that starts from a repository with files already in it. The launcher uses `seed_<test>/` beside the task's prompt when it exists.
 - **The intent gate.** While `record_intent` is offered and no intent is on record, the harness refuses the tools that write a file, edit a file or run a shell command, and answers with one line saying to record the intent first. Reading and searching stay open. The model opens the gate itself; nothing waits on a person.
 - `--report-sections` holds the final answer to the five disclosure sections of RECORDING.md, "Reports". The harness records which are present, which say None, and how many items each holds, and `check_report` lists any that are missing.
 
