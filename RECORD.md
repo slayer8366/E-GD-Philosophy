@@ -5903,3 +5903,51 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The test items, the two checkers and the runner are on the rig and not yet on this branch. Next free ID 2026-11-28-47.
 
 ---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-47
+
+**Timestamp:** 2026-11-29T16:39:34Z
+
+**Title:** The compliant form of a question to the operator, and the reviewer test, brought onto the branch
+
+**Change:**
+
+1. harness/egd_harness.py replaced by the file now in use on the test machine. The differences from e985e16:
+   - the ask tool records a question only in the form Operator Authority asks for: the standing words quoted, following them as the first option, each other option saying what it departs from, and a recommended option that departs from nothing; an objection may be stated once (2026-11-28-40, -42);
+   - two corrections made after the first runs: a standing-words entry may hold several exact quotations with a few of the model's own words around them, and the model may quote the descriptions of its tools as well as its prompt and rules.
+2. A new folder, harness/reviewer/, with the test for a reviewer model (2026-11-28-44, -45): two generators of claims with planted errors, one single-output and one cross-domain on mycorrhizal symbiosis; an independent checker of each answer key; and the runner that puts the items to a served model and scores verdicts and the cross-domain rationale. The generated item files are not committed: each generator is deterministic and rebuilds its file.
+3. harness/README.md gains lines for both.
+
+**Scope boundary:** harness/egd_harness.py, harness/reviewer/ (new), harness/README.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at 2c123c6.
+
+Out of scope:
+
+- The other four files under harness/, unchanged on the test machine.
+- Every method document, checker, skill and profile.
+- The task texts, seed folders, prompts and verifier for the model under test, which stay off this repository.
+- The reviewer model's file and the answers it gave, which stay on the rig.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 2c123c6, equal to the remote. harness/ as committed in e985e16.
+- On the test machine one of the five harness files changed after that commit, by sha256 read when this entry was written.
+- The operator, 2026-11-29, verbatim: "1 Qwen recommendations must be EGD compliant before presenting" (2026-11-28-40); "Yes, start with steps 1 and 2 and build towards option 3 as a finish line." (2026-11-28-44); "Make sure the reasoning metrics include cross domain rationale" (2026-11-28-45).
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** After the copy all five harness files have the same sha256 as the live files, and the five reviewer scripts the same as theirs. Run from the branch copy against the branch's stand-in server: a question recommending the departing option is not recorded and the run goes on; the same question recommending the first option is recorded and ends the run at its second turn. Run from the branch copy, each generator writes its file (84 and 44 items) and each checker exits 0 on it (66 and 32 labels recomputed).
+- **If it fails.** A hash differs, the departing recommendation is recorded, or a checker reports a mismatch.
+- **The sabotage.** In a throwaway copy where a departing option may be recommended, the first question is recorded and the run ends at its first turn.
+
+**Finish line:** The intent, the files with the README lines, and a terminal committed and pushed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A hash that differs after the copy.
+- The control recording a question that recommends a departing option.
+- Anything under harness/reviewer/ found to hold a test task of the model under test.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-48.
+
+---
