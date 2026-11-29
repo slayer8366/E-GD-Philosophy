@@ -189,6 +189,7 @@ def clean_cfg(c):
         "ask": bool(c.get("ask", False)),          # offer ask_operator: a recorded question ends the run
         "intent": bool(c.get("intent", False)),    # offer record_intent and refuse file changes until it is used
         "sections": bool(c.get("sections", False)),  # hold the final answer to the five disclosure sections
+        "completion": bool(c.get("completion", False)),  # and to the sections of a completion report
         "effort": re.sub(r"[^a-z]", "", str(c.get("effort", ""))),  # "" keeps the chat template's default
         "max_turns": int(c.get("max_turns", 60)),
         "max_turn_tokens": None if c.get("max_turn_tokens") in ("", None, 0, "0") else int(c["max_turn_tokens"]),
@@ -247,6 +248,8 @@ def do_run(cfg):
             cmd += ["--task-tools", ",".join(task_tools)]
         if cfg["sections"]:
             cmd.append("--report-sections")
+        if cfg["completion"]:
+            cmd.append("--completion-report")
         if cfg["max_turn_tokens"]:
             cmd += ["--max-turn-tokens", str(cfg["max_turn_tokens"])]
         if cfg["quotes"] and cfg["intent"]:
@@ -340,6 +343,7 @@ pre{background:#111;color:#ddd;padding:10px;border-radius:6px;height:190px;overf
 <label><input type="checkbox" id="ask"> Offer ask_operator: a question with options ends the run (rule 18)</label>
 <label><input type="checkbox" id="intent"> Offer record_intent and refuse file changes until an intent is recorded (rule 17)</label>
 <label><input type="checkbox" id="sections"> Check the final answer for the five disclosure sections</label>
+<label><input type="checkbox" id="completion"> Check the final answer for the sections of a completion report</label>
 <label><input type="checkbox" id="foreach"> Offer for_each (harness tool, rules 4 and 15)</label>
 <label><input type="checkbox" id="report"> Offer check_report and label tool results E1, E2, ... (rules 8, 12, 13)</label>
 </fieldset>
@@ -360,7 +364,7 @@ const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});return r.json();}
 function cfg(){return {prompt_dir:$('prompt_dir').value,test:$('test').value,system:$('system').value,run_id:$('run_id').value,
  temperature:$('temperature').value,seed:$('seed').value,effort:$('effort').value,max_turns:$('max_turns').value,max_turn_tokens:$('max_turn_tokens').value,n_max:$('n_max').value,
- agent:$('agent').checked,isolated:$('isolated').checked,clear:$('clear').checked,verify:$('verify').checked,compare:$('compare').checked,report:$('report').checked,foreach:$('foreach').checked,sections:$('sections').checked,intent:$('intent').checked,ask:$('ask').checked,quotes:$('quotes').checked,pulse:$('pulse').checked,
+ agent:$('agent').checked,isolated:$('isolated').checked,clear:$('clear').checked,verify:$('verify').checked,compare:$('compare').checked,report:$('report').checked,foreach:$('foreach').checked,sections:$('sections').checked,completion:$('completion').checked,intent:$('intent').checked,ask:$('ask').checked,quotes:$('quotes').checked,pulse:$('pulse').checked,
  tools:[...document.querySelectorAll('.tool:checked')].map(x=>x.value)};}
 async function options(first){
  const o=await api('/api/options?dir='+encodeURIComponent(first?'':$('prompt_dir').value));

@@ -367,22 +367,35 @@ EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]")
 
 SECTIONS = ["Confirmed against inferred", "Could not determine", "Premises that were wrong",
             "Decided beyond scope", "Observed, not asked"]
+# The body of a completion report, from the operator's completion-report skill. The last two are asked for
+# only when the task touches them, so they are recorded when present and never reported as missing.
+REPORT_SECTIONS = ["What landed", "Verification before building", "What was built", "Evidence", "Not tested"]
+REPORT_OPTIONAL = ["Conventions", "Device or environment items"]
 
 
-def disclosure_sections(text):
-    """The five disclosure sections of a report (RECORDING.md, "Reports"). Returns (found, body_lines):
-    found maps each section name to None when absent, else {"none": bool, "items": int}; body_lines is the
-    set of line numbers that belong to a section, so the sentence check can leave them out."""
+def disclosure_sections(text, names=None):
+    """The headed sections of a report, by default the five disclosure sections (RECORDING.md, "Reports").
+    Returns (found, body_lines): found maps each section name to None when absent, else
+    {"none": bool, "items": int}; body_lines is the set of line numbers that belong to a section, so the
+    sentence check can leave them out. A section runs to the next heading of any known section."""
+    names = SECTIONS if names is None else names
+    known = SECTIONS + REPORT_SECTIONS + REPORT_OPTIONAL
     lines = text.split("\n")
     starts = []
     for i, line in enumerate(lines):
         bare = re.sub(r"^[\s#>*_\-\d.)]+", "", line).lower()
-        for name in SECTIONS:
+        for name in known:
             if bare.startswith(name.lower()):
+                # a completion-report heading stands alone or is followed by punctuation: "Evidence shows"
+                # is a sentence, not a heading
+                if name not in SECTIONS and not re.match(r"\s*([^\w\s]|$)", bare[len(name):]):
+                    continue
                 starts.append((i, name))
                 break
-    found, body = {name: None for name in SECTIONS}, set()
+    found, body = {name: None for name in names}, set()
     for k, (i, name) in enumerate(starts):
+        if name not in found:
+            continue
         end = starts[k + 1][0] if k + 1 < len(starts) else len(lines)
         first = re.sub(r"^[\s#>*_\-\d.)]+", "", lines[i])[len(name):]
         chunk = [first] + lines[i + 1:end]
@@ -414,9 +427,10 @@ def report_units(text):
     return units
 
 
-def check_report(text, n_evidence, sections=False):
+def check_report(text, n_evidence, sections=False, completion=False):
     """Mechanical part of rules 8, 12 and 13. Returns (counts, message). With sections, the five disclosure
-    sections must be present, and their lines are not held to the sentence check."""
+    sections must be present, and their lines are not held to the sentence check. With completion, the
+    sections of a completion report must be present too."""
     found = None
     if sections:
         found, body = disclosure_sections(text)
@@ -462,6 +476,14 @@ def check_report(text, n_evidence, sections=False):
         if counts["sections_missing"]:
             out.append("Sections missing (rule 13). Each must appear, with its items or the word None:\n"
                        + "\n".join("  " + n for n in counts["sections_missing"]))
+    if completion:
+        got, _ = disclosure_sections(text, REPORT_SECTIONS + REPORT_OPTIONAL)
+        counts["report_sections"] = {n: got[n] for n in REPORT_SECTIONS}
+        counts["report_sections_missing"] = [n for n in REPORT_SECTIONS if got[n] is None]
+        counts["report_optional_present"] = [n for n in REPORT_OPTIONAL if got[n] is not None]
+        if counts["report_sections_missing"]:
+            out.append("Completion report sections missing (rule 13). Each must appear as a heading, with its "
+                       "items or the word None:\n" + "\n".join("  " + n for n in counts["report_sections_missing"]))
     verdict = "check_report: PASS." if not out else "check_report: NOT PASSED."
     note = ("This checks form only. It cannot tell whether a cited result supports the sentence, "
             "or whether a section was asked for (rule 13).")
@@ -582,10 +604,15 @@ def main():
                     "of the task prompt per required element, and records nothing until each is a quote")
     ap.add_argument("--report-sections", action="store_true", help="hold the final answer to the five disclosure "
                     "sections: the harness checks it and records the result, and check_report requires them too")
+    ap.add_argument("--completion-report", action="store_true", help="hold the final answer to the sections of a "
+                    "completion report as well (What landed, Verification before building, What was built, "
+                    "Evidence, Not tested); Conventions and Device or environment items are recorded when present. "
+                    "Implies --report-sections")
     ap.add_argument("--replay", default=None, help="events.jsonl of an earlier run: every completion still comes from "
                     "the real server, but each tool call is compared to the recorded call at the same position and "
                     "answered with the recorded result. No tool is executed and --workdir is not touched.")
     a = ap.parse_args()
+    a.report_sections = a.report_sections or a.completion_report
     if a.replay and (a.verify or a.clear):
         sys.exit("--replay executes no tools, so --verify and --clear do not apply")
     replay = load_replay(a.replay) if a.replay else None
@@ -668,6 +695,7 @@ def main():
               temperature=a.temperature, seed=a.seed, max_turns=a.max_turns,
               **({"reasoning_effort": a.reasoning_effort} if a.reasoning_effort else {}),
               **({"report_sections": True} if a.report_sections else {}),
+              **({"completion_report": True} if a.completion_report else {}),
               **({"intent_quotes": True} if a.intent_quotes else {}),
               **({"max_turn_tokens": a.max_turn_tokens} if a.max_turn_tokens else {}),
               **({"task_tools": task_tools, "task_files": {n: hashlib.sha256(c.encode()).hexdigest()
@@ -825,7 +853,7 @@ def main():
             elif name == "check_report" and name in task_tools:
                 draft = params.get("draft") if isinstance(params, dict) else None
                 report_checks += 1
-                tst, result = 200, {"plain_text_response": check_report(draft, n_evidence, a.report_sections)[1]
+                tst, result = 200, {"plain_text_response": check_report(draft, n_evidence, a.report_sections, a.completion_report)[1]
                                     if isinstance(draft, str)
                                     else "check_report: give the draft of your final answer."}
             elif name == "for_each" and name in task_tools:
@@ -911,7 +939,7 @@ def main():
         # the same check, run by the harness on the answer actually sent, whether or not the model called the tool
         if "check_report" in task_tools:
             summary["check_report_calls"] = report_checks
-        counts, message = check_report(final, n_evidence, a.report_sections) if final is not None else (None, "")
+        counts, message = check_report(final, n_evidence, a.report_sections, a.completion_report) if final is not None else (None, "")
         summary["report_check"] = counts
         if final is not None:
             log.event("report_check", **counts)
