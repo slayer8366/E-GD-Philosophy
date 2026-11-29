@@ -939,9 +939,15 @@ def main():
         # the same check, run by the harness on the answer actually sent, whether or not the model called the tool
         if "check_report" in task_tools:
             summary["check_report_calls"] = report_checks
-        counts, message = check_report(final, n_evidence, a.report_sections, a.completion_report) if final is not None else (None, "")
+        if asked is not None:
+            # the run ended in a question for the operator: its last text is the question, not a report
+            counts, message, final_is_report = None, "", False
+            summary["report_check_skipped"] = "the run ended in a question for the operator"
+        else:
+            counts, message = check_report(final, n_evidence, a.report_sections, a.completion_report) if final is not None else (None, "")
+            final_is_report = final is not None
         summary["report_check"] = counts
-        if final is not None:
+        if final_is_report:
             log.event("report_check", **counts)
             log.text(f"\n## check_report on the final answer (run by the harness)\n\n```\n{message}\n```\n")
     if replay:
