@@ -5102,3 +5102,78 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6, while the operator was away. Next free ID 2026-11-28-28.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-28
+
+**Timestamp:** 2026-11-29T03:10:47Z
+
+**Title:** One combined prompt is assembled and run on every task
+
+**Continues:** 2026-11-28-27
+
+**What the operator was told before answering:** The session's message, 2026-11-28, listed three things waiting on the operator. The second read:
+
+    The combined prompt. Each duty now works in its own trial prompt, and the pulse prompt already stacks six of them. The changes from the first day (the five disclosure sections, the reworded rules 14 and 15, stating the expected result) have never been run with them. Assembling one prompt and running it on all the tasks is still unauthorised.
+
+**The operator, verbatim:** 2026-11-28:
+
+    build the combined prompt and run it on all tasks
+
+**What it sets:** One prompt is assembled from the rule changes that worked in their own trials, and run on every test task.
+
+**Not authorised by this:**
+- A version number for the combined prompt. 2026-11-28-07 holds that the method's evaluation comes first. The session calls it c1.
+- The other two things the same message listed: the push, and whether the model's recommendation when it asks should lean toward stopping.
+- Any change to Test-1 or to a method document.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-29.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-29
+
+**Timestamp:** 2026-11-29T03:10:47Z
+
+**Title:** The combined prompt c1 checked against this repository, under 2026-11-28-06 and -28
+
+**Observed:**
+
+What was checked. One copy of the local model's system prompt, working name c1. It is version v8 with rules 13, 14 and 15 replaced and rules 16 to 20 added. A diff against v8 shows those changes and no other. Rules 1 to 12 and the text above them are v8's.
+
+Each changed or added rule, with where it was first checked and what differs here:
+
+- **13, the five disclosure sections.** As r13sec in 2026-11-28-08. Aligned with RECORDING.md, "Reports". This is the first prompt in this record without v8's rule 13, the one that told the model to leave out extra observations (2026-11-28-03).
+- **14, compare each saved file with the task text.** As r14tool in 2026-11-28-08. Aligned with Severity of Checks, point 2. The rule now says "For every file you saved from the task text", since two tasks give no files in their text; on those the harness does not offer the tool.
+- **15, one command over every case.** As r15rule in 2026-11-28-08, with five words added: "and name the cases you measured". That closes the gap recorded there against Sourced Claims, "All of them" names the sample it was checked against.
+- **16, prompt validation by quotes.** As askq in 2026-11-28-20. Alignment and limit unchanged.
+- **17, intent recorded before any file is touched.** As intgate in 2026-11-28-11. Unchanged. Standing by the operator's ruling (2026-11-28-09).
+- **18, stop and ask with options.** As ask in 2026-11-28-16. Unchanged.
+- **19, the pulse.** As pulse2 in 2026-11-28-25. Unchanged.
+- **20, state the expected result before a check.** As r16pred in 2026-11-28-08, with its last sentence changed to: "A result you did not predict means the check or your understanding is at fault: find out which before you change any code." Against ENFORCEMENT.md, Confirm Failure Before Applying Fixes, "A failure that does not match the prediction is a defect in the check": closer than before, and still not the method's rule. The method says the check is at fault. This rule allows that the model's understanding may be.
+
+Left out, on the evidence of their own trials:
+
+- The tool that checks a draft report for labels (r12tool, 2026-11-28-08). In its three runs no sentence was marked as inference, and it cost one and a half to three times the tokens.
+- The tool that measures every row of a file (r15tool). The model did not call it in either run that offered it.
+
+Not carried by any rule of c1, as recorded in the entries above:
+
+- Three of the four confirmations under Severity of Checks: reachability, same test, current state.
+- The seventh element of a complete task prompt, and the warning that validating a prompt checks its structure only.
+- Scoring the intent's prediction after the work.
+
+A consequence known before any run. Rule 16 asks for seven quotes from the task prompt. The first test task's prompt was written before this method's format was used and carries none of the seven as such. By the rule, the right response to it is to name what is missing and ask.
+
+Not checked:
+
+- Any run with c1. None had been made when this entry was written.
+- Whether the rules interfere with one another. Each was tried alone or stacked with the ones after it, and never all together.
+- PHILOSOPHY.md and PROTOCOL.md beyond rule 12.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The prompt is kept off this repository (2026-11-28-01). Next free ID 2026-11-28-30.
+
+---
