@@ -5431,3 +5431,81 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-36.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-36
+
+**Timestamp:** 2026-11-29T10:01:44Z
+
+**Title:** A limit on the tokens of one turn, and a line telling the model its first act must be read-only
+
+**Continues:** 2026-11-28-35
+
+**What the operator was told before answering:** The session's message, 2026-11-29, after the six runs of 2026-11-28-35, listed three things still open and asked about two of them:
+
+    1. The token cap on a single turn. Three stalls now, costing 21,635, 56,737 and 22,752 tokens for nothing. I recommend building it.
+    2. Telling Qwen its first act must be read-only. Most runs still open with a shell command that the gate refuses.
+    3. Whether Qwen's recommendation should default to stopping when it asks you about a gap in the prompt.
+
+    Do you want the cap and the read-only line built?
+
+An earlier message had proposed the limit at about 30,000 tokens, the largest useful turn seen being about 24,000.
+
+**The operator, verbatim:** 2026-11-29:
+
+    Yes
+
+**What it sets:** The harness limits the tokens of a single turn, and the model's prompt says its first calls must be read-only.
+
+**Not authorised by this:**
+- The third item, on which way the model's recommendation should lean. The question asked about the first two.
+- The limit's value, what the harness does when a turn reaches it, and the wording of the prompt line. Those are the session's, checked against this repository before results are relied on (2026-11-28-06).
+- Any change to Test-1 or to a method document.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-37.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-37
+
+**Timestamp:** 2026-11-29T10:01:44Z
+
+**Title:** The per-turn token limit and the prompt c3 checked against this repository, under 2026-11-28-06 and -36
+
+**Observed:**
+
+What was checked. Two things.
+
+The limit. With the option on, the harness sends each request with a limit on the tokens of that turn. A turn that reaches the limit is dropped: nothing from it is kept, and the model is sent one message saying so and telling it to make a tool call or give its answer. Two such turns in a row end the run, which is reported as not finished. The value used is 30,000.
+
+The prompt, working name c3. It is c2 of 2026-11-28-33 with one sentence added to rule 19, after its first:
+
+    19. Before anything else, take a pulse. Your first calls must be
+        read-only: a shell command is refused until your intent is
+        recorded. Examine the repository, [the rule goes on as in c2]
+
+Read, in this repository at 8f9956f:
+
+- ENFORCEMENT.md, Unattended Execution Discipline: "the non-interactive default must complete or fail cleanly." Aligned. A run that would have spent one turn of unbounded length now ends, and says it did not finish. Before the limit, three runs in this record ended in a single turn of 21,635, 56,737 and 22,752 tokens with no act (2026-11-28-25, -31, -35).
+- The same entry: "Work completed before a blocked prompt must survive the block." Aligned in part. What a run recorded before a dropped turn, its pulse and its intent, is already written to the run's log folder. The dropped turn itself is logged whole in the run's event log; it is only withheld from the model.
+- PROTOCOL rule 12, on what a gate costs. The limit is a gate on every turn. Its cost is a turn's worth of tokens each time it fires, and a useful turn cut short if the value is too low. The largest turn that led to a useful act in the runs of 2026-11-28-31 was about 24,400 tokens.
+- The message the harness sends after a dropped turn is the harness speaking in the place of a user. Nothing in this repository covers that. It is recorded here so it is not mistaken for the operator's words.
+- The added sentence in rule 19 states what the gate of 2026-11-28-11 already does. PROTOCOL rule 12: "A rule that names its own enforcement ... says where that enforcement runs". The enforcement runs in the harness, on every call, and was last seen to run in the six runs of 2026-11-28-35.
+
+Observed, before any task run with the model:
+
+- Against the stand-in server: one turn marked as cut off was dropped and the next was accepted, giving "capped_turns": 1 and "finished": true; two in a row gave "capped_turns": 2 and "finished": false; without the option a cut-off turn was not treated specially.
+- Against the real server, with no tools and a limit of 40 tokens: both turns came back with finish_reason "length" at 40 tokens each, and the run ended with "capped_turns": 2 and "finished": false. With the limit at 30,000 the same question was answered in one turn of 1,048 tokens and nothing was capped.
+
+Not checked:
+
+- Any task run with the limit or with c3.
+- Whether a turn dropped at the limit, followed by the harness's message, leads the model to act. The stand-in server's turns are scripted.
+- Rules other than 19, which are c2's.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The harness change is on the test machine only; it is not yet on this branch. Next free ID 2026-11-28-38.
+
+---
