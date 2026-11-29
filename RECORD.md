@@ -5830,3 +5830,33 @@ Checked at the source by the session before writing this entry: each of the thre
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-45.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-45
+
+**Timestamp:** 2026-11-29T16:12:01Z
+
+**Title:** The reviewer's measures include reasoning across domains, because the research ahead is on mycorrhizal symbiosis
+
+**Continues:** 2026-11-28-44
+
+**What the operator was told before answering:** The session had reported that a second local model was running as reviewer and that a test of 84 items with planted errors was being run against it, the items being claims about fungus sightings, a germination trial, seedling heights and an amphibian tally, each judged against one output. It said the run would show a catch rate, a false-alarm rate and results by kind of fault.
+
+**The operator, verbatim:** 2026-11-29:
+
+    Make sure the reasoning metrics include cross domain rationale since the research we will do in mycorrhizal symbiosis is a direct interplay
+
+**What it sets:** What is measured of a reviewer's reasoning includes its rationale across domains. The reason given is the operator's: the research to come is on mycorrhizal symbiosis, where fungus and host act on each other directly.
+
+**How the session carried it out, which is its reading and not the operator's words:**
+- A second set of test items on mycorrhizal symbiosis. Each gives two or three separate outputs: root colonization measured on the fungus, shoot mass and phosphorus measured on the host plant, and inoculation and soil phosphorus. Most claims can be judged only by joining them.
+- Each such item names the outputs a sound rationale has to draw on. The reviewer must list the lines of evidence it relied on, and is scored on two things kept apart: whether its verdict is right, and whether the lines it cites come from every output the claim joins. A right verdict reached from one table alone is counted separately from a right verdict reached by joining the two.
+- The planted faults include those particular to an interplay: one side of a join changed, a pattern across two tables that one plot breaks, an association stated as a cause, a cause picked from among the measured variables, and one side of an exchange measured while the other is claimed.
+
+**Not authorised by this:**
+- Any change to Test-1 or to a method document.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-46.
+
+---
