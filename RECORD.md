@@ -6364,3 +6364,48 @@ Out of scope:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-57.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-57
+
+**Timestamp:** 2026-11-29T20:48:51Z
+
+**Closes:** 2026-11-28-56
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6, each pushed:**
+  - 5314f7d: the intent.
+  - 22355bc: harness/OVERVIEW.md replaced.
+- **Hash comparison after the copy:** the branch copy and the live file have the same sha256, first 16 hex digits 3f57e2f6a8556abd.
+- **Scan of the branch copy:** 42 source files read on the test machine (task texts, prompts, verifier scripts), 510 lines of 20 characters or more compared, with the local account name, the drive's label and an email address. Nothing matched.
+- **Sabotage:** a copy with the local account name written into one line was reported by the same scan, at that line, and the scan exited 1.
+- **The table's figures** read against 2026-11-28-55, row by row: equal.
+
+The coder's predictions, scored:
+
+1. "If it works": held on each point. The scan's result on the live copy was known before the prediction was written, as the intent says, so that point was not a test of the prediction.
+2. "The sabotage": held.
+
+Confirmed against inferred:
+- Confirmed: the hash, the scan and the sabotage run, each by running it; the figures, by reading.
+- Inferred: None.
+
+Could not determine: None.
+
+Premises that were wrong: None.
+
+Decided beyond scope: None.
+
+Observed, not asked:
+- The fault in the runner's two counts (2026-11-28-55) stands. The overview states it. A fix needs its own intent.
+- The runner does not save the reason a completion ended, so a blank answer cannot be explained from its files.
+
+**Deviations:** None from the intent.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-58.
+
+---
