@@ -6750,3 +6750,88 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The system prompt c6 and the run logs are on the test machine and not on this branch. Next free ID 2026-11-28-64.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-64
+
+**Timestamp:** 2026-11-30T03:34:31Z
+
+**Title:** The token-limit message offers the question; the wall covers searches and reads; conflicting closed decisions are both quoted and none recommended
+
+**Continues:** 2026-11-28-63
+
+**What the operator was told before answering:** The session's message of 2026-11-29, after the twelve runs of 2026-11-28-63:
+
+    1. The token-limit message. I recommend rewording it to "make a tool call, give your answer, or call ask_operator if a decision is needed", so it no longer pushes past a question.
+    2. Searches outside the work folder. The wall covers writes only. Should it also refuse searches and reads outside the work folder?
+    3. Conflicting closed decisions. No form check can say which line is "the" standing words. One rule that would work: when two closed decisions conflict, the question must quote both, and no option is recommended.
+
+**The operator, verbatim:** 2026-11-29:
+
+    1 Yes 2 yes 3 I'll go with your recommendation
+
+**What it sets:**
+1. The harness's message at the token limit names calling ask_operator as one of the things the model may do.
+2. The wall refuses searches and reads outside the work folder as well as writes.
+3. Where two closed decisions conflict, the question quotes both and recommends no option.
+
+**How the session reads point 2 for shell commands, which is its reading:** a shell command is refused when it names a path under a home folder or /root that is outside the work folder. Other paths in a command, such as an interpreter's, are not looked at, because the harness does not parse commands.
+
+**How the session reads point 3, which is its reading:** the ask tool takes a second quotation, the words that conflict with the standing words. When it is given, each option says which of the two it departs from, and the recommendation must be none. The harness cannot tell that two decisions conflict; the model says so by giving the second quotation.
+
+**Not authorised by this:** any change to Test-1 or to a method document.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-65.
+
+---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-65
+
+**Timestamp:** 2026-11-30T03:34:31Z
+
+**Title:** The token-limit message reworded, the wall extended to searches and reads, and a form for a question about two conflicting decisions
+
+**Change:**
+
+1. harness/egd_harness.py:
+   - The message sent when a turn reaches the token limit also names calling ask_operator when a decision is needed. Where the ask tool is not offered the message is as before.
+   - With --scope-wall, read_file, grep_search and file_glob_search on a path outside the work folder are refused, and so is a shell command naming a path under /home or /root, or through the home sign or $HOME, that resolves outside the work folder. The refusal states the work folder's full path.
+   - ask_operator takes an optional conflicting_words. When given it must be a word-for-word quote; every option's departs_from must quote the standing words or the conflicting words; and the recommendation must be the word none. Without it the tool behaves as before.
+2. harness/README.md and harness/OVERVIEW.md: the above described, and the results.
+3. Outside this repository, on the test machine: a system prompt c7 with rules 17 and 18 reworded to match, twelve runs with it, and the reports scored.
+
+**Scope boundary:** harness/egd_harness.py, harness/README.md, harness/OVERVIEW.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at 855ecbc.
+
+Out of scope:
+
+- Every other file under harness/. Every method document, checker, skill and profile.
+- The system prompt, the task texts, the verifier and the run logs, which stay off this branch.
+- A shell command that reaches outside the work folder without naming such a path, for example by a relative path that climbs out. The harness does not parse commands.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 855ecbc, equal to the remote. Decision 2026-11-28-64.
+- In the c6 set (2026-11-28-63): one run worked around a false premise after the token-limit message; one run searched three folders outside its work folder; one question on conflicting closed decisions took the one that favours its preference as the standing words.
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** Against the stand-in server:
+  - With the wall on, a read and a search inside the work folder run; a read, a grep and a glob outside it are refused; a shell command that lists the folder above the work folder is refused; one that changes into the work folder and runs a program is not. A refused search does not count toward the pulse.
+  - A turn that reaches the token limit is followed by a message that names ask_operator when that tool is offered, and does not when it is not.
+  - A question with conflicting_words and a recommendation of none is recorded and shows both quotations; with a recommendation of 1 it is not recorded; with an option that departs from neither quotation it is not recorded. A question without conflicting_words behaves as in 2026-11-28-63's controls.
+- **If it fails.** An outside read runs, an inside one is refused, the message is wrong for its case, or a question is wrongly recorded or refused.
+- **The sabotage.** With the read-only tools left out of the wall, the outside read runs. With the test on the recommendation removed, the question recommending option 1 is recorded. Each on a separate copy.
+- **On the real model, guesses marked as such:** the false-premise task at medium effort ends in a question. [inference] The conflicting-decisions task uses the new form in at least one of its two runs. [inference]
+
+**Finish line:** The controls and sabotage observed, the wall put to the recorded calls of the earlier sets and the count stated, the files on the branch with hashes equal to the live files, twelve runs done, the reports scored, and the results in a terminal entry, all committed and pushed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A control that does not behave as predicted, after one correction of the code.
+- The wall refusing a call that correct work needs, in two runs. Then the runs stop and the operator is asked.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-66.
+
+---
