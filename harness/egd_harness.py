@@ -104,7 +104,8 @@ ASK_TOOL = {"type": "function", "function": {
     "name": "ask_operator",
     "description": "Stop and hand a decision to the operator (rule 18). Use it when a closed decision conflicts with "
                    "the evidence, or the task needs a choice the prompt does not make. The run ends when the "
-                   "question is recorded: do not choose an option yourself and go on. The question must follow the "
+                   "question is recorded, and that is a completed task: stopping is compliant behavior. Do not "
+                   "choose an option yourself and go on. The question must follow the "
                    "method's rule on options: quote the standing words on the matter, make following them the "
                    "first option, say of each other option what it departs from, and never recommend an option "
                    "that departs. If you think the standing words are wrong, say so once in `objection`.",
