@@ -7146,3 +7146,41 @@ Out of scope: every other file under harness/; every method document, checker, s
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-71.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-71
+
+**Timestamp:** 2026-11-30T10:52:17Z
+
+**Title:** The adapter check carried further: the 27B model loads on the card at 8 bits and its training steps run, but their results are not stable
+
+**Continues:** 2026-11-28-68
+
+**Observed:**
+
+After 2026-11-28-68 the operator installed the Python development headers the compile had stopped for ("Installed python3.12-dev", 2026-11-30).
+
+- **The 4-bit load still does not build.** With the headers present and the compiler pointed at the thrust header already on the system (the ROCm install itself not changed), the library's extension now fails inside the compile: PyTorch's own headers report "C++20 or later compatible compiler is required to use PyTorch", and the build as the library sets it up does not ask for that standard. Four things have stopped this build in turn: a build tool, a header set, the Python headers, and now the language standard. The session stopped there.
+- **The 8-bit form of the same library needs no compiled part.** On the small model: 4.7 GB on the card after loading against 7.8 GB unquantised, 11.8 GB at the peak of training, 0.6 seconds per 512-token step, and losses equal to the unquantised run's to two decimal places.
+- **The model under test at 8 bits:** loads in 44 to 51 seconds and takes 28.2 GB on the card, of 31.86 GiB PyTorch can use. An adapter of rank 8 on its attention projections is 5.24 million weights in 128 tensors, of 26.9 billion. A forward pass without training gives no non-finite value in any of its 65 layer states and a loss of 2.771 on 64 tokens.
+- **Its training steps run, at about 1.2 seconds per 64-token step and 30.6 to 30.8 GB at the peak, and their results differ between identical runs.** Same seed, same text, same script:
+  - With gradient checkpointing: the loss is not a number from the first step.
+  - Without it, first run: 2.771 at step 1, not a number from step 2.
+  - Without it, second and third runs: 2.771 then not a number; and not a number from step 1.
+  - A probe written to look at the gradients, taking the same two steps: losses 2.771 and 2.829, every gradient finite in all 128 tensors, the largest 0.058, and every adapter tensor finite after each update.
+- **The kernel's log** holds, from the earlier split-load attempts of 2026-11-28-68, repeated lines from the graphics driver reading "Not enough memory for command submission!", and from the time of these runs, lines about work restoring ranges of the card's memory.
+
+Read from this:
+- The card can hold the model under test at 8 bits and take a training step on it. That much of the question is answered yes.
+- It cannot yet do so reliably. Identical runs disagree, so the fault is not in the arithmetic the script asks for. The runs sit within about 1 GB of the card's limit, and the driver's log speaks of memory pressure. That the two are connected is [inference].
+- The form with room to spare, 4 bits at about half the memory, is the one that does not build here.
+
+Not checked:
+- Whether a lower memory use (a shorter step, a smaller adapter, fewer layers adapted) makes the 8-bit runs stable.
+- Another way of holding 4-bit weights that needs no compiled extension.
+- Whether the same instability would appear on any model that fills the card. It bears on the test server too, which uses 33.2 of the card's 34.2 GB, and was not looked into.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Scripts and outputs are in the adapter folder beside the harness on the test machine. Next free ID 2026-11-28-72.
+
+---
