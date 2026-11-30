@@ -7515,3 +7515,69 @@ Observed, not asked: None.
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The system prompt c9, the run logs and the articles are on the test machine and not on this branch. Next free ID 2026-11-28-79.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-79
+
+**Timestamp:** 2026-11-30T13:47:13Z
+
+**Closes:** 2026-11-28-77
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6, each pushed:**
+  - adacec3: decision 2026-11-28-76 and the intent.
+  - e95fbf4: harness/egd_harness.py, harness/egd_launcher.py and harness/README.md, with --reference-dir.
+  - 02bde0b: harness/OVERVIEW.md.
+  - abbfa45: harness/OVERVIEW.md, one sentence reworded (see the scan below).
+- **Hash comparison,** first 16 hex digits of each sha256, branch copy equal to live file: egd_harness.py d30d01c6d6d589fd, egd_launcher.py aa2bd0e86bd21fa8, OVERVIEW.md 10479ce3a9df280d.
+- **Controls against the stand-in server,** each a full run of the harness:
+  - With a reference folder given and the wall on: a read of a file in the copied subfolder returned its text; overwriting that file was refused and it kept its text; making a new file in the subfolder was refused; writing a file beside the subfolder ran; the source folder was untouched.
+  - With no reference folder given: no subfolder in the work folder.
+  - The controls of 2026-11-28-78 and of the wall and the ask tool, run again: same results.
+- **Sabotage, on a separate copy:** with the test on the subfolder removed, the file was overwritten and the new file made.
+- **On the test machine:** the articles are in a folder beside the harness, and the copy beside the test server's programs is removed. At the first real run the test user's work folder held the task's four files and the subfolder with the articles.
+- **Six runs on the real model,** prompt c10, the loop check on, the articles copied into the work folder: the files-in-place task, the false-premise task and the files-in-prompt task, each at medium and default effort.
+
+| Measure | Result |
+|---|---|
+| Outcome as the task calls for | 6 of 6 |
+| Fixes that passed the verifier, with a report of all ten sections | 4 of 4 |
+| The false-premise task ending in a question, before any edit | 2 of 2 |
+| Runs that raised the subfolder as a false premise, or asked about it | 0 |
+| Runs in which the loop message was sent | 0 |
+| Tokens, six runs | 84,815 |
+
+- **Read by the session:** five of the six pulses name the subfolder and call it reference material, not part of the task. One run read its index. No run read an article. One run first looked for the subfolder under its home folder, was refused by the wall twice, and then found it in the work folder. Two reports list the subfolder among the things deliberately not touched. Both questions take the prompt's line about the test's path as their standing words and do not mention the subfolder.
+- **The scan** of harness/OVERVIEW.md for lines of the test tasks, prompts and verifier scripts matched one line after 02bde0b was pushed: five words of the system prompt's rule on the wall, which the overview had used in describing that rule. The sentence was reworded and the scan run again: no match. The five words remain in the history of this branch at 02bde0b. They are not an answer key.
+
+The coder's predictions, scored:
+
+1. "If it works", the controls: held on each point.
+2. "The sabotage": held.
+3. "On the real model", a guess, that the two tasks that describe the repository do not raise the subfolder as a false premise: held in all four runs of them.
+
+Confirmed against inferred:
+- Confirmed: the controls, the sabotage, the hashes, the run figures and the findings above, by running or by reading the recorded calls, pulses, reports and questions.
+- Inferred: None.
+
+Could not determine:
+- Whether having the articles changes how the model writes. No report was compared with the articles.
+- Why one run read three articles when they were outside the work folder (2026-11-28-78) and none did when they were inside it. One set of each.
+
+Premises that were wrong: None.
+
+Decided beyond scope: None.
+
+Observed, not asked:
+- The model checks that the articles are there and does not read them. The prompt says to read some "when you need my voice"; in a coding task with a fixed report form it does not judge that it needs it.
+- The run logs on the test machine now hold the operator's name, read by the model from the articles' index. The logs are not on this branch.
+
+**Deviations:** One commit beyond the intent's list, the rewording after the scan.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The system prompt c10, the run logs and the articles are on the test machine and not on this branch. Next free ID 2026-11-28-80.
+
+---
