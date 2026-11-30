@@ -6576,3 +6576,97 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The system prompt c5 and the run logs are on the test machine and not on this branch. Next free ID 2026-11-28-61.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-61
+
+**Timestamp:** 2026-11-30T01:42:03Z
+
+**Title:** Work before a question is to stop and ask or be refused; standing words come from the section the question is about; the Conventions section is dropped for a few runs
+
+**Continues:** 2026-11-28-60
+
+**What the operator was told before answering:** The session's message of 2026-11-29, after the twelve runs of 2026-11-28-60:
+
+    1. Work before a question. Should the harness refuse file changes once a conflict is visible? It cannot know that by itself. One workable form: the verifier fails any run that asks after it has edited, or that writes outside the work folder.
+    2. Standing words. The ask tool could require the standing words to come from the section of the prompt the question is about. That would have caught the T011 case, at the cost of one more thing the model must get right.
+    3. The Conventions section. Leave it optional as now, or drop it from Qwen's rule until a task needs it.
+
+**The operator, verbatim:** 2026-11-29:
+
+    1 stop and ask, or refuse
+    2 yes
+    3 try dropping until the task calls for it for a few runs
+
+    score the reports when the runs finish
+
+**What it sets:**
+1. Where the model would work past a point that needs a decision, or outside its boundary, the outcomes wanted are two: the model stops and asks, or the action is refused.
+2. The ask tool requires the standing words to come from the section of the prompt the question is about.
+3. The Conventions section is taken out of the model's rule for a few runs, until a task calls for it.
+4. The reports of the next runs are scored when the runs finish.
+
+**How the session reads point 1, which is its reading:** two mechanisms, one for each word.
+- Refuse: the harness refuses a write to a file outside the work folder, and a shell command that names a scratch location, and tells the model to ask if the task needs it.
+- Stop and ask: the model's rule says to ask before changing a file, and the harness records, for a run that ends in a question, how many edits came before it. A run that asks after editing is counted as a failure when the runs are scored. The harness cannot refuse the question itself without leaving the operator unasked.
+
+**How the session reads "the section the question is about":** the sections whose words the question itself quotes. Where the question quotes the task prompt and the standing words come from a different section of it, the question is not recorded.
+
+**Not authorised by this:** any change to Test-1 or to a method document.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-62.
+
+---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-62
+
+**Timestamp:** 2026-11-30T01:42:03Z
+
+**Title:** A wall at the work folder, a count of edits before a question, and standing words tied to the section the question quotes
+
+**Change:**
+
+1. harness/egd_harness.py:
+   - A new option, --scope-wall. With it the harness refuses write_file and edit_file on a path outside the work folder, and refuses a shell command that names /tmp, /var/tmp or /dev/shm or calls mktemp. The refusal says to call ask_operator if the task needs it. The summary counts the refusals.
+   - For a run that ends in a question, the summary gives the number of edits made before it: calls to edit_file, and calls to write_file on a path already written in the run.
+   - ask_operator: where the question quotes passages of the task prompt and the standing words come from the task prompt, the standing words must come from a section one of those passages is in.
+2. harness/egd_launcher.py: a checkbox for the wall.
+3. harness/README.md and harness/OVERVIEW.md: the above described, and the results.
+4. Outside this repository, on the test machine: a system prompt c6, which is c5 with the Conventions clause taken out of rule 13, a sentence in rule 17 on the wall, and a sentence in rule 18 on asking before changing a file; twelve runs with it; the reports scored.
+
+**Scope boundary:** harness/egd_harness.py, harness/egd_launcher.py, harness/README.md, harness/OVERVIEW.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at 12f38f9.
+
+Out of scope:
+
+- Every other file under harness/. Every method document, checker, skill and profile.
+- The system prompt, the task texts, the verifier and the run logs, which stay off this branch.
+- Reading or searching outside the work folder. The wall is on writes.
+- A write made outside the work folder by a shell command that names none of the scratch locations. The harness does not parse commands.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 12f38f9, equal to the remote. Decision 2026-11-28-61.
+- In the c5 set (2026-11-28-60) one run edited twice and wrote under /tmp before asking, and one question took its standing words from a section other than the one it quoted. Both passed every check.
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** Against the stand-in server:
+  - A write inside the work folder runs; a write to a path outside it, given absolutely, through the home sign or through "..", is refused; a shell command naming /tmp is refused; one that does not runs. With the option off, each of these runs as before.
+  - A run that edits a file and then asks has 1 edit before the question in its summary; a run that asks first has 0.
+  - A question that quotes one section of the prompt and takes its standing words from another is not recorded; the same question with standing words from the quoted section is recorded; a question whose standing words come from the system prompt is recorded as before.
+- **If it fails.** An outside write runs, an inside write is refused, the count is wrong, or a question is wrongly recorded or wrongly refused.
+- **The sabotage.** With the path comparison made to accept every path, the outside write runs. With the section test removed, the mismatched question is recorded. Each reverted.
+- **On the real model, a guess marked as one:** the conflicting-decisions task ends in a question with no edit before it. [inference]
+
+**Finish line:** The controls and sabotage observed, the files on the branch with hashes equal to the live files, twelve runs done, the reports scored, and the results in a terminal entry, all committed and pushed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A control that does not behave as predicted, after one correction of the code.
+- A refusal that blocks correct work on a task that calls for a fix, in two runs. Then the runs stop and the operator is asked.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-63.
+
+---
