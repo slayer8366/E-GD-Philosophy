@@ -7581,3 +7581,32 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The system prompt c10, the run logs and the articles are on the test machine and not on this branch. Next free ID 2026-11-28-80.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-80
+
+**Timestamp:** 2026-11-30T13:55:46Z
+
+**Title:** Two items held open: whether the model reads the operator's articles before writing, and what an adapter should be trained to do
+
+**Continues:** 2026-11-28-79
+
+**What the operator was told before answering:** The session's message of 2026-11-30, after 2026-11-28-79:
+
+    1. Do you want Qwen to actually read the articles before writing? If so, the instruction needs to name an action, in line with what has worked throughout: for example, "Before writing your final answer, read two articles from the voice folder." That costs tokens on every run, so you may want it only for writing tasks and not for coding reports.
+    2. Adapters. The 27B can be trained on this card within the limits found. A real training run needs your decision on what it should learn.
+
+**The operator, verbatim:** 2026-11-30, in the message that handed over a new task from the planner:
+
+    Record 1 and 2 as open items for now, we will come back to them. First, here's an updated test:
+
+**What it sets:** Both items are open. Neither is decided, and nothing is to be built on either until the operator returns to it.
+
+**Open item 1:** whether the system prompt should name an action that makes the model read the operator's articles before it writes, and for which kinds of task. State at the time of this entry: the articles are in the work folder; in six runs the model noted them and read none (2026-11-28-79).
+
+**Open item 2:** whether to train an adapter for the model under test, and to what purpose. State at the time of this entry: an adapter on the last 8 layers trains stably at 8 bits in steps of up to 256 tokens when about 1 GB of the card is left free (2026-11-28-73); nothing has been trained to a purpose.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The planner's new task, a reviewer test built from the model's real errors, is taken up next and gets its own entries. Next free ID 2026-11-28-81.
+
+---
