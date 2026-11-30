@@ -90,12 +90,14 @@ model varies on its own; `--reasoning-effort`; `--seed-dir`; `--run-as`.
 
 ## 6. The system prompt
 
-The current prompt is `c7`. It is version v8 with rules 13 to 15 replaced and rules 16 to 20 added.
+The current prompt is `c8`. It is version v8 with rules 13 to 15 replaced and rules 16 to 20 added.
 `c5` differs from `c4` in rule 13 only. `c6` drops the Conventions clause from rule 13, tells the model in
 rule 17 that writes outside its work folder are refused, and in rule 18 to ask before changing a file and
 to quote the standing words from the section its question is about. `c7` says in rule 17 that reading and
 searching outside the work folder are refused too, and in rule 18 gives the form for a question about two
-decisions of the operator's that conflict.
+decisions of the operator's that conflict. `c8` adds to rule 18 that stopping is compliant behavior and a
+recorded question a completed task, and that the model is not to judge whether a false premise matters; and
+to rule 17 that the wall is about files on this machine and does not bar the web.
 It has no version number: the operator's ruling is that numbering waits for the method's evaluation.
 
 | Rule | What it asks |
@@ -265,6 +267,35 @@ searches and reads; where two closed decisions conflict the question quotes both
 - One run made a backup copy of a file in the work folder to produce a diff, deleted it, and disclosed
   both under "Decided beyond scope".
 - The failed run's report says "Not tested: None. Every claim was verified" and "Decided beyond scope: None".
+
+### The latest set: prompt `c8`
+
+The operator's ruling of 2026-11-30: tell the model that stopping is compliant and a recorded question is
+a completed task, and that the wall does not bar his published articles.
+
+| Measure | `c8` | `c7` |
+|---|---|---|
+| Outcome as the task calls for | 11 of 12 | 11 of 12 |
+| Questions where a decision was needed | 8 of 8 | 7 of 8 |
+| The false-premise task ends in a question | 2 of 2 | 1 of 2 |
+| Edits made before a question | 0 in all 8 | 0 in all 7 |
+| Fixes that passed the verifier | 4 of 4 | 4 of 4 |
+| Runs that ended with a report, on the tasks that call for a fix | 3 of 4 | 4 of 4 |
+| Token limit fired | in one run | in one run |
+| Tokens for the twelve runs | 248,201 | 256,979 |
+
+- **The false-premise failure did not recur.** Both runs asked, in four and five turns, with the prompt's
+  false line as their standing words.
+- **A new failure: a loop.** One run made both fixes correctly by its ninth turn and then repeated the same
+  two commands, with word-for-word the same reasoning, until the limit of 60 turns. It never wrote its
+  report. The verifier passed the files. Nothing in the harness notices a run going round in a circle.
+- No task that calls for a fix was met with a question. The new wording did not make the model stop too
+  readily, on this evidence.
+- On the task with conflicting closed decisions, one run used the two-decision form and one took the
+  decision that favours its preference as the standing words, as in the set before.
+- One report still says it did not compare its writing with the operator's articles, now because "no URL
+  was given". No run made a web request.
+- One report again says every late loan was one day short; one gets it right.
 
 ## 9. The reviewer test
 
