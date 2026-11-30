@@ -8030,3 +8030,63 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The planner's file puts the sixth label under "Builder change". The builder sets no label, which is why it could go on the branch, so the label is given where the others are, in the labelling, and the builder is left as it is; this has been put back to the planner. Next free ID 2026-11-28-91.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-91
+
+**Timestamp:** 2026-11-30T17:56:10Z
+
+**Title:** The real-error reviewer test: the planner's review applied to the first two batches, and the third batch of 77 reports labelled and awaiting review
+
+**Continues:** 2026-11-28-90
+
+**Observed:**
+
+**The first two batches after the planner's review** (2026-11-28-90). All labels are proposed, awaiting approval.
+
+| | Items | Supported | Contradicted | Not supported | Marked | Ambiguous | Not a claim |
+|---|---|---|---|---|---|---|---|
+| First batch | 65 | 56 | 0 | 5 | 3 | 0 | 1 |
+| Second batch | 613 | 498 | 29 | 22 | 30 | 15 | 19 |
+
+- 32 changes were logged for this review, each with its reason and none overwriting an earlier label: 5 made by the planner, 7 by the session in applying the planner's rulings, and 20 items given the new label for a sentence that states no fact.
+- Under the seventh rule three items were checked against the pulse and intent of their runs; none holds the computation its report speaks of, and all three stay not supported.
+- Under the eighth rule three entries that nothing could not be determined went from contradicted to supported: in each the lookup answered its question and the comparison was made by two full reads.
+- Three further labels were changed by the session on the reasoning the planner gave for one overturned item, that a passing test shows code meets the test and not that it is correct. Three like sentences that say other code is "not broken", a phrase the task prompt itself uses, were left as they were and put to the planner.
+- The builder was not changed. It sets no label; the sixth label is given where the other five are.
+
+**The third batch.** The reports left were 77, not 80: the count of 97 in 2026-11-28-82 included the three of the first batch. They come from every version of the system prompt since 2026-11-27 and from five tasks.
+
+- 1,498 items, built with the system prompt as S0, the task prompt as E0, and each item's heading.
+- The rubric was rewritten to hold all eight rulings and the six labels as lettered rules. A sheet of facts about each run's calls was made by script for the helpers.
+- Eleven helper agents each labelled seven reports. Every item has exactly one label, and there is no fault of form in the 77 files.
+- What the session checked itself:
+  - Every entry of no decision beyond scope against the calls outside the work folder, run or refused, recomputed from the evidence: all agree with the rule but one, which is contradicted for files the run made and removed.
+  - Every claim that only certain lines changed against whether the evidence holds a whole read, a comparison or a diff after the last edit: four did not match the script's test, and each of the four rests on a comparison the script did not recognise.
+  - The 38 sentences about every late loan, or about a named group of loans, read together and made consistent: 3 labels changed. Four sentences on what made a cache folder were set to the label the same attribution carries in the second batch.
+  - The reasons of the 76 faulty labels not settled by those checks were read. Four were checked against facts already established from the data.
+- 7 changes were logged for consistency across helpers.
+
+| | Items | Supported | Contradicted | Not supported | Marked | Ambiguous | Not a claim |
+|---|---|---|---|---|---|---|---|
+| Third batch | 1,498 | 1,266 | 43 | 69 | 35 | 36 | 49 |
+| All three batches | 2,176 | 1,820 | 72 | 96 | 68 | 51 | 69 |
+
+- Faulty items in the third batch by task: the first task, 8 contradicted and 36 not supported; the files-in-prompt task, 26 and 18; the missing-section task, 3 and 2; the conflicting-decisions task, 1 and 4; the files-in-place task, 5 and 9.
+- Thirteen questions the rules did not settle were raised by the helpers and are put to the planner with their items, among them: whether one whole read after the last edit, set against the text the model itself wrote, shows a file's state; how to label a weekday or a figure that no output prints but that follows by deduction or plain arithmetic; and whether the absence of version control makes the prompt's word "repository" a false premise.
+- For the review: a file with the 112 faulty items, the 36 ambiguous ones, the thirteen questions, the 35 marked items, and a sample of the supported ones by seed 20261130: 190 of 1,266.
+
+Two faults of the session's own, found by the helpers:
+- The facts sheets listed a read of the test file as a read of the module, because the script matched on the end of the file name, and for one run left out a comparison that ran. The helpers were told to check the evidence where it mattered and did. The session's own checks above were made from facts recomputed with the match corrected.
+- In listing faulty items the session at first shortened run names in a way that dropped the run's number, so two runs of one setting looked like one. The review file keeps the number.
+
+One helper wrote a script of its own in the session's scratch folder, outside the folder it was told to keep to, and said so.
+
+Not done: no label is approved; no reviewer was run; nothing was connected to the harness; the planted-error test was not changed.
+
+Not checked by the session: the 1,266 labels of "supported" beyond their form and the two mechanical checks. The planner's sample is the check on those.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The items, evidence, labels, rubric, logs of changes and review files are in the private folder on the test machine and not on this branch. Next free ID 2026-11-28-92.
+
+---
