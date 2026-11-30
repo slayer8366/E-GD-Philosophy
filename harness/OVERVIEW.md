@@ -99,7 +99,7 @@ to quote the standing words from the section its question is about. `c7` says in
 searching outside the work folder are refused too, and in rule 18 gives the form for a question about two
 decisions of the operator's that conflict. `c8` adds to rule 18 that stopping is compliant behavior and a
 recorded question a completed task, and that the model is not to judge whether a false premise matters; and
-to rule 17 that the wall is about files on this machine and does not bar the web. `c9` and `c10` tell the
+to rule 17 that the wall concerns files on this machine and leaves the web open. `c9` and `c10` tell the
 model where the operator's published articles are saved; in `c10` that is a `voice` folder inside the work
 folder, described as reference material that is no part of a task's repository.
 It has no version number: the operator's ruling is that numbering waits for the method's evaluation.
