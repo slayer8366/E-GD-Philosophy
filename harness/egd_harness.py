@@ -207,7 +207,7 @@ def inside(full, workdir):
     return full == workdir or full.startswith(workdir.rstrip("/") + "/")
 
 
-def outside_scope(name, params, workdir, read_also=None):
+def outside_scope(name, params, workdir, read_also=None, reference=None):
     """With --scope-wall: why a call is refused, or None. A file write, read or search on a path outside the
     work folder; a shell command that names a scratch location, or a path under a home folder or /root that is
     outside the work folder. Other paths in a shell command are not looked at: commands are not parsed.
@@ -220,6 +220,8 @@ def outside_scope(name, params, workdir, read_also=None):
         full = resolve_in(path.strip(), workdir)
         if name in READ_ONLY_TOOLS and read_also and inside(full, read_also):
             return None
+        if name not in READ_ONLY_TOOLS and reference and inside(full, reference):
+            return f"the path {p.get('path')} is reference material placed by the harness, which may be read and not changed"
         if not inside(full, workdir):
             return f"the path {p.get('path')} is outside your work folder"
     elif name == "exec_shell_command":
@@ -705,6 +707,8 @@ def main():
                     "the work folder, and a shell command that names /tmp, /var/tmp or /dev/shm or calls mktemp")
     ap.add_argument("--loop-check", action="store_true", help="when a tool call with the same arguments gives the "
                     "same result a third time, tell the model once; if a call then repeats again, end the run")
+    ap.add_argument("--reference-dir", help="a folder of reference material copied into the work folder, as a subfolder "
+                    "of its own name, before the run; with --scope-wall the model may read it and not change it")
     ap.add_argument("--read-also", help="with --scope-wall: one more folder the model may read and search, not write")
     ap.add_argument("--completion-report", action="store_true", help="hold the final answer to the sections of a "
                     "completion report as well (What landed, Verification before building, What was built, "
@@ -757,6 +761,21 @@ def main():
                 sys.exit(f"could not copy the seed {seed} into {workdir}")
         else:
             shutil.copytree(seed, workdir, dirs_exist_ok=True)
+    reference = None    # with --reference-dir: the subfolder of the work folder that holds the reference material
+    if a.reference_dir and not replay:
+        src = os.path.abspath(os.path.expanduser(a.reference_dir))
+        if not os.path.isdir(src):
+            sys.exit(f"--reference-dir {src} is not a folder")
+        reference = os.path.join(workdir, os.path.basename(src))
+        if a.run_as:
+            made = subprocess.run(["sudo", "-n", "-u", a.run_as, "mkdir", "-p", reference], cwd="/")
+            tar = subprocess.Popen(["tar", "-C", src, "-cf", "-", "."], stdout=subprocess.PIPE)
+            untar = subprocess.run(["sudo", "-n", "-u", a.run_as, "tar", "-C", reference, "--no-same-owner", "-xf", "-"],
+                                   stdin=tar.stdout, cwd="/")
+            if made.returncode != 0 or tar.wait() != 0 or untar.returncode != 0:
+                sys.exit(f"could not copy the reference material {src} into {reference}")
+        else:
+            shutil.copytree(src, reference, dirs_exist_ok=True)
     system = open(os.path.expanduser(a.system)).read()
     prompt = open(os.path.expanduser(a.prompt)).read()
     shutil.copy(os.path.expanduser(a.system), os.path.join(folder, "system.txt"))
@@ -800,6 +819,7 @@ def main():
               **({"completion_report": True} if a.completion_report else {}),
               **({"scope_wall": True} if a.scope_wall else {}),
               **({"loop_check": True} if a.loop_check else {}), **({"read_also": a.read_also} if a.read_also else {}),
+              **({"reference_dir": a.reference_dir} if a.reference_dir else {}),
               **({"intent_quotes": True} if a.intent_quotes else {}),
               **({"max_turn_tokens": a.max_turn_tokens} if a.max_turn_tokens else {}),
               **({"task_tools": task_tools, "task_files": {n: hashlib.sha256(c.encode()).hexdigest()
@@ -960,10 +980,10 @@ def main():
                 ok, text = record_intent(params, folder, intents + 1, prompt if a.intent_quotes else None)
                 intents += 1 if ok else 0
                 tst, result = 200, {"plain_text_response": text}
-            elif a.scope_wall and outside_scope(name, params, workdir, read_also):
+            elif a.scope_wall and outside_scope(name, params, workdir, read_also, reference):
                 wall_refusals += 1
                 tst, result = 0, {"plain_text_response": f"REFUSED: {name} was not run: "
-                                  f"{outside_scope(name, params, workdir, read_also)}. Work only inside {workdir}"
+                                  f"{outside_scope(name, params, workdir, read_also, reference)}. Work only inside {workdir}"
                                   + (f" (you may also read, not write, {read_also})" if read_also else "") + ". If the task "
                                   "cannot be done inside it, stop and call ask_operator."}
             elif "record_intent" in task_tools and intents == 0 and name in GATED_TOOLS:
