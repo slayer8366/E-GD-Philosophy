@@ -7295,3 +7295,85 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Scripts and outputs are in the adapter folder beside the harness on the test machine. Next free ID 2026-11-28-74.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-74
+
+**Timestamp:** 2026-11-30T12:48:27Z
+
+**Title:** A loop check is built, and the operator's published articles are saved where the model under test can read them
+
+**Continues:** 2026-11-28-72
+
+**What the operator was told before answering:** The session's message of 2026-11-30, after the twelve runs of 2026-11-28-72:
+
+    1. A loop check. I recommend the harness stop a run when the same tool call with the same result comes round a third time, with one message telling the model to give its answer first. Shall I build it?
+    2. The articles. If you want Qwen to read them, the system prompt needs the address of the archive. Do you want to give one?
+
+**The operator, verbatim:** 2026-11-30. The operator also gave the address of his author profile on the publisher's site; it carries his name and is not restated in this public record:
+
+    build the loop check
+
+    Go ahead and download those pages to the local qwen directory for qwen to pick up
+
+**What it sets:**
+1. The loop check is built.
+2. The pages of the operator's author profile are downloaded to a folder on the test machine that the model under test can read.
+
+**How the session carried out point 2, with its own choices marked:**
+- The profile's web pages answer an automated request with a security check and status 403. The session did not work around that check.
+- The publisher's own feed for the same author is served without it and carries each article's full text. The site's robots file allows a fetch made at a user's request and disallows crawlers. The session read the feed once, on the operator's instruction: 30 articles, the newest, of early 2013, 16,921 words, every one under the operator's name. The feed has no second page, so older articles were not reached.
+- Each article is saved as a text file with its title, byline, address and text, with an index, in a folder beside the test server's programs and models. [the session's choice of folder: the operator said "the local qwen directory"; the test user's own home is cleared before every run, so a folder there would not last]
+- For the model to "pick up" the files it must be allowed to read that folder and be told where it is. The wall of 2026-11-28-65 refuses reads outside the work folder, so the harness is given one folder that may be read as well, and the system prompt's line on the operator's voice names it. [the session's reading of "for qwen to pick up"]
+
+**Not authorised by this:** any change to Test-1 or to a method document. The articles, and the address, stay off this repository.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-75.
+
+---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-75
+
+**Timestamp:** 2026-11-30T12:48:27Z
+
+**Title:** A loop check in the harness, and one folder outside the work folder that the model may read
+
+**Change:**
+
+1. harness/egd_harness.py:
+   - A new option, --loop-check. The harness keeps a count of each tool call by its name, its arguments and its result. When one comes round a third time, the model is sent one message, marked as from the harness, saying nothing has changed and to give its answer or ask. If after that message any call comes round that has already been seen three times or more, the run is ended and reported as not finished. The summary says whether the message was sent and whether the run was ended.
+   - A new option, --read-also FOLDER, for use with the wall: read_file, grep_search and file_glob_search on a path inside that folder are not refused, and a shell command naming it is not refused for that. Writes there stay refused.
+2. harness/egd_launcher.py: a checkbox for the loop check, and the read-also folder passed when it exists.
+3. harness/README.md and harness/OVERVIEW.md: the above described, and the results.
+4. Outside this repository, on the test machine: a system prompt c9, which is c8 with the line on the operator's voice naming the folder; and runs with it.
+
+**Scope boundary:** harness/egd_harness.py, harness/egd_launcher.py, harness/README.md, harness/OVERVIEW.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at 5356934.
+
+Out of scope: every other file under harness/; every method document, checker, skill and profile; the system prompt, task texts, verifier, run logs and the saved articles, which stay off this branch.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 5356934, equal to the remote. Decision 2026-11-28-74.
+- In the c8 set (2026-11-28-72) one run finished its work at turn 9 and repeated two commands to turn 60. No report in the c7 or c8 set drew on the operator's articles.
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** Against the stand-in server:
+  - A run that makes the same call with the same result three times is sent the message once; if it then answers, the run is finished and the summary says the message was sent and the run was not ended. If it repeats again, the run is ended as not finished. A run that makes the same call three times with a different result each time is sent nothing. With the option off, a repeating run goes on as before.
+  - With the wall on and a read-also folder given: a read and a search inside that folder run; a write there is refused; a read elsewhere outside the work folder is still refused.
+- **If it fails.** A repeating run is not stopped, a run whose results differ is stopped, or a read outside both folders runs.
+- **The sabotage.** With the result left out of what is counted, the run whose results differ is sent the message. With the read-also test made to accept any folder, the read elsewhere runs. Each on a separate copy.
+- **On the recorded runs:** put to every recorded call of the c4 to c8 sets, the check flags the run of 2026-11-28-72 that went round. How many others it would flag is not predicted; the count is reported.
+
+**Finish line:** The controls and sabotage observed, the check put to the recorded runs and the count stated, the files on the branch with hashes equal to the live files, runs on the real model done and read, and the results in a terminal entry, all committed and pushed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A control that does not behave as predicted, after one correction of the code.
+- The check flagging a recorded run that was doing correct work with no repetition a reader would call a loop, in more than two runs. Then the threshold is put to the operator before any real run.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-76.
+
+---
