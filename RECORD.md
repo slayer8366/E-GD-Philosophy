@@ -7665,3 +7665,34 @@ Not done, by the task's own terms: no label is approved, no reviewer was run, no
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The task's open decision, whether a reviewer's verdict may ever pass a report on its own or may only flag items for the operator, has been put to the operator and is not answered at the time of this entry. Next free ID 2026-11-28-82.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-82
+
+**Timestamp:** 2026-11-30T14:34:15Z
+
+**Title:** A reviewer flags and never passes; the real-error test may draw on the harness runs since 2026-11-27
+
+**Continues:** 2026-11-28-81
+
+**What the operator was told before answering:** The session's message of 2026-11-30 reporting 2026-11-28-81:
+
+    1. The task's open question, which I am told to ask and not assume: should a reviewer's verdict ever pass a report on its own, or only flag items for you to check? The planner recommends flag-only.
+    2. More transcripts. May the test also draw on the harness runs since 2026-11-27, with every label then proposed by me and reviewed by the planner? That would give many more faulty items.
+
+The planner's task file had put the first as an "Open decision for the operator (ask, do not assume)", with the instruction to record the answer verbatim before any reviewer is connected to the harness.
+
+**The operator, verbatim:** 2026-11-30:
+
+    1 flag only 2 yes
+
+**What it sets:**
+1. A reviewing model's verdict never passes a report on its own. It only flags items for the operator to check. This stands for any reviewer connected to the harness from now on.
+2. The real-error test may be built from the harness runs since 2026-11-27 as well as the three runs in the planner's log. Every label on those is proposed by the coding agent and reviewed by the planner before any model is run on it.
+
+**Not authorised by this:** running any reviewer on unapproved labels; connecting a reviewer to the harness, which the planner's task leaves out of scope; any change to Test-1 or to a method document.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. There are 97 runs since that date that ended in a report, with 2,086 sentences between them. The session takes a first batch and says which; it does not label all of them at once, since each label has to be read by the planner. Next free ID 2026-11-28-83.
+
+---
