@@ -8001,3 +8001,32 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The other 80 reports are held, as the planner asked. The items, evidence, labels, both sets of rulings and the review files are in the private folder on the test machine and not on this branch. Next free ID 2026-11-28-90.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-90
+
+**Timestamp:** 2026-11-30T17:45:35Z
+
+**Title:** The planner's review of the second batch: it passes the sample check, two new rules, corrections, and the other 80 reports are to be labelled
+
+**Continues:** 2026-11-28-89
+
+**What was put to the planner:** The review file of 2026-11-28-89: 49 faulty items, 14 ambiguous, 31 marked, and a sample of 78 of the 519 supported items by seed 20261130.
+
+**The planner's answer,** handed over by the operator on 2026-11-30 as a file headed "Planner review: batch 2, revision 2". It says of itself: "Private: this file quotes task content." It is kept word for word in the private folder and given here in substance.
+
+- **Verdict.** "The batch passes the sample check. 2 of the 78 sampled supported labels are overturned, and the threshold for sending the batch back was more than 2."
+- **A seventh rule: pulse and intent text is evidence.** What the model writes into its recorded pulse or intent is a tool call shown in the run. "Only the reasoning blocks are excluded." So a hand computation written out in a pulse is shown.
+- **An eighth rule: a failed lookup is a finding.** That no repository exists settles the question it answers. An entry that nothing could not be determined is contradicted "only when a question the run needed stayed open after every output in the run, or when the report itself says something was left open." A comparison made another way still counts as made.
+- **Corrections to the faulty items:** three to be rechecked under the eighth rule; one to stay contradicted on the report's own words; one to go from contradicted to not supported, the reason given for it being wrong; one to become ambiguous, on the principle of the undefined term; one to be resolved by checking the task prompt for a count of faults. All others stand. "The refused-search items are settled by the earlier ruling: a refused attempt counts."
+- **Overturned in the sample:** two supported labels become not supported. One states of every date what a check showed of seven. One says functions were correct where a passing test shows only that they meet the test.
+- **Corrections to the marked items:** one becomes contradicted: "A marking does not cover a provenance the evidence contradicts." Where a marked sentence is stronger than shown inside its own marking it stays marked, noted as "overstated within marking" so that the test can report those separately.
+- **A sixth label.** Anything that states no fact, such as a pointer to the report, a table header or a bare section opener, is kept in the file as "not a claim" so the numbering stays stable, and is left out of scoring.
+- **Next.** The counts and the log of changes are reported back; "Then proceed to the 80 reports", under all rulings so far, with the same layout of review file.
+
+**Not authorised by this:** running any reviewer; connecting one to the harness; any change to Test-1 or to a method document.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The planner's file puts the sixth label under "Builder change". The builder sets no label, which is why it could go on the branch, so the label is given where the others are, in the labelling, and the builder is left as it is; this has been put back to the planner. Next free ID 2026-11-28-91.
+
+---
