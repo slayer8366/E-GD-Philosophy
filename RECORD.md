@@ -6835,3 +6835,97 @@ Out of scope:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-66.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-66
+
+**Timestamp:** 2026-11-30T04:57:13Z
+
+**Title:** Speed of the model under test under llama.cpp's speculative decoding options, and a probe of lossy layer skipping on a small model of the same maker
+
+**Observed:**
+
+How it came about. The operator, 2026-11-29, verbatim:
+
+    We should find a way to split the model into layers, and have the token only pass through the relevant layers, to increase token speed.
+    Like dynamic layer skipping, conditional block routing, or early-exit / layer-skipping networks.
+
+The session read what exists first, as the operator's ruling in 2026-11-28-58 on prior art asks, and offered three steps: measure what llama.cpp already offers; a feasibility probe in PyTorch on a small model; an implementation in llama.cpp. The operator, verbatim, in turn: "Option 1 after the c6 runs finish"; on the benchmark client's packages, "Go ahead for the install"; and on the probe, "Go ahead with the install, lossy, run it on the CPU".
+
+What was read. llama.cpp at 87f816e87 has no layer skipping or early exit: a search of its source and documents for those terms found nothing that bears on inference. It has speculative decoding, in which a cheap draft is checked by the full model (docs/speculative.md). The test server already runs one form of it, draft heads of the model's own (draft-mtp), at a draft length of 2.
+
+**1. The session's speed test.** Three fixed prompts (an agent task with the current system prompt, a rewrite of a 48-line file, 600 words of biology), one request each, temperature 0, one seed, up to 1,500 tokens, the server started afresh for each setting as the test user. Tokens per second, with the share of drafted tokens accepted:
+
+| Setting | Agent task | Code rewrite | Biology prose |
+|---|---|---|---|
+| No speculation | 24.2 | 24.3 | 24.4 |
+| Draft heads, length 2 | 41.8 (66%) | 48.8 (84%) | 39.5 (59%) |
+| Draft heads, length 3 | 42.6 (58%) | 51.9 (77%) | 38.0 (47%) |
+| Draft heads, length 4 | 43.3 (57%) | 54.3 (76%) | 34.4 (39%) |
+| Draft heads, length 8 | 10.8 (30%) | 6.4 (51%) | 3.7 (24%) |
+| n-gram (ngram-mod) alone | 24.9 | 31.8 | 24.3 |
+| Draft heads 2 with n-gram | 43.0 | 59.9 | 39.0 |
+| Draft heads 4 with n-gram | 43.0 | 59.8 | 33.4 |
+
+- The output's text was hashed. No speculation and draft length 2 gave different text on all three prompts, as the replay findings of 2026-11-28 already held. Lengths 2 and 3 gave the same text on all three. Length 4 and both n-gram settings gave other text again.
+- Why length 8 falls to a quarter of the unspeculated speed was not looked into.
+- The session's first start of this test waited on the wrong port and measured nothing; it was stopped and started again.
+
+**2. llama.cpp's own benchmark client** (tools/server/bench/speed-bench), 6 samples of its coding category at 512 output tokens:
+
+| Setting | Tokens per second | Drafts accepted |
+|---|---|---|
+| No speculation | 24.4 | none drafted |
+| Draft heads, length 2 | 43.0 | 68% |
+| Draft heads, length 3 | 43.3 | 58% |
+| Draft heads 2 with n-gram | 43.1 | 66% |
+
+The reasoning and stem categories were also run and are discarded. The public dataset holds one placeholder line in place of each of their prompts, so all twelve samples were the same 68-token prompt. With the n-gram setting those twelve read 95 and 144 tokens per second, which is the n-gram store replaying its own earlier answer.
+
+**3. The layer probe.** Model: Qwen3.5-4B, 32 layers, in PyTorch on the CPU, unquantised. The model under test has no small version; this is the nearest small model of its maker found, and it is not the model under test. Texts, all from this test machine's runs: the fee module and its test; the model under test's own reasoning from one run; that run's completion report; its reasons from the cross-domain reviewer test. Up to 1,024 tokens each, one forward pass, nothing generated.
+
+Early exit: each layer's state was put through the model's own final norm and output head, and its top prediction compared with the full model's.
+
+| Text | Mean layer at which the prediction stops changing | Agreeing with the full model at layer 16 | At layer 24 | At layer 31 |
+|---|---|---|---|---|
+| Code | 29.7 of 32 | 0.4% | 14% | 76% |
+| Reasoning | 30.2 | 0.4% | 8% | 65% |
+| Report | 30.3 | 0.3% | 11% | 55% |
+| Biology reasons | 29.4 | 0.5% | 17% | 74% |
+
+Leaving at the first layer whose top probability reaches a threshold: at 0.99, reasoning used 97% of the depth with 96.7% of tokens the same as the full model's, and code used 89% with 88.9% the same. At 0.9, reasoning used 86% with 83.8% the same, and code 69% with 66.2%.
+
+Layer skipping: the model was run with layers left out, a skipped layer passing its input through, on the first 256 tokens of three of the texts. Share of positions where the top prediction is still the full model's:
+
+| Left out | Reasoning | Code | Biology |
+|---|---|---|---|
+| One layer, the least harmful | 95% | 95% | 93% |
+| Two, the two least harmful | 92% | 92% | 91% |
+| Four, the least harmful | 84% | 86% | 82% |
+| Four in a row, best place | 85% | 85% | 86% |
+| Eight, the least harmful | 79% | 77% | 73% |
+| Eight in a row, best place | 80% | 81% | 68% |
+| The first layer alone | 13% | 5% | 6% |
+| The last layer alone | 57% | 71% | 69% |
+
+The least harmful layers were chosen on the same text they were scored on, which flatters them.
+
+Controls of the probe:
+- Nothing left out: 100% the same, on each text.
+- The first run's control failed, with a gap of about 11 where 0 was expected. The control had applied the final norm to the last entry of the hidden states, which is already past that norm. Shown by a hook on the norm: its output equals that last entry, and the output head on that entry reproduces the model's own output with a gap of 0. The control was rewritten to take the last layer's state from the norm's input, and the probe run again: gap 0 on all four texts, and every figure the same as in the first run.
+
+Read from these figures:
+- The server's present setting already gives 1.6 to 2.0 times the unspeculated speed. No setting tried beats it by more than about a tenth except on text that repeats.
+- A change of draft length from 2 to 3 kept the output's text on three prompts; any other change tried did not.
+- On the small model, without training for it, a prediction is not settled before the last few layers, and leaving out an eighth of the layers changes about one token in six.
+
+Not checked:
+- The model under test itself. Every probe figure is from a 4B model of an earlier generation.
+- A model trained for early exit or for skipping. The published methods that keep quality train for it; these figures are from a model that was not.
+- What a changed token costs in a task. "The same top token" is strict: another token may be as good. And the passes were over given text; in generation one changed token changes everything after it.
+- More than one run of any speed figure.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The speed test's client and scripts, the probe's two scripts and all results are on the test machine (speed-tests under the log folder, and a layerprobe folder beside the harness) and not on this branch. Next free ID 2026-11-28-67.
+
+---
