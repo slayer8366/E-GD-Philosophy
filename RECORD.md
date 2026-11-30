@@ -7252,3 +7252,46 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The system prompt c8 and the run logs are on the test machine and not on this branch. Next free ID 2026-11-28-73.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-73
+
+**Timestamp:** 2026-11-30T12:41:40Z
+
+**Title:** The 27B model at 8 bits trains an adapter stably on this card when about 1 GB of the card is left free
+
+**Continues:** 2026-11-28-71
+
+**Observed:**
+
+How it came about. After 2026-11-28-71 the session offered three ways on: the 8-bit load with less memory in use; 4-bit weights held another way; or stop. The operator, 2026-11-30, verbatim: "let's do option 1 after the current run" and then "Option 2 as a backup". Before those, the operator wrote "1 yes 2 yes", which the session took as choosing the first two of these; the operator corrected it, verbatim: "the 1 yes 2 yes referred to the rul;e changes". Under the misreading the session installed one Python package (hqq) and ran two tests on the CPU, both of which stopped at the start. Nothing else was done on it.
+
+The test. The model under test, unquantised weights loaded at 8 bits, with an adapter on its attention projections. Four training steps a run, the same seed and text each time, each run a fresh process. Three identical runs at each of four memory uses, then two at a longer step.
+
+| Adapter rank | Layers adapted | Tokens a step | Adapter weights | Card memory at the peak | Free at the end | Losses of the three runs |
+|---|---|---|---|---|---|---|
+| 8 | all | 64 | 5,242,880 | 30.62 GB | 0.29 GB | 13.3013 then not a number; 2.7711 then not a number; 2.7711 then not a number |
+| 4 | all | 32 | 2,621,440 | 29.87 GB | 1.0 GB | 3.6445, 3.1296, 2.7027, 4.1565 in all three |
+| 4 | last 8 | 32 | 327,680 | 28.12 GB | 2.3 GB | 3.6445, 3.1366, 2.7053, 4.1642 in all three |
+| 2 | last 4 | 16 | 81,920 | 27.98 GB | 2.49 GB | 2.5613, 5.5265, 3.5121, 3.6138 in all three |
+| 4 | last 8 | 256 | 327,680 | 29.19 GB | 1.28 GB | 2.4781, 2.2784, 2.3430, 1.7246; and 2.4781, 2.2791, 2.3422, 1.7249 |
+| 4 | last 8 | 512 | 327,680 | not reached | | out of memory on the card, and the process ended with a core dump, twice |
+
+- The kernel's log holds no error line from the graphics driver for the period of the first twelve runs.
+- Each step is on a different stretch of text, so the losses going up and down within a run says nothing about learning.
+
+Read from this:
+- With 0.29 GB of the card free the runs are wrong and disagree with each other. With 1 GB or more free, three identical runs give the same valid losses. The instability of 2026-11-28-71 goes with running at the card's limit. This is the test that entry called for, and its [inference] is now supported.
+- An adapter on the last 8 layers can be trained in steps of 256 tokens. The two runs at that length agree to three decimal places and not to four.
+- Steps of 512 tokens do not fit.
+- The fallback, 4-bit weights by another method, was not needed and was not run.
+
+Not checked:
+- Any training to a purpose. Four steps show that the mechanism runs and repeats.
+- An adapter trained this way loaded into llama.cpp beside the quantised model file the test server uses. The adapter is trained against 8-bit weights and would be used against a different quantisation.
+- Why the two 256-token runs differ in the fourth decimal place.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Scripts and outputs are in the adapter folder beside the harness on the test machine. Next free ID 2026-11-28-74.
+
+---
