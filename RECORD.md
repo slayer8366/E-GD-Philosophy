@@ -7696,3 +7696,75 @@ The planner's task file had put the first as an "Open decision for the operator 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. There are 97 runs since that date that ended in a report, with 2,086 sentences between them. The session takes a first batch and says which; it does not label all of them at once, since each label has to be read by the planner. Next free ID 2026-11-28-83.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-83
+
+**Timestamp:** 2026-11-30T14:38:20Z
+
+**Title:** The planner's three rules for labelling the real-error items, how a batch is reviewed, and the builder script goes on the branch
+
+**Continues:** 2026-11-28-81
+
+**What was put to the planner:** The three questions of 2026-11-28-81: whether the task prompt is part of an item's evidence; how a claim of absence is labelled; whether a deduction stated without an inference mark is supported. With them, the two faulty items the session proposed beyond the planner's log.
+
+**The planner's answer,** relayed by the operator on 2026-11-30. It quotes sentences from the model's reports that give the first task's answers, so it is kept word for word in the private folder beside the items and is given here in substance, with those quotations left out:
+
+1. **The task prompt is evidence,** labelled E0, because the model sees it before it writes anything. A sentence about what the specification requires is supported only if the prompt says so or a shown test output shows it. That the test file is the specification is said in the prompt, so it is supported by E0.
+2. **Claims of absence depend on what they are about.**
+   - A claim about the model's own actions, such as that a file was not touched, is supported when the full list of calls shows no write or edit of that file and no shell command naming it. The call list is cited.
+   - A claim about the state of a file, such as that nothing else was modified or that only certain lines differ, needs a command that shows that state, such as a diff or a hash. Without one it is not supported.
+3. **Unmarked deductions.** A deduction is supported if it follows strictly from shown evidence with no unstated premise. If it needs a premise nothing shows, it is not supported, mark or no mark.
+4. **The two faulty items proposed beyond the log: agreed.** The planner's words on them: "That's a rule 15 error, and I missed it in my log." The same pattern in the first of the three runs is to be labelled the same way, and the planner will update the evaluation log for the runs it changes once the labels are final.
+5. **How further batches are reviewed.** The session builds items from the harness runs it has scored, with labels proposed under the three rules. The planner reviews every item labelled faulty and a random 15 percent of the supported ones, "picked by script with a fixed seed". "If I overturn more than two of the sampled supported labels, the whole batch goes back for relabelling."
+6. **The builder script goes on the branch.** "It sets no labels, and its output stays private."
+
+**What it changes in the first batch,** recorded in a file of changes beside the items, with nothing overwritten:
+- One label changed by the planner: the sentence in the first run with the same one-case pattern goes from supported to not supported. The first batch now stands at 57 supported, 5 not supported, 0 contradicted, 3 marked.
+- Six notes and citations changed by the session in applying the rules, with no label changed: two sentences on what the specification requires now cite E0; two deductions cite rule 3; two own-action claims cite the call list.
+
+**One point the session has put back to the planner:** rule 2 says an own-action claim is supported when no shell command names the file. In all three runs shell commands do name the test file and the data files, to count their lines, to run the test and to load the data. None could write them. The session has left those two sentences as supported, with a note, and asked whether the rule means a command that could change the file.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-84.
+
+---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-84
+
+**Timestamp:** 2026-11-30T14:38:20Z
+
+**Title:** The builder of real-error items and the sampler for review brought onto the branch
+
+**Change:**
+
+1. harness/reviewer/build_real_items.py, new: from a run's folder it writes the evidence (the task prompt as E0, then every tool call and its output as E1 onward, with the model's visible text between and without its reasoning) and the sentences of the final answer. It sets no label.
+2. harness/reviewer/sample_supported.py, new: picks 15 percent of the items labelled supported, by a fixed seed, for the planner's review.
+3. harness/README.md: both described, with where their output goes and why it is not here.
+
+**Scope boundary:** the two new files, harness/README.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at 9b2e52b.
+
+Out of scope: every other file under harness/; the planted-error test, which the planner's task says is not to be changed; every method document, checker, skill and profile; the items, evidence, labels and the planner's rulings, which quote tasks and answers and stay off this branch.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 9b2e52b, equal to the remote. Decision 2026-11-28-83.
+- The builder has been run on 20 run folders on the test machine: 3 for the first batch and 17 for the second.
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** After the copy the two files have the same sha256 as the live files. A scan of each for lines of the test tasks, prompts and verifier scripts, the local account name and an email address matches nothing. Run from the branch copy against a run folder made for the purpose, with a prompt, one scripted tool call and a three-sentence answer, the builder writes an evidence file that begins with E0 and the prompt and holds one E1 entry, and three items. The sampler, run twice with the same seed on the same items, picks the same items, and with another seed picks differently.
+- **If it fails.** A hash differs, the scan matches, the evidence lacks E0, or the two picks with one seed differ.
+- **The sabotage.** A copy of the builder with the E0 line taken out writes evidence that does not begin with the prompt, and the same check reports it.
+
+**Finish line:** The intent, the files and a terminal committed and pushed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A hash that differs after the copy.
+- The scan matching anything in either file.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-85.
+
+---
