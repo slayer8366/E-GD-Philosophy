@@ -8141,3 +8141,68 @@ Not done: Part 2 of the task, the reviewer runs, has not been started. At the sp
 Not checked: not every supported sentence was read. A reason given in a form the patterns do not catch, a colon or a bracket, was not screened.
 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The items, the change log and the report to the planner are in the private folder outside the repository. Next free ID 2026-11-28-93.
+
+---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-93
+
+**Timestamp:** 2026-11-30T19:10:29Z
+
+**Title:** The real-error reviewer test: the planner's rulings on the sweep, the subset for the reviewer runs, the timings, and the operator's decisions for two nights of runs
+
+**Continues:** 2026-11-28-92
+
+**Decision:**
+
+The operator, 2026-11-30, verbatim: "Two nights, and if I change my mind I will let you or code know. And I agree"
+
+Relayed with it, as the operator's decisions:
+
+1. Run the reviewers over two nights, one model a night. The first night is Gemma 4 12B with the model under test stopped. The second night is the model under test reviewing its own reports, labelled as self-review in every result and not as a neutral baseline. The original server command is restored after each night and confirmed with ps.
+2. The answer limit stays at 8,000 tokens for the main run, with cut-off answers counted as blank or unreadable. The cut-off items alone are then rerun once at 16,000 tokens and reported as a separate line.
+3. Before each night the power cap of the card is checked to be 250 W. During the run the card's temperatures (edge, junction, memory) are logged every 10 minutes to a file.
+4. The runner goes on the branch, scanned before the commit. Its output stays private.
+5. Each night is reported: counts by class of item (bare entries, misquotes, full sentences), the stability check, the 16,000-token rerun, and a summary of the temperature log.
+
+**The planner's rulings on the sweep report** (2026-11-28-92), in substance:
+
+- The sentence that takes a contradicted label from its section's bare entry stays contradicted.
+- The planner corrected an earlier answer of its own: where a sentence gives the swap of two coordinates as its reason, the labeller computes from that run's own task data and shown code, and the claim is supported if it follows by arithmetic. Nine sentences went from not supported to supported, and one that describes the swapped point in a way the arithmetic contradicts went to contradicted. The sentences that give one measured case as the reason for all stay not supported.
+- The sweep's known gap, a reason given by a colon or a bracket, is to be recorded with the reviewer results as possible label noise, and not closed by rereading.
+- The reviewer runs were made smaller: two models in place of four, a matched subset in place of every scored item, and one run with a stability check in place of three runs.
+
+**Applied and built.** All labels are still proposed.
+
+| | Items | Supported | Contradicted | Not supported | Marked | Ambiguous | Not a claim |
+|---|---|---|---|---|---|---|---|
+| All three batches | 2,176 | 1,814 | 68 | 96 | 68 | 61 | 69 |
+
+- 10 changes were logged for these rulings. The swapped distances were computed in each of the nine runs from its own task data and came to the same range in all nine.
+- Faulty items now number 164: 32 bare entries, 2 misquotes and 130 full sentences.
+- The subset: all 164 faulty items and 164 supported items drawn by seed 20261130 in proportion across runs, 328 items from 95 runs. The planner's figure was 173 of each; nine faulty items had since become supported, and the supported draw was matched to the new count.
+- The stability set: 50 of the 328 by the same seed, to be run twice more.
+- The runner, `harness/reviewer/run_real_items.py`, takes its rubric and answer form from the existing runner, sends the evidence first and the claim last with items grouped by run, sets no label and scores nothing.
+
+**Timings**, 20 items for each model, four runs of five items:
+
+| | The model under test, on its own server | Gemma 4 12B |
+|---|---|---|
+| 20 items | 13 min 40 s | 17 min 6 s |
+| First item of a run, mean | 92 s | 57 s |
+| Later items of a run, mean | 28 s | 50 s |
+| Answers that reached the 8,000-token limit | 2 | 2 |
+| Projected for 328 items | about 4 h 15 min | about 4 h 45 min |
+| Projected for the stability set run twice | about 2 h 10 min | about 1 h 30 min |
+
+- The projections are inference from 20 items a model, and the four answers that ran to the limit weigh on the means.
+- The server's prompt cache held: later items of a run evaluated about 465 prompt tokens against about 8,500 for the first.
+- The model under test was stopped for about 19 minutes for the Gemma timing and restarted through the launcher with the same command.
+- The verdicts of the timing runs were not scored and are not results.
+
+**Found before the first night:** the card's power cap reads 300 W, not 250 W. The session did not change it. The night's script checks the cap first and runs nothing unless it reads 250 W.
+
+Not done: no reviewer run has been made; no label is approved; nothing was connected to the harness; the planted-error test was not changed.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The second reviewer model is named because the operator's decision names it. The subset, the answers, the temperature logs and the night's script are in the private folder outside the repository. Next free ID 2026-11-28-94.
