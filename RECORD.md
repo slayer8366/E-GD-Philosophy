@@ -7768,3 +7768,51 @@ Out of scope: every other file under harness/; the planted-error test, which the
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-85.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-85
+
+**Timestamp:** 2026-11-30T14:39:41Z
+
+**Closes:** 2026-11-28-84
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6, each pushed:**
+  - 4499234: decision 2026-11-28-83 and the intent.
+  - e7f21a1: harness/reviewer/build_real_items.py and harness/reviewer/sample_supported.py added, and a section added to harness/README.md.
+- **Hash comparison,** first 16 hex digits of each sha256, branch copy equal to live file: build_real_items.py 431b41de435cb6bc, sample_supported.py d5476a7a0a9d8350.
+- **Scan** of each script for lines of the test tasks, prompts and verifier scripts, the local account name and an email address:
+  - sample_supported.py: nothing matched.
+  - build_real_items.py, first copy: one line matched, an ordinary line of Python that finds the script's own folder, which one of the verifier scripts also contains. It gives away nothing, but the intent's abort condition is a match of anything. The copy had not been committed. The line was written another way in the live file, the file copied again, and the scan run again: nothing matched. The first hash taken, 11f020dba5ec42b2, is of the copy that was not committed.
+- **Control, the builder from the branch copy** on a run folder made for the purpose, with a prompt, one tool call and a three-sentence answer: the evidence begins with E0 and the prompt, holds one E1 entry, leaves out the reasoning text, and three items are written. Run again after the rewording: the same.
+- **Control, the sampler:** on 100 made-up items of which 80 are supported, the same seed picked the same 12 twice, another seed picked differently, and no item not labelled supported was picked.
+- **Sabotage:** a copy of the builder with the E0 line taken out wrote evidence that does not begin with the prompt, and the same check said so.
+
+The coder's predictions, scored:
+
+1. "If it works": held on each point, the scan after one line was reworded.
+2. "The sabotage": held.
+
+Confirmed against inferred:
+- Confirmed: the hashes, the scans, the controls and the sabotage, each by running it.
+- Inferred: None.
+
+Could not determine: None.
+
+Premises that were wrong: None.
+
+Decided beyond scope: None.
+
+Observed, not asked:
+- The scan compares whole lines, so an ordinary line of code shared with a private script is reported. It erred on the side of reporting.
+- The section added to harness/README.md matched nothing new. The one match the scan reports there is the list of seven headings noted in 2026-11-28-60.
+
+**Deviations:** One line of the builder reworded between the first copy and the commit, as above.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The items of both batches, their labels and the planner's rulings word for word are on the test machine and not on this branch. Next free ID 2026-11-28-86.
+
+---
