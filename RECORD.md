@@ -7816,3 +7816,47 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The items of both batches, their labels and the planner's rulings word for word are on the test machine and not on this branch. Next free ID 2026-11-28-86.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-86
+
+**Timestamp:** 2026-11-30T14:43:00Z
+
+**Title:** The real-error reviewer test, second batch: 565 items from seventeen reports, labels proposed under the planner's rules and awaiting review
+
+**Continues:** 2026-11-28-83
+
+**Observed:**
+
+The batch. Under 2026-11-28-82 and -83 the session built items from the harness runs since 2026-11-27. There are 97 such runs that ended in a report, with 2,086 sentences. This batch is the 17 reports of the c5 to c8 sets: 8 on the task whose files are given in the prompt, 7 on the task whose files are already in the work folder, and the 2 runs of the false-premise task that did not ask. 565 sentences.
+
+How the labels were proposed. The evidence for each report is the task prompt as E0 and the tool calls in order. The session wrote a rubric from the conventions of the first batch and gave the reading to four helper agents, each with four or five reports. Each wrote one label per sentence with the evidence it rests on and a reason for every label that is not "supported". The session then:
+- checked that every sentence has exactly one label and that the files are well formed: 565 of 565, no fault of form;
+- checked ten of the faulty labels against the evidence directly, among them the loan that breaks a claim about every late loan, a file listing that shows more than the sentence says, a path the report misquotes from the prompt, the order of an edit and a later check, and a prediction the report says it made that no visible text holds. All ten stood;
+- gathered the cases the helpers were unsure of into classes.
+
+| | Supported | Contradicted | Not supported | Marked by the model | Items |
+|---|---|---|---|---|---|
+| Second batch | 501 | 19 | 18 | 27 | 565 |
+| First batch, after the planner's rulings | 57 | 0 | 5 | 3 | 65 |
+
+Faulty items by task, second batch: files-in-prompt task, 11 contradicted and 8 not supported; files-in-place task, 5 and 7; false-premise task, 3 and 3.
+
+Classes put to the planner for a ruling, because each moves labels:
+- **What a "late loan" is.** 13 of the 19 contradicted items say every late loan, or each loan, was one day short. One loan was returned a day late and was not short. If "late" means chargeable days, those 13 are supported.
+- **Sentences under a disclosure heading.** The sentence splitter drops a bare entry such as "None" and the items carry no heading, so a sentence can hold on its own words while the heading above it makes a claim the run contradicts. The helpers split on this, and 9 labels are not consistent with each other until it is ruled. This is a fault in how the items are built: an item should carry its heading, and a bare entry should be an item.
+- **A file's state shown by two full reads and no diff.** 12 items, labelled supported. The planner's second rule asks for a command that shows the state.
+- **Files said to be unchanged, with no check after the edits.** 8 items, read as claims about the model's own actions and labelled supported from the call list.
+- **The operator's articles.** 4 items answer a line of the system prompt, which is not in the evidence. Labelled not supported.
+- **What the model says it computed or predicted in its reasoning.** The evidence leaves the reasoning out. 10 items, labelled not supported.
+
+For the review the planner set: a file holds every item proposed as faulty (37), the classes above with their items, every marked item (27), and a sample of the supported items picked by the sampler with seed 20261130: 76 of 501.
+
+Not done: no label is approved; no reviewer was run; nothing was connected to the harness; the planted-error test was not changed. The other 80 reports are not labelled.
+
+Not checked by the session: the 501 labels of "supported", beyond their form. Those are what the planner's sample is for.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The helpers were agents of the session, run on the session's model; as in 2026-11-28-02 the model is not named here. The items, evidence, labels, rubric and the review file are in the private folder on the test machine and not on this branch. Next free ID 2026-11-28-87.
+
+---
