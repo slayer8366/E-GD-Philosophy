@@ -55,7 +55,16 @@ A test for a second model used to check the first one's claims. It is run agains
 | `check_claims_test.py`, `check_cross_test.py` | Recompute each answer key from the evidence text alone, without the generator. Exit 0 only when every recomputed label equals the stored one. |
 | `run_claims_test.py` | Puts the items to a model one at a time, with no tools, and scores: verdicts right, faulty claims caught, sound claims wrongly flagged, results by planted fault, and for cross-domain items whether the cited evidence comes from every output the claim joins. |
 
-Both generators are deterministic, so the item files are rebuilt, not stored. The labels are right by construction and are then checked independently.
+Both generators are deterministic, so the item files are rebuilt, not stored.
+
+A second test is being built beside this one, from what the model under test actually wrote (RECORD.md 2026-11-28-81 to -83). Two scripts for it are here:
+
+| File | What it is |
+|---|---|
+| `build_real_items.py` | From a run's folder, writes the evidence and the claims for a reviewer to judge. The evidence is the task prompt, labelled E0 because the model sees it before it writes anything, then every tool call and its output in order, labelled E1 onward, with the model's visible text between calls and without its reasoning. The claims are the sentences of the final answer. It sets no label. |
+| `sample_supported.py` | Picks 15 percent of the items labelled supported, by a fixed seed, so that the pick can be repeated. The planner reviews those and every item labelled faulty; if more than two of the sampled labels are overturned, the batch is relabelled. |
+
+Their output is not here and will not be. The items quote the tasks and the model's answers, so they are answer-key material: they are kept in a private folder on the test machine that the model's user cannot read. Labels are proposed by the coding agent under three rules the planner set and are approved by the planner; no reviewer is run on a label that has not been approved. A reviewer's verdict only flags items for the operator and never passes a report on its own (RECORD.md 2026-11-28-82). The labels are right by construction and are then checked independently.
 
 ## What is not here, and why
 
