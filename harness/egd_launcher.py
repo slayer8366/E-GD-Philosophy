@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser("~")
 PORT = 9950
-READ_ALSO = "/opt/egd/voice"   # with the wall on: a folder the model may read as well as its work folder
+REFERENCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "voice")   # copied into the work folder as voice/
 SERVER_URL = "http://127.0.0.1:9931"
 HARNESS = os.path.join(HERE, "egd_harness.py")
 LOGS = os.path.join(HOME, "egd-logs")
@@ -193,6 +193,7 @@ def clean_cfg(c):
         "completion": bool(c.get("completion", False)),  # and to the sections of a completion report
         "wall": bool(c.get("wall", False)),        # refuse writes outside the work folder and use of /tmp
         "loop": bool(c.get("loop", False)),        # stop a run that repeats the same call with the same result
+        "voice": bool(c.get("voice", False)),      # copy the operator's reference material into the work folder
         "effort": re.sub(r"[^a-z]", "", str(c.get("effort", ""))),  # "" keeps the chat template's default
         "max_turns": int(c.get("max_turns", 60)),
         "max_turn_tokens": None if c.get("max_turn_tokens") in ("", None, 0, "0") else int(c["max_turn_tokens"]),
@@ -255,10 +256,10 @@ def do_run(cfg):
             cmd.append("--completion-report")
         if cfg["wall"]:
             cmd.append("--scope-wall")
-            if os.path.isdir(READ_ALSO):
-                cmd += ["--read-also", READ_ALSO]
         if cfg["loop"]:
             cmd.append("--loop-check")
+        if cfg["voice"] and os.path.isdir(REFERENCE):
+            cmd += ["--reference-dir", REFERENCE]
         if cfg["max_turn_tokens"]:
             cmd += ["--max-turn-tokens", str(cfg["max_turn_tokens"])]
         if cfg["quotes"] and cfg["intent"]:
@@ -355,6 +356,7 @@ pre{background:#111;color:#ddd;padding:10px;border-radius:6px;height:190px;overf
 <label><input type="checkbox" id="completion"> Check the final answer for the sections of a completion report</label>
 <label><input type="checkbox" id="wall"> Refuse writes outside the work folder and use of /tmp</label>
 <label><input type="checkbox" id="loop"> Stop a run that repeats the same call with the same result</label>
+<label><input type="checkbox" id="voice"> Copy the operator's reference material into the work folder</label>
 <label><input type="checkbox" id="foreach"> Offer for_each (harness tool, rules 4 and 15)</label>
 <label><input type="checkbox" id="report"> Offer check_report and label tool results E1, E2, ... (rules 8, 12, 13)</label>
 </fieldset>
@@ -375,7 +377,7 @@ const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});return r.json();}
 function cfg(){return {prompt_dir:$('prompt_dir').value,test:$('test').value,system:$('system').value,run_id:$('run_id').value,
  temperature:$('temperature').value,seed:$('seed').value,effort:$('effort').value,max_turns:$('max_turns').value,max_turn_tokens:$('max_turn_tokens').value,n_max:$('n_max').value,
- agent:$('agent').checked,isolated:$('isolated').checked,clear:$('clear').checked,verify:$('verify').checked,compare:$('compare').checked,report:$('report').checked,foreach:$('foreach').checked,sections:$('sections').checked,completion:$('completion').checked,wall:$('wall').checked,loop:$('loop').checked,intent:$('intent').checked,ask:$('ask').checked,quotes:$('quotes').checked,pulse:$('pulse').checked,
+ agent:$('agent').checked,isolated:$('isolated').checked,clear:$('clear').checked,verify:$('verify').checked,compare:$('compare').checked,report:$('report').checked,foreach:$('foreach').checked,sections:$('sections').checked,completion:$('completion').checked,wall:$('wall').checked,loop:$('loop').checked,voice:$('voice').checked,intent:$('intent').checked,ask:$('ask').checked,quotes:$('quotes').checked,pulse:$('pulse').checked,
  tools:[...document.querySelectorAll('.tool:checked')].map(x=>x.value)};}
 async function options(first){
  const o=await api('/api/options?dir='+encodeURIComponent(first?'':$('prompt_dir').value));
