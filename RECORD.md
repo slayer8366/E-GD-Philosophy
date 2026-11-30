@@ -7009,3 +7009,71 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The system prompt c7 and the run logs are on the test machine and not on this branch. Next free ID 2026-11-28-68.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-68
+
+**Timestamp:** 2026-11-30T06:42:04Z
+
+**Title:** Trained exit heads on the small model, with the cost of checking counted; and whether an adapter can be trained on this card
+
+**Continues:** 2026-11-28-66
+
+**Observed:**
+
+How it came about. After 2026-11-28-66 the operator asked, 2026-11-29, verbatim: "Can smaller layers be trained and then compiled into larger models?" The session answered that pieces trained against a frozen large model can be attached to it, and offered: train exit heads on the small model and run the probe again; check whether an adapter can be trained for the 27B model on this card; or leave it. The operator, verbatim: "Option 1, then option 2 after the c7 runs finish".
+
+A correction to 2026-11-28-66. That entry called the small model one "of an earlier generation". Read from the two models' configuration files: both are of the same architecture, model type qwen3_5, with the same vocabulary of 248,320. The small model has 32 layers and hidden size 2,560; the model under test has 64 layers and hidden size 5,120.
+
+**1. Exit heads on the small model (Qwen3.5-4B, frozen).**
+
+- An exit head here is a linear map of the hidden size, started as the identity, placed on a layer's output before the model's own final norm and output head. Only the map is trained, to make the layer's top prediction the full model's.
+- Training text: about 46,700 tokens from this machine's runs. Reasoning and reports from runs of the forecast task only; biology reasons from the single-output reviewer set only; code from the harness's files. The test texts are those of 2026-11-28-66, from a run of the fee task and the cross-domain set. Of the test texts' 60-character pieces, 9 of 474 reasoning pieces occur in the training text, and none of the report, biology or code pieces. An earlier draw of the training text, from runs of the same task as the test text, shared 76 of 474 and was discarded.
+- Three passes, 90 seconds per layer on the graphics card. Share of the 3,756 test tokens whose top prediction at the layer equals the full model's:
+
+| Layer of 32 | Untrained | Trained |
+|---|---|---|
+| 8 | 0.4% | 38.0% |
+| 12 | 0.4% | 36.9% |
+| 16 | 0.4% | 39.6% |
+| 20 | 2.7% | 52.8% |
+| 24 | 12.2% | 61.8% |
+| 28 | 27.5% | 75.4% |
+| 30 | 40.1% | 83.1% |
+
+- Leaving at the first of those seven layers whose top probability reaches a threshold, counting only layers run: at 0.99, 88% of depth and 98.5% of tokens the same; at 0.95, 81% and 94.2%; at 0.9, 75% and 90.4%.
+- A second training run from the same seed gave the same figures.
+
+The cost of a check. To know whether to leave, the layer's state is turned into a prediction over the whole vocabulary. By count of weights, that is 636 million for the small model against about 105 million per layer: one check costs about 6 layers. For the model under test the same count gives about 3 layers. [inference: from weight counts, not measured in time]
+
+Every plan with one or two exit points among the seven layers and ten thresholds was scored. The cheapest plan that keeps a given share of tokens the same:
+
+| Tokens the same | Compute if a check were free | Compute with a check at 6 layers |
+|---|---|---|
+| 99% or more | 92% of the full model | 111% |
+| 98% or more | 89% | 111% |
+| 95% or more | 84% | 104% |
+| 90% or more | 77% | 99% |
+
+Read from this: training makes early layers' predictions far better, and with the check counted there is still no saving on this model.
+
+**2. An adapter on this card.**
+
+- The small model, unquantised, with an adapter of rank 8 on its four attention projections (1.57 million weights trained of 4.2 billion): six training steps of 512 tokens ran. 0.4 seconds a step after the first, 7.8 GB on the card after loading, 14.6 GB at the peak. Loss by step: 2.138, 1.818, 1.872, 2.159, 2.117, 1.063, each step on a different stretch of text.
+- The model under test, read from its listing on 2026-11-29: licence Apache 2.0, not gated, 55.6 GB of weights unquantised. The card reports 31.86 GiB to PyTorch.
+- Loading it with weights quantised to 4 bits, by the optimum-quanto library: failed. The library compiles an extension for the card at first use. The first attempt stopped for want of the ninja build tool. With ninja installed in the Python environment, the compile stopped at a header it could not find, thrust/complex.h, which belongs to a part of the ROCm software not present in this install. The session did not install it: the operator's standing rule is that ROCm is not changed without asking.
+- Loading it unquantised, split between the card and system memory, with gradient checkpointing and 64-token steps: failed twice, out of memory on the card. With 26 GiB of the card allowed for weights, 30 modules were placed on the card and 38 in memory; with 18 GiB, 19 and 49. In the second attempt the error arose while the loader was moving a module held in memory onto the card to run it. After two failures on the one symptom the session stopped, under the two-misses rule.
+
+Read from this: the card trains an adapter on a 4B model quickly. For the 27B model the route that is ordinary elsewhere, quantised weights, is blocked here by a missing part of ROCm, and the split route does not work as tried.
+
+Not checked:
+- Exit heads on the model under test.
+- A check cheaper than a full prediction over the vocabulary.
+- More training text. The heads were trained on under 50,000 tokens.
+- Whether the quantised load works once the header is present.
+- Any adapter trained to a purpose. Six steps show the mechanism runs.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Packages added to the Python environment for these checks: transformers and accelerate on the operator's go-ahead; peft, optimum-quanto and ninja by the session for the adapter check the operator asked for, disclosed to the operator. The scripts and results are on the test machine, in the layerprobe and adapter folders beside the harness. The model under test's unquantised weights, 55.6 GB, are in the Hugging Face cache in the operator's home folder. Next free ID 2026-11-28-69.
+
+---
