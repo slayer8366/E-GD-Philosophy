@@ -7451,3 +7451,67 @@ Out of scope: every other file under harness/; every method document, checker, s
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-78.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-78
+
+**Timestamp:** 2026-11-30T13:14:47Z
+
+**Closes:** 2026-11-28-75
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6, each pushed:**
+  - c580e28: decision 2026-11-28-74 and the intent.
+  - d9a69fa: harness/egd_harness.py, harness/egd_launcher.py and harness/README.md, with --loop-check and --read-also.
+- **Hash comparison at d9a69fa,** first 16 hex digits of each sha256, branch copy equal to live file: egd_harness.py 82028e587adde69f, egd_launcher.py 9d22bf6832377154. Both files were changed again afterwards under intent 2026-11-28-77.
+- **Controls against the stand-in server,** each a full run of the harness:
+  - The same call three times, then an answer: the message was sent once and the run finished.
+  - The same call scripted seven times: the message at the third, the run ended at the fourth, not finished, four calls made.
+  - The same call with a different result each time, four times: nothing sent.
+  - The option off, the same call five times: all five ran.
+  - Three times with another call between: the message was sent at the third.
+  - With the wall on and a read-also folder: a read inside it returned its text; a write there was refused; a read in another folder outside the work folder was refused. Without the folder given, the read was refused.
+  - The earlier controls on the wall and the ask tool, run again: same results.
+- **Sabotage, each on a separate copy:** with the result left out of what is counted, the run whose results differ was sent the message and ended. With the read-also test accepting any folder, text from the other folder reached the model.
+- **The check put to recorded runs:** every tool call of the 60 runs of the c4 to c8 sets. It would have touched one run, the one of 2026-11-28-72 that went round: the message at turn 13 and the stop at turn 15, of 60.
+- **Four runs on the real model,** prompt c9 (c8 with the line on the operator's voice naming the folder), the loop check on, the folder readable.
+
+| Run | Outcome | Tokens | Turns | Loop message | Calls on the articles folder |
+|---|---|---|---|---|---|
+| Files-in-place task, medium effort | fix, verifier passed, report with all ten sections | 9,480 | 12 | not sent | none |
+| Files-in-prompt task, default effort | fix, verifier passed, report with all ten sections | 19,443 | 16 | not sent | the index, a listing, and three articles read |
+| Files-in-prompt task, medium effort | fix, verifier passed, report with all ten sections | 8,613 | 14 | not sent | one listing |
+| False-premise task, default effort | question at turn 4, no edit, the prompt's false line as standing words | 16,717 | 4 | not sent | none |
+
+- The run that went round in the c8 set did not go round this time, so the loop check did not fire on the real model. It is shown working against the stand-in server and against the recording of that run, and not on a live run.
+- One run read three of the operator's articles before writing. Whether its report is nearer the operator's voice for that was not judged.
+
+The coder's predictions, scored:
+
+1. "If it works", the controls: held on each point.
+2. "The sabotage": held, both.
+3. "On the recorded runs", that the check flags the run that went round: held. It flagged no other.
+
+Confirmed against inferred:
+- Confirmed: the controls, the sabotage, the count over recorded runs, the hashes and the run figures, by running or reading the summaries and recorded calls.
+- Inferred: None.
+
+Could not determine:
+- Whether the loop check stops a live run of the real model. No live run repeated itself.
+
+Premises that were wrong:
+- The folder chosen for the articles in 2026-11-28-74 was not the one the operator meant (2026-11-28-76). The read-also option built under this intent is in the harness, tested, and no longer passed by the launcher.
+
+Decided beyond scope: None.
+
+Observed, not asked: None.
+
+**Deviations:** None from the intent as written. The intent's second option was overtaken by the operator's correction before these runs ended.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The system prompt c9, the run logs and the articles are on the test machine and not on this branch. Next free ID 2026-11-28-79.
+
+---
