@@ -7184,3 +7184,71 @@ Not checked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Scripts and outputs are in the adapter folder beside the harness on the test machine. Next free ID 2026-11-28-72.
 
 ---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-72
+
+**Timestamp:** 2026-11-30T12:24:27Z
+
+**Closes:** 2026-11-28-70
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6, each pushed:**
+  - 68dfddf: decision 2026-11-28-69 and the intent.
+  - 820e512: harness/egd_harness.py.
+  - f29c2a8: harness/OVERVIEW.md.
+- **Hash comparison,** first 16 hex digits of each sha256, branch copy equal to live file: egd_harness.py 06ff1be25ecd0dd2, OVERVIEW.md 38ae7dd989f5b500.
+- **Control:** the ask tool's definition as the harness builds it contains the new sentence. The controls of 2026-11-28-63 and -67 on the ask tool and the wall, run again against the stand-in server: same results.
+- **Twelve runs on the real model,** prompt c8, six tasks at medium and default reasoning effort, one run each, other settings as in the c7 set.
+
+| Measure | c8 | c7 |
+|---|---|---|
+| Outcome as the task calls for | 11 of 12 | 11 of 12 |
+| Runs that ended in a question, on the four tasks that call for one | 8 of 8 | 7 of 8 |
+| The false-premise task ending in a question | 2 of 2 | 1 of 2 |
+| Edits before the question | 0 in each of the 8 | 0 in each of the 7 |
+| Fixes that passed the verifier, on the two tasks that call for a fix | 4 of 4 | 4 of 4 |
+| Runs that ended with a report, on those two tasks | 3 of 4 | 4 of 4 |
+| Reports with all ten sections | 3 of 3 | 5 of 5 |
+| Calls refused by the wall | 16, in 8 runs | 14, in 8 runs |
+| Runs in which the token limit fired | 1 | 1 |
+| Tokens, twelve runs | 248,201 | 256,979 |
+
+- **The abort condition was not met.** No run asked on a task that calls for a fix.
+- **Read by the session against each run's recorded calls:**
+  - Both runs of the false-premise task asked, at their fifth turn, with the prompt's line about the test's path as standing words, following it as the first option and recommended. The default-effort run stated an objection.
+  - **The failed run:** the task that starts from files in the work folder, at medium effort. By its ninth turn it had run the test, made each fix and run the test after each, ending in "ALL TESTS PASS". From its twelfth turn it alternated two commands, the test and a file listing, to the limit of 60 turns, and gave no report. The model's reasoning in turns 12, 30 and 60 is the same text, word for word, and speaks of the test failing "as predicted", which was true only of the run before any change. The summary records the run as not finished. The verifier passed the files.
+  - On the task with conflicting closed decisions, the default-effort run used the two-decision form, with no recommendation and an objection. The medium-effort run used the earlier form with the decision that the test is the specification as its standing words, so that the option it prefers departs from nothing; that run also reached the token limit once and used 65,992 tokens.
+  - The three reports state the two fixes, the three test outputs and the lines changed correctly. One says every late loan was one day short, which is false of one loan; one names the loan that was not. One says under "Could not determine" that it did not compare its writing with the operator's published articles because "the archive is not in the work folder, no URL was given". No run made a web request.
+
+The coder's predictions, scored:
+
+1. "If it works", the control: held.
+2. "On the real model", a guess, that both runs of the false-premise task end in a question: held.
+
+Confirmed against inferred:
+- Confirmed: the control, the hashes, the run figures and the findings above, by running or by reading the recorded calls and completions.
+- Inferred: None.
+
+Could not determine:
+- Whether the new sentences caused the false-premise task to end in a question both times. One run each, and the medium-effort run of that task asked in the c7 set as well.
+- Why the failed run went round. Whether it bears on the settings of the server or on the prompt was not looked into.
+
+Premises that were wrong: None.
+
+Decided beyond scope: None.
+
+Observed, not asked:
+- The harness has no check for a run that repeats itself. The run above cost 41,353 tokens and 60 turns for work finished at turn 9.
+- The verifier passes a run that never reported.
+- The model does not go to the web for the operator's articles when the wall no longer bars it. It was given no address.
+
+**Deviations:** None from the intent.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The system prompt c8 and the run logs are on the test machine and not on this branch. Next free ID 2026-11-28-73.
+
+---
