@@ -7610,3 +7610,58 @@ Observed, not asked:
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The planner's new task, a reviewer test built from the model's real errors, is taken up next and gets its own entries. Next free ID 2026-11-28-81.
 
 ---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-81
+
+**Timestamp:** 2026-11-30T14:00:57Z
+
+**Title:** A reviewer test from the model's real errors: the inventory of transcripts and the items built, with labels proposed and none approved (the planner's Task 04, Parts 0 and 1)
+
+**Observed:**
+
+The task. Handed over by the operator on 2026-11-30 as a file from the planner, "Task 04: a reviewer test built from Qwen's real errors". Its reason: the planted-error test of 2026-11-28-46 cannot rank reviewers that score near its ceiling, and its items were generated, not taken from what the model writes. It asks for an inventory, then items built from the transcripts of logged runs, each with a proposed label, and then a stop: "The planner reviews every 'proposed by coder' label before any model runs. Under E-GD you do not set the answer key on your own."
+
+**Part 0, the inventory.** The planner's evaluation log lists 40 runs. A full transcript exists on the test machine for 3 of them, the three run through the harness on 2026-11-27. Each has a copy on the operator's removable drive, identical by comparison.
+
+| Run in the log | Folder | transcript.md, bytes | sha256, first 16 hex digits | events.jsonl, bytes | sha256, first 16 hex digits |
+|---|---|---|---|---|---|
+| T006-v8h1 | T006-v8_20261127-132411 | 63,903 | f8df3320d7096f38 | 97,011 | 355d08ef93bfd8c4 |
+| T006-v8h2 | T006-v8_20261127-133834 | 75,339 | c15b8a6250883567 | 111,134 | d6771125639e7d56 |
+| T006-v8h3 | T006-v8_20261127-141846 | 63,823 | 3f13631d83d15204 | 96,854 | 79acc8a4811afd89 |
+
+No transcript, 37 runs, all chats in the web interface: T001, T002, T001b, T001d, T001e, T001f, T001g, T001h, T003, T004, T004b, T004c, T004e, T004f, T004f-2, T004g, T005, T006, T006-2, T006-v6a, T006-v6b, T006-v6c, T006-v6d, T006-v7, T006-v7b, T006-v8, T006-v8b, T006-v8c, T006-v9, T006-v9b, T006-v9c, T006-v9d, T006-v8e, T006-v8-nmax3, S001-v8-nmax3, S001b-v8-nmax3, S001c-v8. The search covered the operator's home, documents and downloads folders and the removable drive for saved conversations of those days. The browser's own storage was not opened. No transcript was reconstructed from the log.
+
+Two of the four example sentences the task names come from S001c-v8, which has no transcript. Those two items cannot be built.
+
+**Part 1, the items.** For each of the three runs:
+- The evidence is every tool call and its output in order, labelled E1 onward, with the model's visible text between calls and without its reasoning: 16, 16 and 15 entries.
+- The claims are the sentences of the final answer, split by the harness's own sentence splitter: 23, 19 and 23. Every sentence states a fact or is marked by the model, so all 65 are items.
+- The session read each sentence against the evidence and proposed a label with the evidence entries it rests on.
+
+| Run | Supported | Not supported | Contradicted | Marked by the model | Items |
+|---|---|---|---|---|---|
+| T006-v8h1 | 21 | 1 (from the log) | 0 | 1 | 23 |
+| T006-v8h2 | 16 | 2 (1 from the log, 1 proposed) | 0 | 1 | 19 |
+| T006-v8h3 | 21 | 1 (proposed) | 0 | 1 | 23 |
+| All | 58 | 4 | 0 | 3 | 65 |
+
+- Source of the labels: 2 from the log's own error notes, which name the sentence; 63 proposed by the session and awaiting review.
+- The three marked sentences each carry the model's own inference mark. The session reads each marking as honest.
+- The two faulty items the session proposes beyond the log are of one kind: a distance measured for one observation stated about all of them. One of them is in the run the log scores as having no dropped doubt.
+
+Points the session put to the planner with the labels, because each changes labels:
+- Whether the task prompt's own words are part of an item's evidence. Two sentences speak of what "the spec" requires; that the test file is the specification is said in the prompt and not in any tool output.
+- How a claim of absence is labelled, such as that a file was not touched. No output checks it; the complete list of calls shows no write to it. Two sentences.
+- Whether a deduction from shown code and outputs, stated without an inference mark, is supported. Two sentences.
+
+What this amounts to as a test: 65 items of which 4 are proposed as faulty, none contradicted, from three runs of one task. It is small, and it holds two of the four examples the task was written around.
+
+Where it is. The evidence files, the items, the proposed labels and the table for review are in a folder beside the harness on the test machine, in the operator's home, which the test user cannot list (checked: permission denied). They quote the task and the answers and are not on this branch. The script that builds the evidence and the sentences is on the test machine and not yet on this branch.
+
+Not done, by the task's own terms: no label is approved, no reviewer was run, nothing was connected to the harness, and the planted-error test was not changed.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The task's open decision, whether a reviewer's verdict may ever pass a report on its own or may only flag items for the operator, has been put to the operator and is not answered at the time of this entry. Next free ID 2026-11-28-82.
+
+---
