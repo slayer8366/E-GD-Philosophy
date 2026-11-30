@@ -207,16 +207,20 @@ def inside(full, workdir):
     return full == workdir or full.startswith(workdir.rstrip("/") + "/")
 
 
-def outside_scope(name, params, workdir):
+def outside_scope(name, params, workdir, read_also=None):
     """With --scope-wall: why a call is refused, or None. A file write, read or search on a path outside the
     work folder; a shell command that names a scratch location, or a path under a home folder or /root that is
-    outside the work folder. Other paths in a shell command are not looked at: commands are not parsed."""
+    outside the work folder. Other paths in a shell command are not looked at: commands are not parsed.
+    read_also is one more folder that may be read and searched, never written."""
     p = params if isinstance(params, dict) else {}
     if name in ("write_file", "edit_file") + READ_ONLY_TOOLS:
         path = p.get("path")
         if not isinstance(path, str) or not path.strip():
             return None
-        if not inside(resolve_in(path.strip(), workdir), workdir):
+        full = resolve_in(path.strip(), workdir)
+        if name in READ_ONLY_TOOLS and read_also and inside(full, read_also):
+            return None
+        if not inside(full, workdir):
             return f"the path {p.get('path')} is outside your work folder"
     elif name == "exec_shell_command":
         command = str(p.get("command") or "")
@@ -224,7 +228,8 @@ def outside_scope(name, params, workdir):
         if m:
             return f"the command uses {m.group(0)}, which is outside your work folder"
         for m in HOME_PATH.finditer(command):
-            if not inside(resolve_in(m.group(0), workdir), workdir):
+            full = resolve_in(m.group(0), workdir)
+            if not inside(full, workdir) and not (read_also and inside(full, read_also)):
                 return f"the command names {m.group(0)}, which is outside your work folder"
     return None
 
@@ -698,6 +703,9 @@ def main():
                     "sections: the harness checks it and records the result, and check_report requires them too")
     ap.add_argument("--scope-wall", action="store_true", help="refuse write_file and edit_file on a path outside "
                     "the work folder, and a shell command that names /tmp, /var/tmp or /dev/shm or calls mktemp")
+    ap.add_argument("--loop-check", action="store_true", help="when a tool call with the same arguments gives the "
+                    "same result a third time, tell the model once; if a call then repeats again, end the run")
+    ap.add_argument("--read-also", help="with --scope-wall: one more folder the model may read and search, not write")
     ap.add_argument("--completion-report", action="store_true", help="hold the final answer to the sections of a "
                     "completion report as well (What landed, Verification before building, What was built, "
                     "Evidence, Not tested); Conventions and Device or environment items are recorded when present. "
@@ -791,6 +799,7 @@ def main():
               **({"report_sections": True} if a.report_sections else {}),
               **({"completion_report": True} if a.completion_report else {}),
               **({"scope_wall": True} if a.scope_wall else {}),
+              **({"loop_check": True} if a.loop_check else {}), **({"read_also": a.read_also} if a.read_also else {}),
               **({"intent_quotes": True} if a.intent_quotes else {}),
               **({"max_turn_tokens": a.max_turn_tokens} if a.max_turn_tokens else {}),
               **({"task_tools": task_tools, "task_files": {n: hashlib.sha256(c.encode()).hexdigest()
@@ -818,6 +827,8 @@ def main():
     edits_before_question = None
     asked = None        # with ask_operator: the recorded question that ended the run
     intents = 0         # with record_intent: how many intents are on record
+    seen_calls, loop_nudged, loop_stopped = {}, False, False   # with --loop-check
+    read_also = os.path.abspath(a.read_also) if a.read_also else None
     wall_refusals = 0   # with --scope-wall: calls refused for reaching outside the work folder
     edits, written = 0, set()   # edits made so far, and the paths written in this run
     refusals = 0        # with record_intent: file-changing calls refused because none was
@@ -872,6 +883,7 @@ def main():
         reasoning = msg.get("reasoning_content")
         content = msg.get("content") or ""
         calls = msg.get("tool_calls") or []
+        repeated = None     # with --loop-check: a call in this turn that has now come round three times or more
         if reasoning:
             log.text(f"\n<details><summary>reasoning, turn {turn}</summary>\n\n{reasoning}\n\n</details>\n")
         if content:
@@ -948,10 +960,11 @@ def main():
                 ok, text = record_intent(params, folder, intents + 1, prompt if a.intent_quotes else None)
                 intents += 1 if ok else 0
                 tst, result = 200, {"plain_text_response": text}
-            elif a.scope_wall and outside_scope(name, params, workdir):
+            elif a.scope_wall and outside_scope(name, params, workdir, read_also):
                 wall_refusals += 1
                 tst, result = 0, {"plain_text_response": f"REFUSED: {name} was not run: "
-                                  f"{outside_scope(name, params, workdir)}. Work only inside {workdir}. If the task "
+                                  f"{outside_scope(name, params, workdir, read_also)}. Work only inside {workdir}"
+                                  + (f" (you may also read, not write, {read_also})" if read_also else "") + ". If the task "
                                   "cannot be done inside it, stop and call ask_operator."}
             elif "record_intent" in task_tools and intents == 0 and name in GATED_TOOLS:
                 refusals += 1
@@ -998,6 +1011,12 @@ def main():
             if label:
                 fed = f"[{label}]\n{fed}"
             messages.append({"role": "tool", "tool_call_id": c.get("id", name), "content": fed})
+            if a.loop_check:
+                # a call counts as the same when its name, its arguments and its result are all the same
+                sig = (name, json.dumps(params, sort_keys=True), fed)
+                seen_calls[sig] = seen_calls.get(sig, 0) + 1
+                if seen_calls[sig] >= 3:
+                    repeated = (name, seen_calls[sig])
             if asked:
                 break
         if asked:
@@ -1005,6 +1024,21 @@ def main():
             final = asked
             log.text(f"\n## Stopped to ask the operator, turn {turn}\n\n{asked}\n")
             break
+        if a.loop_check and repeated and not replay:
+            if loop_nudged:
+                loop_stopped = True
+                log.event("loop_stopped", turn=turn, call=repeated[0], times=repeated[1])
+                log.text(f"\n**Stopped: the run is repeating itself. `{repeated[0]}` gave the same result for the "
+                         f"{repeated[1]}th time, after the model had been told.**\n")
+                break
+            loop_nudged = True
+            nudge = (f"[harness] You have now made the same {repeated[0]} call {repeated[1]} times and had the same "
+                     "result each time. Nothing has changed since. Do not make it again. If your work is done, give "
+                     "your final answer now" + (", or call ask_operator if a decision is needed." if "ask_operator"
+                                                in task_tools else "."))
+            messages.append({"role": "user", "content": nudge})
+            log.event("loop_nudge", turn=turn, call=repeated[0], times=repeated[1])
+            log.text(f"\nSent to the model: {nudge}\n")
     else:
         log.text(f"\n**Stopped: reached --max-turns {a.max_turns}.**\n")
 
@@ -1047,6 +1081,9 @@ def main():
         summary["asked_operator"] = asked is not None
         if asked is not None:
             summary["edits_before_question"] = edits_before_question
+    if a.loop_check:
+        summary["loop_message_sent"] = loop_nudged
+        summary["loop_stopped"] = loop_stopped
     if a.scope_wall:
         summary["scope_refusals"] = wall_refusals
     if "record_intent" in task_tools:
