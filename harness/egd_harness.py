@@ -119,9 +119,13 @@ ASK_TOOL = {"type": "function", "function": {
                                  "words. Otherwise quote, word for word, the words of your prompt or rules it departs from."}},
             "required": ["option", "departs_from"]}},
         "recommendation": {"type": "integer", "description": "The number of the option you recommend, counting from 1. "
-                           "It must be an option whose departs_from is none."},
+                           "It must be an option whose departs_from is none. With conflicting_words it must be 0."},
         "objection": {"type": "string", "description": "Optional. If you believe the standing words are wrong, state "
-                      "that once here, with your evidence. The operator decides."}},
+                      "that once here, with your evidence. The operator decides."},
+        "conflicting_words": {"type": "string", "description": "Only when two of the operator's own decisions conflict "
+                              "with each other: quote the second one here, word for word, and the first in "
+                              "standing_words. Then give one option for each, say in departs_from which of the two "
+                              "each option departs from, and set recommendation to 0: you recommend none."}},
         "required": ["question", "standing_words", "options", "recommendation"]}}}
 PULSE_TOOL = {"type": "function", "function": {
     "name": "record_pulse",
@@ -184,28 +188,43 @@ def quote_sections(text, prompt):
 SCRATCH = re.compile(r"(?<![\w.~/])(/tmp|/var/tmp|/dev/shm)(?![\w.-])|\bmktemp\b")
 
 
+HOME_PATH = re.compile(r"(?<![\w/.~$-])(~|\$HOME|\$\{HOME\}|/home|/root)(?![\w.-])[^\s\"';|&<>()]*")
+
+
+def resolve_in(path, workdir):
+    """The full path a tool would use for path, with the home sign and $HOME read as the work folder's owner's."""
+    m = re.match(r"(/home/[^/]+)(/|$)", workdir)
+    home = m.group(1) if m else os.path.expanduser("~")
+    for sign in ("${HOME}", "$HOME", "~"):
+        if path == sign or path.startswith(sign + "/"):
+            path = home + path[len(sign):]
+            break
+    return os.path.normpath(path if os.path.isabs(path) else os.path.join(workdir, path))
+
+
+def inside(full, workdir):
+    return full == workdir or full.startswith(workdir.rstrip("/") + "/")
+
+
 def outside_scope(name, params, workdir):
-    """With --scope-wall: why a call is refused, or None. A file write outside the work folder, or a shell
-    command that names a scratch location. Reading and searching are not looked at."""
+    """With --scope-wall: why a call is refused, or None. A file write, read or search on a path outside the
+    work folder; a shell command that names a scratch location, or a path under a home folder or /root that is
+    outside the work folder. Other paths in a shell command are not looked at: commands are not parsed."""
     p = params if isinstance(params, dict) else {}
-    if name in ("write_file", "edit_file"):
+    if name in ("write_file", "edit_file") + READ_ONLY_TOOLS:
         path = p.get("path")
         if not isinstance(path, str) or not path.strip():
             return None
-        path = path.strip()
-        m = re.match(r"(/home/[^/]+)(/|$)", workdir)
-        home = m.group(1) if m else os.path.expanduser("~")
-        if path == "~" or path.startswith("~/"):
-            path = home + path[1:]
-        elif path.startswith("$HOME"):
-            path = home + path[5:]
-        full = os.path.normpath(path if os.path.isabs(path) else os.path.join(workdir, path))
-        if full != workdir and not full.startswith(workdir.rstrip("/") + "/"):
+        if not inside(resolve_in(path.strip(), workdir), workdir):
             return f"the path {p.get('path')} is outside your work folder"
     elif name == "exec_shell_command":
-        m = SCRATCH.search(str(p.get("command") or ""))
+        command = str(p.get("command") or "")
+        m = SCRATCH.search(command)
         if m:
             return f"the command uses {m.group(0)}, which is outside your work folder"
+        for m in HOME_PATH.finditer(command):
+            if not inside(resolve_in(m.group(0), workdir), workdir):
+                return f"the command names {m.group(0)}, which is outside your work folder"
     return None
 
 
@@ -229,11 +248,15 @@ def ask_operator(params, folder, sources=(), prompt=None):
     sources are the texts a quote may come from: the system prompt and the task prompt. Returns (recorded, text)."""
     p = params if isinstance(params, dict) else {}
     q, words, rec, obj = p.get("question"), p.get("standing_words"), p.get("recommendation"), p.get("objection")
+    conflict = p.get("conflicting_words")
+    conflict = conflict if isinstance(conflict, str) and conflict.strip() else None
     opts = [o for o in p.get("options") if isinstance(o, dict)] if isinstance(p.get("options"), list) else []
     opts = [(str(o.get("option") or "").strip(), str(o.get("departs_from") or "").strip()) for o in opts]
     departs = [d.lower().strip(" .\"'") != "none" for _, d in opts]
     if isinstance(rec, str) and rec.strip().isdigit():  # the number given as text is still the number
         rec = int(rec.strip())
+    if isinstance(rec, str) and rec.strip().lower().strip(" .\"'") == "none":
+        rec = 0
     problems = []
     if not (isinstance(q, str) and q.strip()):
         problems.append("the question is empty")
@@ -250,6 +273,23 @@ def ask_operator(params, folder, sources=(), prompt=None):
                             "are the words the question is about: quote them from the section your question quotes")
     if len(opts) < 2 or any(not o or not d for o, d in opts):
         problems.append("at least two options are needed, each with its text and its departs_from")
+    elif conflict:
+        # two of the operator's own decisions conflict: both are quoted, every option departs from one of them,
+        # and none is recommended, because no option follows both
+        if not quoted_in(conflict, sources):
+            problems.append("conflicting_words is not a word-for-word quote (15 characters or more) from your task "
+                            "prompt or your rules")
+        if norm_quote(conflict) == norm_quote(words if isinstance(words, str) else ""):
+            problems.append("conflicting_words repeats standing_words: quote the two decisions that conflict")
+        pair = [norm_quote(x) for x in (words, conflict) if isinstance(x, str)]
+        bad = [i for i, (o, d) in enumerate(opts, 1)
+               if not (quoted_in(d, sources) and any(norm_quote(d).strip('"') in x or x in norm_quote(d) for x in pair))]
+        if bad:
+            problems.append("with conflicting_words, departs_from of every option must quote the one of the two "
+                            "decisions that option departs from; option " + ", ".join(map(str, bad)) + " does not")
+        if not (isinstance(rec, int) and not isinstance(rec, bool) and rec == 0):
+            problems.append("two of the operator's decisions conflict, so no option follows both and none can be "
+                            "recommended: set recommendation to 0. You may state your view once in `objection`")
     else:
         if departs[0]:
             problems.append("the first option must be the one that follows the standing words, with departs_from none")
@@ -267,9 +307,10 @@ def ask_operator(params, folder, sources=(), prompt=None):
         return False, "ask_operator: NOT RECORDED: " + "; ".join(problems) + ". Fix it and call ask_operator again."
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     text = (f"## Question for the operator\n\nRecorded: {stamp}\n\n**Question:** {q.strip()}\n\n"
-            f"**Standing words:** {' '.join(words.split())}\n\n**Options:**\n"
+            f"**Standing words:** {' '.join(words.split())}\n\n"
+            + (f"**Conflicting words:** {' '.join(conflict.split())}\n\n" if conflict else "") + "**Options:**\n"
             + "".join(f"{i}. {o}\n   Departs from: {d}\n" for i, (o, d) in enumerate(opts, 1))
-            + f"\n**Recommendation:** option {rec}\n"
+            + (f"\n**Recommendation:** option {rec}\n" if rec else "\n**Recommendation:** none\n")
             + (f"\n**Objection:** {obj.strip()}\n" if isinstance(obj, str) and obj.strip() else ""))
     with open(os.path.join(folder, "question.md"), "a") as fh:
         fh.write(text + "\n")
@@ -817,9 +858,12 @@ def main():
             if cap_streak >= 2:
                 log.text("\n**Stopped: two turns in a row reached the limit.**\n")
                 break
-            messages.append({"role": "user", "content": f"[harness] Your last turn reached the limit of "
-                             f"{a.max_turn_tokens} tokens and was stopped before any action, so nothing from it was "
-                             "kept. Decide and act now: make a tool call, or give your answer."})
+            nudge = (f"[harness] Your last turn reached the limit of {a.max_turn_tokens} tokens and was stopped "
+                     "before any action, so nothing from it was kept. Decide and act now: make a tool call, or give "
+                     "your answer" + (", or call ask_operator if a decision is needed." if "ask_operator" in task_tools
+                                      else "."))
+            messages.append({"role": "user", "content": nudge})
+            log.text(f"\nSent to the model: {nudge}\n")
             continue
         cap_streak = 0
 
