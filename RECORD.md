@@ -7377,3 +7377,77 @@ Out of scope: every other file under harness/; every method document, checker, s
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-76.
 
 ---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-76
+
+**Timestamp:** 2026-11-30T13:11:36Z
+
+**Title:** The saved articles go in the work folder, which is where the operator meant
+
+**Continues:** 2026-11-28-74
+
+**What the operator was told before answering:** The session's message of 2026-11-30 reporting 2026-11-28-74: that it had put the articles in a folder beside the test server's programs and models, because the test user's home is cleared before every run, and "Say if you meant somewhere else."
+
+**The operator, verbatim:** 2026-11-30:
+
+    Relocate the folder to the work folder. That's where I meant. Somewhere within Qwen's reach at least.
+
+**What it sets:** The articles are to be in the model's work folder.
+
+**A reading corrected by this:** the session's choice of folder in 2026-11-28-74 was not what the operator meant.
+
+**How the session carries it out, with its own choices marked:**
+- The work folder is emptied before every run, so the harness copies the articles into it after emptying it, as it already does a seed folder. [the session's choice of mechanism]
+- They go in a subfolder of the work folder, apart from the task's own files. [the session's choice]
+- The harness refuses a write inside that subfolder, so a run cannot change the reference text. [the session's choice]
+- The system prompt says the subfolder is reference material placed by the harness and is not part of the task's repository. Two tasks tell the model what the repository holds and ask it to report anything false in that; without this sentence the extra folder could be taken for a false premise. [the session's choice]
+- The copy beside the programs and models is removed, and the folder that could be read outside the work folder (--read-also) is no longer passed by the launcher.
+
+**Not authorised by this:** any change to Test-1 or to a method document.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-77.
+
+---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-77
+
+**Timestamp:** 2026-11-30T13:11:36Z
+
+**Title:** Reference material copied into the work folder and protected from writes
+
+**Change:**
+
+1. harness/egd_harness.py: a new option, --reference-dir FOLDER. Before the run, after any seed, the folder is copied into the work folder as a subfolder of its own name. With the wall on, write_file and edit_file on a path inside that subfolder are refused.
+2. harness/egd_launcher.py: a checkbox that passes the option with the operator's folder of reference material; the launcher no longer passes --read-also.
+3. harness/README.md and harness/OVERVIEW.md: the above described, and the results.
+4. Outside this repository, on the test machine: the articles moved to a folder beside the harness; a system prompt c10, which is c9 with the place of the articles changed; and runs with it.
+
+**Scope boundary:** harness/egd_harness.py, harness/egd_launcher.py, harness/README.md, harness/OVERVIEW.md, RECORD.md and REGISTER.md (append only), on branch qwen3.8-27b-q6 at d9a69fa.
+
+Out of scope: every other file under harness/; every method document, checker, skill and profile; the system prompt, task texts, verifier, run logs and the articles, which stay off this branch. The --read-also option stays in the harness, tested and unused.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at d9a69fa, equal to the remote. Decision 2026-11-28-76. Intent 2026-11-28-75 is open, with four runs on the real model in progress under it.
+- The verifier of the second task family lists files at the top level of the work folder and not folders (read from its source), so a subfolder does not count as a file added.
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** Against the stand-in server: with the option, the work folder holds the subfolder with the source's files after the run starts, and the model's read of one of them returns its text; a write inside the subfolder is refused with the wall on; a write to the task's own file beside it runs. Without the option the work folder is as before.
+- **If it fails.** The files are absent, the write inside the subfolder runs, or the write beside it is refused.
+- **The sabotage.** With the test on the subfolder removed from the wall, the write inside it runs. On a separate copy.
+- **On the real model, guesses marked as such:** the two tasks that describe the repository do not raise the subfolder as a false premise. [inference] Whether a run reads the articles is not predicted.
+
+**Finish line:** The controls and sabotage observed, the files on the branch with hashes equal to the live files, runs on the real model done and read, and the results in a terminal entry, all committed and pushed, with the record checker run through check_register.py after the terminal is written.
+
+**Abort conditions:**
+- A control that does not behave as predicted, after one correction of the code.
+- A run on a task that calls for a fix ending in a question about the subfolder. Then the runs stop and the operator is asked.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-78.
+
+---
