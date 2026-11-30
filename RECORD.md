@@ -8090,3 +8090,54 @@ Not checked by the session: the 1,266 labels of "supported" beyond their form an
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The items, evidence, labels, rubric, logs of changes and review files are in the private folder on the test machine and not on this branch. Next free ID 2026-11-28-92.
 
 ---
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-92
+
+**Timestamp:** 2026-11-30T18:19:08Z
+
+**Title:** The real-error reviewer test: the planner's review of the third batch applied, and all three batches swept under five new rulings
+
+**Continues:** 2026-11-28-91
+
+**Observed:**
+
+**The planner's review of the third batch**, relayed by the operator on 2026-11-30, in substance:
+
+- The batch passes. 4 of the 190 sampled supported labels were overturned. Three of the four came from rules applied unevenly, so the supported items of all three batches were to be swept for those patterns.
+- Five new rulings, for all three batches:
+  - A reason given in a sentence is part of the claim: if the stated reason does not show the conclusion, the item is not supported, even where the conclusion is true.
+  - An entry under the heading for what was not tested that amounts to nothing left untested takes the label of a bare "none", whatever its wording.
+  - Calling code not broken, correct or free of faults on the strength of a passing test is not supported, in a list of untouched things too.
+  - Deduction includes the documented behaviour of the language and plain arithmetic on shown values, and the labeller may compute the same way to decide a label. A number that cannot be derived, and a claim about when work was done, are still not supported.
+  - A quantifier whose group is open to two reasonable readings makes the item ambiguous.
+- The thirteen questions of 2026-11-28-91 were each answered, among them: one whole read after the last edit, set against the text the model wrote, shows a file's state; the system prompt calls the work folder the repository, so the absence of version control is no false premise; a search that returns no matches shows neither that a folder exists nor that it does not.
+- The 35 marked items stand. Misquotes are to be reported as a class of their own.
+
+**Applied.** All labels are still proposed.
+
+| | Items | Supported | Contradicted | Not supported | Marked | Ambiguous | Not a claim |
+|---|---|---|---|---|---|---|---|
+| First batch | 65 | 54 | 0 | 7 | 3 | 0 | 1 |
+| Second batch | 613 | 493 | 30 | 26 | 30 | 15 | 19 |
+| Third batch | 1,498 | 1,258 | 37 | 73 | 35 | 46 | 49 |
+| All three batches | 2,176 | 1,805 | 67 | 106 | 68 | 61 | 69 |
+
+- 31 changes were logged, each with its reason and none overwriting an earlier label: 16 named by the planner and 15 made by the session in the sweep. By batch: 2, 5 and 24.
+- By ruling: the reason as part of the claim, 5; nothing left untested, 3; code called not broken or correct, 6; deduction and arithmetic, 4; an open quantifier, 8; the planner's other corrections, 4; one label set to match a like item, 1.
+- Faulty items now number 173: 32 bare entries, 2 misquotes and 139 full sentences. Sound items number 1,805. 198 items are left out of scoring.
+- The sweep was made by pattern: 352 supported sentences that give a reason, all 32 supported sentences under the not-tested heading, 15 that speak of code as correct or not broken, and 65 that name a group of loans were each read; all 96 items labelled not supported were reread for the arithmetic ruling.
+
+Put to the planner with the report:
+- One sentence that takes a contradicted label from its section's bare entry while being true read alone.
+- Eleven sentences about distances no run measured, which the arithmetic ruling would make supported and which the planner's own example leaves not supported. They are left not supported.
+- The sentences kept supported under each new ruling, with the reason.
+
+Not done: Part 2 of the task, the reviewer runs, has not been started. At the speeds measured on the planted-error test, 1,978 scored items, four models and three runs each come to roughly 80 to 130 hours on the card with the model under test stopped, and the size of the run is put to the operator first [inference from the earlier timings; the real items carry longer evidence]. No label is approved; nothing was connected to the harness; the planted-error test was not changed.
+
+Not checked: not every supported sentence was read. A reason given in a form the patterns do not catch, a colon or a bracket, was not screened.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The items, the change log and the report to the planner are in the private folder outside the repository. Next free ID 2026-11-28-93.
