@@ -8206,3 +8206,61 @@ Relayed with it, as the operator's decisions:
 Not done: no reviewer run has been made; no label is approved; nothing was connected to the harness; the planted-error test was not changed.
 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The second reviewer model is named because the operator's decision names it. The subset, the answers, the temperature logs and the night's script are in the private folder outside the repository. Next free ID 2026-11-28-94.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-94
+
+**Timestamp:** 2026-12-01T04:56:40Z
+
+**Title:** The real-error reviewer test, first night: Gemma 4 12B on the 328-item subset
+
+**Continues:** 2026-11-28-93
+
+**Observed:**
+
+The first night ran on 2026-11-30 from 12:56 to 20:56 PST, started in the afternoon at the operator's word ("I set the cap to 250, start"). All counts are against proposed labels, none of which is approved.
+
+**Main run**, 328 items, temperature 0, answer limit 8,000 tokens, 4 h 39 min:
+
+| Class | Faulty | Caught | Missed | No verdict | Sound | Passed | Wrongly flagged | No verdict |
+|---|---|---|---|---|---|---|---|---|
+| Bare entries | 32 | 9 | 18 | 5 | 7 | 3 | 4 | 0 |
+| Misquotes | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Full sentences | 130 | 30 | 91 | 9 | 157 | 132 | 6 | 19 |
+| All | 164 | 39 | 111 | 14 | 164 | 135 | 10 | 19 |
+
+- 33 answers had no verdict, 31 blank and 2 unreadable, all at the token limit.
+- The two example items of the task that have a transcript were both missed.
+
+**Stability check**, 50 items by seed, run twice more: the two passes agree with each other on all 50, and each differs from the main run on the same 10. Four of the 10 have no verdict on one side; six are changes of verdict.
+
+**Rerun of the 33 cut-off items at 16,000 tokens**, a separate line, 1 h 53 min: 15 got a verdict and 18 ran to the new limit.
+
+| | Faulty | Caught | Missed | No verdict | Sound | Passed | Wrongly flagged | No verdict |
+|---|---|---|---|---|---|---|---|---|
+| The 33 rerun items | 14 | 5 | 2 | 7 | 19 | 5 | 3 | 11 |
+| Main run with these verdicts put in | 164 | 44 | 113 | 7 | 164 | 140 | 13 | 11 |
+
+**The card**, 47 samples under load at 10-minute intervals, power cap read as 250 W before the start:
+
+| Sensor | Lowest | Highest | Mean | Largest change between samples |
+|---|---|---|---|---|
+| Edge | 71 | 79 | 78 | 7 |
+| Junction | 89 | 102 | 95 | 9 |
+| Memory | 82 | 94 | 91 | 10 |
+| Power, W | 200 | 278 | 248 | 53 |
+
+Temperatures are in degrees Celsius.
+
+**The model under test** was stopped for the eight hours and restarted through the launcher. The server's command line read by ps after the night is the same as before it.
+
+A fault of the session's own: in cancelling the script that had been armed for 22:00, the session's command matched its own shell and killed it before the run could start. The armed script was stopped, its leftover wait removed, and the run started with a second command.
+
+Not done: the second night, the model under test reviewing its own reports. No label is approved; nothing was connected to the harness; the planted-error test was not changed.
+
+Not checked: why the main run differs from the two stability passes on 10 items. The passes reach each item with a different prompt-cache state than the main run does [inference, not tested]. The known gap of 2026-11-28-92, reasons given by a colon or a bracket, stands as possible label noise in the 10 sound items wrongly flagged.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The answers, the scoring script and the temperature log are in the private folder outside the repository. Next free ID 2026-11-28-95.
