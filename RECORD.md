@@ -8423,3 +8423,76 @@ On running the check, verbatim: "close out any leftover task for Forager and the
 **Open, not decided:** the operator left these without a preference and they stay open until he decides them: (1) what training does with the labels marked, ambiguous and not a claim (options A to E of the phase 1 report); (2) the target's reason text; (3) how the class imbalance is handled; (4) evaluation on all 694 held-out items or a matched subset first; (5) misquotes, both of which fell on the training side. The operator, verbatim: "The skipped items are not decided yet." No training run starts before they are decided.
 
 **Notes on authorship:** Written by the planner session (Claude Code, planning across the operator's Zynergy projects), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-100.
+
+---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-100
+
+**Timestamp:** 2026-12-02T14:11:06Z
+
+**Closes:** 2026-11-28-97
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6, each pushed:**
+  - 787b388: the intent.
+  - a854772: observation 2026-11-28-98, the work taken up after the restart and the card check held.
+  - This entry and the record check.
+- **Items 1, 3 and 4 of the intent** are as 2026-11-28-98 gives them: the table of 2026-11-28-93 reproduced from the three item files in every column; the split by seed 20261202, 65 runs and 32 held out, checked, with no run on both sides; the weights of google/gemma-4-12B-it at revision 43c9d014, Apache 2.0, not gated, 23,919,549,408 bytes, their sha256 equal to the hub's.
+- **Item 2,** the options for marked, ambiguous and not-a-claim items, and **item 6,** the design, are in the private report beside the planner's task file. Neither is chosen; decision 2026-11-28-99 keeps both open.
+- **Item 5, the card,** run after decision 2026-11-28-99. Gemma 4 12B at 8 bits by optimum-quanto, an adapter of rank 8 on the four attention projections of all 48 text layers (184 modules, 10,665,984 weights), gradient checkpointing, one training item a step, the loss taken on the answer tokens only. Each run a fresh process.
+
+| | Tokens | Load | Card memory after load | At the peak | Free at the end | Losses | Seconds a step |
+|---|---|---|---|---|---|---|---|
+| Forward pass | 9,077 | 5.7 s | 12.09 GB | 19.2 GB | | 2.5221; no non-finite value in any of 49 layer states | |
+| Training run 1 | 9,077; 9,246; 7,856; 13,346 | 5.6 s | 12.09 GB | 23.98 GB | 6.47 GB | 2.5221, 3.8378, 3.1261, 4.1217 | 32.53, 32.37, 26.41, 52.48 |
+| Training run 2 | the same | 5.6 s | 12.09 GB | 23.98 GB | 6.47 GB | 2.5221, 3.8378, 3.1261, 4.1217 | 33.00, 32.65, 26.55, 52.70 |
+| Training run 3 | the same | 5.6 s | 12.09 GB | 23.98 GB | 6.58 GB | 2.5221, 3.8378, 3.1261, 4.1217 | 33.03, 32.77, 26.58, 52.77 |
+| One step on the longest training prompt | 15,416 | 5.6 s | 12.09 GB | 25.83 GB | 4.61 GB | 3.5005 | 64.52 |
+
+- The three identical runs agree in every loss to the four decimals printed, and in their peak memory.
+- A step takes about 3.4 to 4.2 ms a token over these lengths.
+- **The power cap** read 300 W before and after. It was not changed.
+- **The card, sampled each minute** from 14:01 to 14:10Z, ten samples: edge 36 to 77 °C, junction 38 to 104 °C, memory 38 to 88 °C, power 14 to 311 W. The power figure is the driver's average at the moment of reading; one sample of 311 W stands above the cap.
+- **The kernel,** read each minute for lines of the graphics driver and of PCIe: three lines in all, the graphics driver's memory-range work reported as holding a processor for more than 10 ms ("hogged CPU for >10000us"). No PCIe error line was added during the check: the boot's count stayed at 12. No other driver line. The machine stayed up.
+- **The first attempt failed.** All three training runs and the peak step ran out of the card's memory in the first forward pass. The diagnosis, by probe scripts that measured memory after each layer: the loader leaves every layer in evaluation mode, and in evaluation mode the library skips gradient checkpointing, so each layer kept about 0.32 GB of activations per 1,000 tokens. Memory grew the same with checkpointing on and off, and did not grow without gradients or once the layers were set to training mode. One line was added, setting the model to training mode; the model has no dropout (its configuration gives an attention dropout of 0.0), so the runs stay deterministic. The second attempt is the table above.
+- **Changes to the card-check scripts,** all outside this repository:
+  - The kernel's graphics-driver and PCIe lines are logged each minute beside the temperatures.
+  - The sensor path is found on the boot by the card's PCI address, not fixed in the script.
+  - Only the answer positions' logits are formed, and the loss is computed from them.
+  - The model is set to training mode after the adapter is added.
+  - Each run writes its own raw output, so a failed run cannot show an earlier run's result.
+
+The coder's predictions, scored:
+
+1. "If it works": held. The counts equal the table; the split has no run on both sides and every faulty item on exactly one; the same seed gave the same split byte for byte; the model reads not gated. At 8 bits the model took 12.09 GB, and the three identical runs left at least 6.47 GB free and gave the same finite losses. That held on the second attempt, not the first.
+2. "If it fails": none of its conditions appeared. The first attempt ran out of memory, which the prediction did not name.
+3. "The sabotage": held. A copy of the split with one run on both sides was reported by the split check, exit 1. Planted lines with an email address, the account name, a number of five decimals, an em dash, and a sentence from a private item were each reported by the scan, exit 1.
+
+Confirmed against inferred:
+- Confirmed by running: every figure in the table, the memory growth per layer, the power cap, the sensor samples, the kernel lines, the scan and the sabotage.
+- Inferred: None.
+
+Could not determine: why the driver's average power read 311 W in one sample against a cap of 300 W.
+
+Premises that were wrong:
+- The planner's note that the weights' data was lost: the file was complete (2026-11-28-98).
+- The intent named the environment of the adapter checks as to be rebuilt; the previous session had rebuilt it, in adapter-venv beside the harness.
+- 2026-11-28-98 read the two boot gaps as instability. The operator says they were his stop and resume (2026-11-28-99).
+
+Decided beyond scope: setting the model to training mode, and the diagnosis that led to it. The training target used by the card check, the label note as the reason where one exists and an empty one otherwise, is not a choice between the options of 2026-11-28-99. It was kept from the script the previous session wrote, and it bears only on the losses printed.
+
+Observed, not asked:
+- The adapter checks of 2026-11-28-71 and -73 loaded their model the same way. Whether their layers were in evaluation mode, and so ran without checkpointing, was not checked.
+- Memory leaves room: the longest training prompt, 15,416 tokens, peaked at 25.83 GB with 4.61 GB free.
+
+**Deviations:**
+- The card check ran twice: the first attempt ran out of memory, and the second followed one change to the script.
+- The work stopped once before the card check, on a misreading of the boot gaps (2026-11-28-98), and resumed on 2026-11-28-99.
+- Two lines of 2026-11-28-98 were reworded before its commit, after the scan matched eight-word runs of the task file's text.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6. The scripts, their outputs, the sensor and kernel logs and the probe scripts are in the adapter folder beside the harness; the split and the report are in the private folder. No training beyond the card check's few steps was run. Next free ID 2026-11-28-101.
