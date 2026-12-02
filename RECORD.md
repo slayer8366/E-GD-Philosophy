@@ -8312,3 +8312,56 @@ What the planner set beside the operator's choices, for the operator to keep or 
 Not decided: when the second night runs, since both use the card; the training text's form beyond what the runner sends; anything after the first trained result.
 
 **Notes on authorship:** Written by the planner session (Claude Code, the operator's Forager project), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-97.
+
+---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-97
+
+**Timestamp:** 2026-12-02T12:58:41Z
+
+**Title:** Gemma 4 12B as a reviewer, phase 1: the approved labels counted, the split by run drawn, the trainable weights found, the card's capacity measured, and the training designed, with no training run
+
+**Change:**
+
+Under decision 2026-11-28-96 and the planner's task for phase 1, all outside this repository except the record:
+
+1. The approved labels: the 2,176 items as they stand after 2026-11-28-93, counted from the private item files and checked against the table there. The files and their hashes are named.
+2. How marked, ambiguous and not-a-claim items could enter training, written as options for the operator. None is chosen.
+3. The split by run, drawn by a fixed seed named in the terminal, about a third of the runs held out, stratified by each run's count of faulty items. Counts by label and by item class on each side, and a check that no run is on both sides. The split goes to a private file.
+4. The trainable weights of Gemma 4 12B: repository, revision, size, licence and whether it is gated, read from Hugging Face. Downloaded into the Hugging Face cache only if no login or acceptance of terms is needed.
+5. The card: the model loaded at 8 bits, one forward pass, and three identical training runs of a few steps on a few training items, as 2026-11-28-71 and -73 did. Memory at the peak, time per step, and whether the runs agree. The power cap read before and after; the card's temperatures logged every minute while it runs.
+6. The design of the training and the evaluation, written and not run, with each step's time estimated from the measurements.
+7. A private report beside the planner's task file, and a terminal entry here.
+
+The Python environment of the adapter checks was kept in a session scratch folder under /tmp, which the restart of 2026-12-01 has cleared: no environment with torch is on the machine. It is to be built again as a virtual environment in the user's home, beside the harness, with the package versions the harness's note lists, from the pip cache where the cache holds them. No system package is installed.
+
+**Scope boundary:** RECORD.md and REGISTER.md, append only, on branch qwen3.8-27b-q6 at f5dd975. Outside the repository: new files in the private reviewer folder and beside the adapter checks, the virtual environment, and the Hugging Face cache.
+
+Out of scope: every file of the harness; the labels; the planted-error test; ROCm, the driver, GRUB and the power cap; the test server and the launcher, which are down and stay down; the user crontab and timers; the second night; any training beyond the few steps of item 5. Items, evidence, labels, the split and anything quoting tasks stay off this branch.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at f5dd975, equal to the remote. Decision 2026-11-28-96. The record checker passes on it.
+- The card's power cap reads 300 W. No llama-server or launcher process is running.
+- The private item files are dated 2026-11-30, before the decision entry 2026-11-28-93 was written.
+- The model file Gemma 4 12B was run from on the first night is a quantised file of 5 bits, made by a third party from Google's own repository, and cannot be trained.
+- Read before this entry was written, changing nothing: the counts of the three item files, and the listing of Google's Gemma 4 12B repository on Hugging Face. The first three points of the prediction below are therefore made with those known; the measurements on the card are not.
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):**
+- **If it works.** The counts read from the three item files equal the table of 2026-11-28-93 in every column. The split, checked by script, has no run on both sides and every faulty item on exactly one side; the same seed run twice gives the same split. The model card reads not gated. At 8 bits the model takes well under the card's 31.86 GiB, so the three identical runs leave more than 1 GB free and give the same finite losses, as the 27B model did at that margin in 2026-11-28-73. [inference]
+- **If it fails.** The counts differ from the table; a run falls on both sides; the repository asks for a login or for terms to be accepted; or the identical runs disagree or give a loss that is not a number.
+- **The sabotage.** For the split check: a copy of the split with one run put on both sides, which the check is to report. For the scan run before each commit: lines planted with an email address, the account name, a number of five decimals, an em dash and a sentence from a private item, each of which the scan is to report.
+
+**Finish line:** The intent, the terminal and the record check through check_register.py committed and pushed; the split, the report with its four disclosure sections and the questions for the operator in the private folder.
+
+**Abort conditions:**
+- The table does not reproduce.
+- The weights need a login or acceptance of terms.
+- The identical runs disagree, or a loss is not a number: the fallback condition of 2026-11-28-96.
+- Two failed attempts on one symptom.
+- The scan matching anything before a commit.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6, dispatched by the planner session of 2026-11-28-96. Next free ID 2026-11-28-98.
