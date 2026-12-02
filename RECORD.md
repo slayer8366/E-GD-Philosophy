@@ -8365,3 +8365,39 @@ Out of scope: every file of the harness; the labels; the planted-error test; ROC
 - The scan matching anything before a commit.
 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6, dispatched by the planner session of 2026-11-28-96. Next free ID 2026-11-28-98.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-98
+
+**Timestamp:** 2026-12-02T13:38:23Z
+
+**Title:** The Gemma reviewer, phase 1 taken up again after a restart: the table, the split and the weights check out, and the card check is held because the machine has ended two boots without a shutdown
+
+**Continues:** 2026-11-28-97
+
+**Observed:**
+
+The previous coder session was lost when the machine went down on 2026-12-02 and left no report. This session took phase 1 up again from the files it left.
+
+**The restarts,** read from the journal before anything was loaded:
+- Two boots ended without a shutdown: one on 2026-12-01 at 19:50 PST and one on 2026-12-02 between 05:11 and 05:15 PST. Both journals end on a routine job, and the login records of both read "crash". The boots before and after each ended cleanly or are still running.
+- The second end came about three minutes after the weights download finished, with nothing on the card: the card check writes its output file first, and that file does not exist. No file in the home folder was written after the download.
+- Neither journal holds a line from the graphics driver, a machine check, a thermal event or a kernel fault near its end. No crash record was found in the store that systemd keeps for them.
+- Correctable PCIe errors at the physical layer are logged on the root port that leads to the Thunderbolt controller, not on the card's: 12 to 27 a boot, in boots that ended cleanly as well, the last two minutes before the second end.
+- Cause: not determined. Two ends with nothing logged, one with the card idle, point below the kernel's logging rather than at the card's load [inference, not tested].
+
+**Items 1, 3 and 4 of the intent:**
+- The counts of the three item files equal the table of 2026-11-28-93 in every column: 2,176 items; by label, contradicted 68, not supported 96, supported 1,814, marked 68, ambiguous 61 and not a claim 69; 164 faulty, of which 130 full sentences, 32 bare entries and 2 misquotes. The files and their hashes are in the private report.
+- The split left by the previous session, drawn by seed 20261202 with strata by each run's count of faulty items, redrawn from the seed byte for byte equal. It was not redrawn otherwise. 65 runs for training with 1,413 items, 107 of them faulty; 32 runs held out with 763 items, 57 faulty. The faulty share of scored items is 8.3% and 8.2%. Every label is on both sides; both misquotes are on the training side, so the held-out set has none. No run is on both sides.
+- The split check's sabotage, a copy with one training run added to the held-out list, was reported by the check with an exit code of 1.
+- The weights: google/gemma-4-12B-it at revision 43c9d014, licence Apache 2.0, not gated, downloaded without a login. One file of 23,919,549,408 bytes. Its sha256 equals the hub's, so the download the previous session started had finished, and it was not repeated.
+- The power cap reads 300 W. No llama-server or launcher process is running.
+
+**Not done:** the card check of item 5 of the intent. The planner's rule for this session was to stop and report if the machine shows any instability, and two unlogged ends in about nine hours, one with the card idle, is read as that. The operator decides whether it runs. No model was loaded; no training step was taken; no label, harness file, planted-error test, ROCm, driver, GRUB or power-cap setting was changed; nothing was scheduled.
+
+**Premises that were wrong:** the planner's note that the weights' data was lost with the restart; the file is complete. The restart was the second such end in nine hours, not the only one.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6. Intent 2026-11-28-97 stays open: the card check and the terminal follow the operator's word. The options for items 3 and 6 of the intent, the design and the questions for the operator went to the planner with the session's report; the split, the counts by run and the hashes stay in the private folder. Next free ID 2026-11-28-99.
