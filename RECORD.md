@@ -8264,3 +8264,51 @@ Not done: the second night, the model under test reviewing its own reports. No l
 Not checked: why the main run differs from the two stability passes on 10 items. The passes reach each item with a different prompt-cache state than the main run does [inference, not tested]. The known gap of 2026-11-28-92, reasons given by a colon or a bracket, stands as possible label noise in the 10 sound items wrongly flagged.
 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a script file write, on branch qwen3.8-27b-q6. The answers, the scoring script and the temperature log are in the private folder outside the repository. Next free ID 2026-11-28-95.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-95
+
+**Timestamp:** 2026-12-02T12:54:49Z
+
+**Title:** The second night held at the operator's word; the rig restarted since, with the power cap back at 300 W and the test server down
+
+**Continues:** 2026-11-28-94
+
+**Notes:**
+
+The operator, 2026-12-01 at 05:22Z, verbatim: "Hold for now. I'm going to establish the Forager repo and the Android building ecosystem so I can finish up the port project on the PC". The session then reported nothing armed or scheduled, the test server up and the cap at 250 W.
+
+Read on 2026-12-02 by a different session on the rig (the operator's other project), changing nothing: the machine last booted 2026-12-01 at 20:26 PST; the card's power cap reads 300 W; no llama-server and no launcher process is running, and nothing listens on ports 9931, 9932 or 9950; no scheduled job exists in the user's crontab or timers. The second night needs the cap set to 250 W, the launcher and the test server started, before its script will run (decision 2026-11-28-93, item 3).
+
+**Notes on authorship:** Written by a Claude Code session on the rig acting as planner from the operator's Forager project, at the operator's word ("From here", below), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-96.
+
+---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-96
+
+**Timestamp:** 2026-12-02T12:54:49Z
+
+**Title:** Gemma 4 12B is to be trained as a reviewer on the approved real-error labels, tested on runs it never saw
+
+**Continues:** 2026-11-28-94, 2026-11-28-93, 2026-11-28-80
+
+**Notes:**
+
+The operator, 2026-12-02, verbatim: "I want to train Gemma 4 on being a reviewer. The real error test is concerning and I want to bring that down". It answers, in part, the open question of decision 2026-11-28-80 (whether to train an adapter, and for what).
+
+Asked four questions, the operator chose, each verbatim as the option was labelled:
+1. On the labels, all still proposed: **"Approve first (Recommended)"**. Then, told that all three batches had passed the planner's sample review (2026-11-28-90, -92) and only the approval word was missing: **"Approve now, gap noted (Recommended)"**. **So the 2,176 real-error labels as they stand after 2026-11-28-93 are approved by the operator.** The known gap of 2026-11-28-92 stands with them as known label noise: a reason given by a colon or a bracket was not reread.
+2. On keeping the test apart from training, given that the 328-item subset of 2026-11-28-93 holds every faulty item: **"Hold out by run (Recommended)"**. The option read: split the runs, about a third never seen in training, for testing; test the untrained Gemma on that same held-out set, so before and after compare; the first night's numbers become background only.
+3. Where: **"This card first (Recommended)"**. The option read: Gemma 4 12B at 8 bits on the card, falling back to renting if it shows the instability the 27B model did (2026-11-28-71).
+4. Who: **"From here"**: the planner role is taken by the Claude Code session in the operator's Forager project on this rig, which dispatches a coder session. The method's roles are unchanged: the coder writes intents, reports and terminals; the planner records decisions and reviews; an independent review on a different model before the operator's word on any result.
+
+What the planner set beside the operator's choices, for the operator to keep or strike: the split is by run with a fixed seed, stratified so the held-out third keeps the faulty items' share; the untrained baseline and the trained model are run with the same runner, rubric, limits and quantisation as the first night where the trained model allows it; the planted-error test of 2026-11-28-52 is rerun on the trained model to show it has not lost what the untrained one had; the class imbalance (164 faulty of 2,176) is reported, and any weighting or resampling is named in the intent. Predictions: not authored.
+
+Not decided: when the second night runs, since both use the card; the training text's form beyond what the runner sends; anything after the first trained result.
+
+**Notes on authorship:** Written by the planner session (Claude Code, the operator's Forager project), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-97.
