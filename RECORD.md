@@ -8559,3 +8559,56 @@ The operator, 2026-12-02, verbatim: "The REGISTER.md entry: don't accept it yet.
 - The checker still writes the absolute path. Until the operator rules on changing it, a register entry's path line is rewritten to "repository: ." before any commit, and the scan blocks it otherwise.
 
 **Notes on authorship:** Written by the planner session (Claude Code, planning across the operator's Zynergy projects), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-103.
+
+---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-103
+
+**Timestamp:** 2026-12-02T15:36:18Z
+
+**Title:** The Gemma reviewer, second phase: one adapter trained on the training runs under the operator's four choices, served beside the Q5 build, and tested against his bar on a matched held-out subset
+
+**Change:**
+
+Under decision 2026-11-28-101, with -96 and -99, and the planner's task for phase 2, all outside this repository except the record:
+
+1. **The held-out subset,** drawn before any run: every one of the 57 faulty items of the held-out side, and 57 of its supported items drawn by seed 20261203 from the held-out side of the split of 2026-11-28-98. Written to the private folder in the runner's item form.
+2. **The training set,** from the split's training side alone, of the three scored labels only (option A). Each epoch holds all 107 training faulty items and 214 supported ones, drawn and put in order by the epoch's seed: 20261204 for the first epoch, 20261205 for the second. A script checks that no item or run of the held-out side is in it.
+3. **The target,** in the runner's answer form: an empty reason, the item's cited evidence labels as the evidence list, and the verdict. The labels are read from each item's evidence column: each label of an output, a system part or a turn is one entry, a range such as "E1 to E6" is written out label by label, and "call list" is kept as one entry.
+4. **The prompt** is what the runner sends: the rubric as the system turn, the run's evidence first and the claim last, through the model's own chat template, rendered as the first night's server renders it. Whether that server opens the model's thinking channel is read from the baseline's responses before training. The target follows the generation prompt directly, so the trained answer carries no thinking text.
+5. **The baseline:** the untrained Q5 build on the subset, served as on the first night (port 9932, context 32,768, one slot, the chat template from the file). The first night's runner and rubric, temperature 0, an 8,000-token limit, and the items left with no verdict sent again once at 16,000. Counted by class.
+6. **Training:** Gemma 4 12B at 8 bits as in 2026-11-28-100. Adapter of rank 8, alpha 16, no dropout, on q, k, v and o of all 48 text layers. Gradient checkpointing, layers in training mode. One item a step, loss on the answer tokens only. AdamW at 1e-4, accumulation over 8 items, 10 warmup steps then cosine decay to zero, 2 epochs: 642 items, 81 optimiser steps, the last over 2 items. The loss of every item written out. The card's temperatures and power and the kernel's graphics-driver and PCIe lines logged each minute. The adapter saved every 10 optimiser steps and at the end.
+7. **Serving:** the adapter converted by llama.cpp's convert_lora_to_gguf.py and loaded with --lora beside the same Q5 build, with the same server settings.
+8. **The test:** the trained model on the held-out subset under the baseline's conditions, counted by class and against the bar.
+9. **The planted-error test of 2026-11-28-52,** both sets (84 single-output items and 44 cross-domain), on the trained model, beside the untrained Gemma's 84 of 84 and 42 of 44 of 2026-11-29.
+
+**Scope boundary:** RECORD.md and REGISTER.md, append only, on branch qwen3.8-27b-q6 at ce8d5c6. Outside the repository: new files in the private reviewer folder and in the Gemma folder of the adapter checks, the adapter, and the reviewer server on port 9932 while it runs.
+
+Out of scope: every file of the harness, including the runners, which are run unchanged; the labels and the split; the planted-error items and their scripts; the power cap, which reads 300 W, and ROCm, the driver and GRUB; the test server and the launcher, which stay down; the second night; any second training run or evaluation on all 694 held-out items without the planner's word. Items, evidence, labels, the split, the subset, the answers and the adapter stay off this branch.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at ce8d5c6, equal to the remote, after the history rewrite of 2026-11-28-102. Decision 2026-11-28-101. The record checker passes on it.
+- The card check of 2026-11-28-100: 12.09 GB after load, 23.98 GB at the peak for prompts up to 13,346 tokens and 25.83 GB at 15,416, about 3.4 to 4.2 ms a token a step. The longest training-side prompt is 15,397 tokens.
+- The untrained Gemma on the first night's 328 items: 39 of 164 faulty items caught, 10 of 164 sound items wrongly flagged, 33 answers with no verdict at the limit (2026-11-28-94). On the planted-error test: 84 of 84 and 42 of 44 (2026-11-29, results beside the runner).
+- The power cap reads 300 W. No llama-server or launcher process is running.
+
+**Prediction (outcome — planner):** the operator's outcome prediction, verbatim in 2026-11-28-101, item 4 and the paragraph after it.
+
+**Prediction (mechanism — coder):**
+- **If it works.** The training loss over the answer tokens falls in the first epoch and stays finite. The trained model answers with no thinking text and a short answer, so far fewer of its answers reach the token limit than the baseline's. It flags more items as faulty than the untrained model, because it was trained on one faulty item for every two supported ones against about one in thirteen in the data. [inference]
+- **If it fails.** The loss turns non-finite or does not fall; the converter cannot map the adapter's tensors; the served model's answers do not parse; or the trained model flags so often that it wrongly flags more than 2 extra sound items, which is the failure the operator's bar guards against.
+- **The sabotage.** For the training-set check: a copy of the training set with one held-out item put in, which the check is to report. For the scan before each commit, as in 2026-11-28-97.
+
+**Finish line:** The intent and the terminal committed and pushed, with check_record.py run through check_register.py; the subset, the training set, the adapter, the step losses, the sensor and kernel logs and both runs' answers in the private folders; the report to the planner with its four disclosure sections.
+
+**Abort conditions:**
+- A non-finite loss.
+- A held-out item or run in the training set.
+- The converter cannot map the adapter's tensors: stop, with no other serving route.
+- Any instability of the machine.
+- Two failed attempts on one symptom.
+- The scan matching anything before a commit.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6, dispatched by the planner session of 2026-11-28-101. Scan exemption extended to the mechanism field name under -102's rule, by the planner. Next free ID 2026-11-28-104.
