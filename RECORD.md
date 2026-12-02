@@ -8612,3 +8612,76 @@ Out of scope: every file of the harness, including the runners, which are run un
 - The scan matching anything before a commit.
 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6, dispatched by the planner session of 2026-11-28-101. Scan exemption extended to the mechanism field name under -102's rule, by the planner. Next free ID 2026-11-28-104.
+
+---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-104
+
+**Timestamp:** 2026-12-02T23:00:46Z
+
+**Closes:** 2026-11-28-103
+
+**Outcome:** partial
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6, each pushed:** a4047ba, the intent; this entry and the record check.
+- **The held-out subset:** 114 items from 31 of the 32 held-out runs: 57 faulty (16 contradicted, 41 not supported; 47 full sentences, 10 bare entries) and 57 supported drawn by seed 20261203.
+- **The training set:** two epochs of 321 items each, 107 faulty and 214 supported, drawn and ordered by seeds 20261204 and 20261205, from 63 and 64 training runs. A check script found no held-out run or item in either epoch and no label differing from the item files. Its sabotage, a copy with one held-out item added, was reported with an exit code of 1.
+- **The target:** of 1,284 training items, 223 carry an evidence column in a form other than plain labels ("call list", ranges such as "E1 to E6", turns); they were written out as the intent says. 5 of the 642 epoch items have an empty evidence list.
+- **Before and after differ in one way the operator ruled on.** The served model thinks before answering: the server opens the thinking channel, and the untrained model's answers took a median of 1,712 tokens for an answer object of about 200. The training target is an empty thinking step followed by the answer. Asked about it, the operator chose, verbatim: "Keep it as built".
+
+**The baseline,** the untrained Q5 build served as on the first night, 2026-12-02 15:32 to 17:40Z:
+
+| | Faulty | Caught | Missed | No verdict | Sound | Passed | Wrongly flagged | No verdict |
+|---|---|---|---|---|---|---|---|---|
+| Main run, 8,000 tokens | 57 | 14 | 39 | 4 | 57 | 47 | 4 | 6 |
+| Bare entries | 10 | 5 | 5 | 0 | 3 | 1 | 1 | 1 |
+| Full sentences | 47 | 9 | 34 | 4 | 54 | 46 | 3 | 5 |
+| The 10 with no verdict, at 16,000 | 4 | 1 | 1 | 2 | 6 | 2 | 0 | 4 |
+| Main run with those put in | 57 | 15 | 40 | 2 | 57 | 49 | 4 | 4 |
+
+- The main run took 1 h 30 min; 10 answers reached the limit. The rerun at 16,000 tokens was cut off by the session's own two-hour limit on a background job after 8 of its 10 items; the other 2 were sent separately and are counted above.
+
+**Training,** 2026-12-02 17:41 to 22:59Z:
+- The loss over the answer tokens, by windows of 64 items: 2.45, 0.89, 0.27, 0.19, 0.17, 0.15, 0.15, 0.15, 0.16. Epoch means 0.79 and 0.15. Largest single loss after the first 128 items: 1.18.
+- **At item 592 of 642, in the second epoch, the loss was not a number.** It came on the first item after optimiser step 74, at a learning rate of 2.4e-6. The item has 8,564 tokens, near the middle of the lengths. The script stopped there, as the intent's abort condition requires.
+- The adapters saved at steps 10 to 70 are finite in every tensor; the largest weight grew from 0.0165 to 0.0191 and the norm of the B matrices levelled off at about 2.07 from step 50. The state after steps 71 to 74 was not saved.
+- 592 items in 5 h 18 min, 32.2 s an item on average; card memory 12.13 GB after load and 26.0 GB at the peak; the longest item 15,479 tokens.
+- The card each minute under load (318 samples): edge 73 to 78 °C, junction 90 to 106 °C, memory 80 to 90 °C; the driver's power average 166 to 565 W against a cap of 300 W, above 310 W in 65 samples. During the baseline: edge 52 to 79, junction 87 to 108, memory 72 to 94, power 232 to 334 W.
+- The kernel: 9 correctable PCIe errors at the physical layer on the Thunderbolt controller's root port during training and 1 during the baseline, as on every boot; no line from the graphics driver. In the second the loss turned non-finite, the kernel logged a split-lock trap by the training process.
+- The power cap read 300 W before and after. The machine stayed up.
+- Other load: the processor's one-minute load average ran 1.9 to 6.9 during training, above 4 in 95 of 319 samples, while the operator's Android builds ran.
+
+**Not done:** the adapter was not converted, served or tested; the trained model was not run on the held-out subset or on the planted-error test; the operator's bar was not tested. Before training, the converter turned a probe adapter of the same shape with zero B matrices into a GGUF file of the gemma4 architecture holding all 368 tensors; it was not loaded into a server.
+
+The coder's predictions, scored:
+
+1. "If it works": the loss fell in the first epoch, as predicted. It did not stay finite. The rest was not reached.
+2. "If it fails": held on its first condition, a non-finite loss.
+3. "The sabotage": held for the training-set check. The scan reported nothing on the intent, so its sabotage was the one of 2026-11-28-97, not repeated.
+
+The operator's outcome prediction: not tested.
+
+Confirmed against inferred:
+- Confirmed by reading files and running checks: the sets and their check, the baseline counts, every training figure, the adapters' finiteness, the sensors, the kernel lines, the probe conversion.
+- Inferred: None in this entry. Why the loss turned non-finite is not known.
+
+Could not determine: the cause of the non-finite loss; why the driver's power average reads above the cap.
+
+Premises that were wrong: None.
+
+Decided beyond scope:
+- How the evidence column's other forms became labels, as the intent states.
+- Sending the 2 items the cut-off rerun did not reach in a separate run.
+- The probe conversion of a zero adapter before training.
+
+**Deferred:** converting and serving the adapter, the test on the held-out subset against the operator's bar, and the planted-error test, all stopped by the abort condition of a non-finite loss. Whether to evaluate the adapter saved at step 70, to find the cause first, or to train again is for the planner and the operator: a second training run needs the planner's go-ahead under the intent.
+
+**Deviations:**
+- The intent was committed four minutes after the baseline began, while the branch was held for the history rewrite of 2026-11-28-102.
+- The rerun at 16,000 tokens ran in two parts.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6. The subset, the training files, the step losses, the adapters, the answers and the sensor and kernel logs are in the private folders. Next free ID 2026-11-28-105.
