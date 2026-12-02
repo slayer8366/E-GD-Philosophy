@@ -8496,3 +8496,32 @@ Observed, not asked:
 - Two lines of 2026-11-28-98 were reworded before its commit, after the scan matched eight-word runs of the task file's text.
 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6. The scripts, their outputs, the sensor and kernel logs and the probe scripts are in the adapter folder beside the harness; the split and the report are in the private folder. No training beyond the card check's few steps was run. Next free ID 2026-11-28-101.
+
+---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-101
+
+**Timestamp:** 2026-12-02T15:28:27Z
+
+**Title:** The operator decides four of the open training choices for the Gemma reviewer and sets the bar for a gain before training
+
+**Continues:** 2026-11-28-100, 2026-11-28-99, 2026-11-28-96
+
+**Notes:**
+
+The operator, 2026-12-02, each verbatim:
+
+1. On the labels marked, ambiguous and not a claim: "A, leave them all out." His reasons: "Ambiguous items have no settled answer, by definition, so training on any label for them teaches a guess." "Marked items are judged on whether the marking is honest, which is a different question from supported or not. Training them as supported (option B+E) would teach the reviewer to accept \"[inference]\" as a fact. Eight of them are also tagged as overstated." "A keeps before and after comparable, which is the whole point."
+2. On the reason in the trained answer: "something else. Use the verdict plus the cited evidence labels (E3, E12), with no prose." His reasons: "Every item already has its evidence column." "The label notes are labeller shorthand (\"Rule G\", \"R9\"). Training on them teaches the model to write like the labellers, not to read like a reviewer." "Only about half the supported items have notes, so the reasons would be uneven." "Citing evidence labels teaches the model to ground its verdict, and lets you check a flag in seconds."
+3. On the class imbalance: "resample 2:1, with a different seed each epoch. Rotating the seed means every supported item gets seen across epochs, at a quarter of the time weighted loss would take. One caveat: training on a 2:1 mix may make the reviewer flag more often than the real 1-in-13 fault rate warrants. That's why the false alarms in question 4 matter."
+4. On the evaluation: "matched subset first, but set the bar before training, as an E-GD prediction. With 57 faults, a change of two or three items is noise. I'd suggest counting it as a gain only if the trained model catches at least 6 more of the 57 faults with no more than 2 extra false flags."
+
+**The operator's outcome prediction**, from item 4 as he wrote it: the trained model counts as a gain on the matched held-out subset only if it catches at least 6 more of the 57 held-out faulty items than the untrained model, with no more than 2 more sound items wrongly flagged. Set before any training run.
+
+**Misquotes**, the fifth open choice of -99: both misquote items fell on the training side and the held-out side holds none, so how misquotes are scored on the held-out side changes nothing. Recorded as a fact, not decided.
+
+Still not decided by the operator: whether the coder's commit of REGISTER.md over the scan's matches in -100 is accepted (the matches were the checker's own output lines, already on the branch).
+
+**Notes on authorship:** Written by the planner session (Claude Code, planning across the operator's Zynergy projects), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-102.
