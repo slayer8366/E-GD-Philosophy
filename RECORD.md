@@ -8401,3 +8401,25 @@ The previous coder session was lost when the machine went down on 2026-12-02 and
 **Premises that were wrong:** the planner's note that the weights' data was lost with the restart; the file is complete. The restart was the second such end in nine hours, not the only one.
 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6. Intent 2026-11-28-97 stays open: the card check and the terminal follow the operator's word. The options for items 3 and 6 of the intent, the design and the questions for the operator went to the planner with the session's report; the split, the counts by run and the hashes stay in the private folder. Next free ID 2026-11-28-99.
+
+---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-99
+
+**Timestamp:** 2026-12-02T13:53:32Z
+
+**Title:** The two boot gaps were the operator's stop and resume, not crashes; the card check of -97 may run; five training choices stay open
+
+**Continues:** 2026-11-28-98, 2026-11-28-97
+
+**Notes:**
+
+Asked whether to run the card check now or check the machine first, given the two boots that ended without a shutdown (2026-11-28-98), the operator answered, verbatim: "Nothing happened. Everything was stopped and then resumed." So the two gaps (2026-12-01 19:50 to 19:54 and 2026-12-02 05:10 to 05:31 PST) are the operator's stop and resume of the machine, as he describes it. The journal reading in -98 stands as what the logs show: neither boot logged a shutdown.
+
+On running the check, verbatim: "close out any leftover task for Forager and then prepare for the card check", then "Or if it helps, you can run the card check in parallel". Item 6 of intent -97 may run, with the logging -98 asked for.
+
+**Open, not decided:** the operator left these without a preference and they stay open until he decides them: (1) what training does with the labels marked, ambiguous and not a claim (options A to E of the phase 1 report); (2) the target's reason text; (3) how the class imbalance is handled; (4) evaluation on all 694 held-out items or a matched subset first; (5) misquotes, both of which fell on the training side. The operator, verbatim: "The skipped items are not decided yet." No training run starts before they are decided.
+
+**Notes on authorship:** Written by the planner session (Claude Code, planning across the operator's Zynergy projects), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-100.
