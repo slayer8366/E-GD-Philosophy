@@ -8525,3 +8525,37 @@ The operator, 2026-12-02, each verbatim:
 Still not decided by the operator: whether the coder's commit of REGISTER.md over the scan's matches in -100 is accepted (the matches were the checker's own output lines, already on the branch).
 
 **Notes on authorship:** Written by the planner session (Claude Code, planning across the operator's Zynergy projects), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-102.
+
+---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-102
+
+**Timestamp:** 2026-12-02T15:34:58Z
+
+**Title:** The register entry committed over the scan's matches is rejected; the account name in the checker's path line is scrubbed from the branch's history, with the commit email, by a force push
+
+**Continues:** 2026-11-28-101, 2026-11-28-100
+
+**Notes:**
+
+The operator, 2026-12-02, verbatim: "The REGISTER.md entry: don't accept it yet. A scan with 50 matching lines that was committed anyway is exactly what the scan exists to stop. Have Code paste the 50 lines first." "If they're false matches (the word \"planted\" in a description, say): accept it, record why, and tighten the scan so it stops matching them." "If any of them is answer-key material or private: reject it, revert it, and scrub it. The branch is public, and Qwen can browse the web, so anything that was pushed may already be out."
+
+**The 50 lines**, read by the planner by rerunning the scan on the commit's register diff: 49 are the checker's list of pending outcome predictions, each a record ID followed by the method's own field name, which holds an em dash; none holds answer-key material. One is the checker's line naming the checkout's absolute path, which holds the local account name. The same path line was already on the branch 56 times, all of it in REGISTER.md and on this branch only.
+
+**The operator's choices**, verbatim as labelled: "Revert and scrub all"; and, asked whether the author email should change in the same rewrite (106 of the 112 branch-only commits carried a personal address), "Path and email".
+
+**Done by the planner:**
+- A backup of the branch before the rewrite, as a git bundle kept on the rig only, never pushed; with a private list mapping each old commit to its new one.
+- The 112 commits on this branch after its base on Test-1 were rewritten: in REGISTER.md the path line now reads "repository: ."; personal author and committer addresses became the operator's no-reply address. Checked before the push: the branch's files differ from before only in those 57 lines; the account name appears in no rewritten file or message; no personal address is left in the range; the base on Test-1 is unchanged; the record check passes.
+- Force-pushed with a lease on the old tip. The branch's tip went from 7aaa974 to 9f56e3e. The rig's checkout was reset to it and its old objects pruned.
+- **Commit ids in the entries before this one name the old commits.** For the most recent: -94's 60936d9 is now c4c3d3d; -95 and -96, f5dd975 to 2d4837e; -97, 787b388 to ec15817; -98, a854772 to a3d8f56; -99, 9f76490 to 906c91e; -100, 1ee3a14 to a1452e8; -101, 7aaa974 to 9f56e3e. The full list is private.
+- The scan is tightened as the operator's rule for false matches says: the em dash inside the method's own field name no longer matches; an em dash anywhere else, and the account-name path, still do (controls run).
+
+**Not done, and why:**
+- GitHub may keep the old commits reachable by their ids for some time after a force push; removing them from GitHub entirely needs its support, and copies may already exist elsewhere, as the operator said.
+- 16 older register lines name a different local account (from the laptop the method was first run on) and are left as they were; personal addresses in commits on other branches are outside this branch and left. Both are the operator's to rule on.
+- The checker still writes the absolute path. Until the operator rules on changing it, a register entry's path line is rewritten to "repository: ." before any commit, and the scan blocks it otherwise.
+
+**Notes on authorship:** Written by the planner session (Claude Code, planning across the operator's Zynergy projects), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-103.
