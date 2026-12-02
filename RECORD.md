@@ -8685,3 +8685,25 @@ Decided beyond scope:
 - The rerun at 16,000 tokens ran in two parts.
 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6. The subset, the training files, the step losses, the adapters, the answers and the sensor and kernel logs are in the private folders. Next free ID 2026-11-28-105.
+
+---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-105
+
+**Timestamp:** 2026-12-02T23:32:28Z
+
+**Title:** The operator: diagnose the non-finite loss first, then test the step-70 adapter against the bar
+
+**Continues:** 2026-11-28-104, 2026-11-28-101
+
+**Notes:**
+
+Asked what follows terminal -104 (training stopped on a non-finite loss at item 592 of 642; seven finite adapters saved, steps 10 to 70), the operator chose, verbatim: "Diagnose, then test step 70". The option as offered: first replay steps 71 to 74 from the step-70 adapter with logging to find the non-finite loss, then serve the step-70 adapter and score it against the bar, as a new intent with the bar stated before the run. Rejected: "Test step 70 now", "Diagnose only", "Pause Gemma".
+
+The bar stays the operator's outcome prediction exactly as -101 records it, unchanged. The untrained model's runs of -104 are the baseline; they are not run again.
+
+The planner's reading: the step-70 adapter is about 87 percent of the planned training; a miss of the bar by it does not show that the full run would miss, and a pass is a pass of that adapter only. The difference in thinking between the untrained runs and the trained target (-104, kept as built by the operator) still stands.
+
+**Notes on authorship:** Written by the planner session (Claude Code, planning across the operator's Zynergy projects), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-106.
