@@ -8707,3 +8707,51 @@ The bar stays the operator's outcome prediction exactly as -101 records it, unch
 The planner's reading: the step-70 adapter is about 87 percent of the planned training; a miss of the bar by it does not show that the full run would miss, and a pass is a pass of that adapter only. The difference in thinking between the untrained runs and the trained target (-104, kept as built by the operator) still stands.
 
 **Notes on authorship:** Written by the planner session (Claude Code, planning across the operator's Zynergy projects), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-106.
+
+---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-106
+
+**Timestamp:** 2026-12-02T23:36:09Z
+
+**Title:** The Gemma reviewer, third phase: replay the end of training to find the non-finite loss, then serve the step-70 adapter and test it against the operator's bar
+
+**Change:**
+
+Under decision 2026-11-28-105, with -101, -103 and -104, and the planner's task for phase 3, all outside this repository except the record:
+
+1. **The replay, for diagnosis only.** The step-70 adapter of -104 is loaded on the same 8-bit base with the same settings. The optimiser state was not saved in phase 2, so AdamW starts fresh at step 70 and the schedule is moved to step 70; the replayed weights can therefore differ from the lost steps 71 to 74, which this cannot recover. Items 560 to 592 are run in the same order with the same seed, one item a step, accumulation over 8. Logged for each item: its loss; the largest logit in size where the answer is predicted; any non-finite output of the 48 text layers, the embedding and the final norm (forward hooks), any non-finite gradient at those outputs and in the adapter's weights by layer, the item's gradient norm, and the learning rate. Item 592 is also run by itself without a backward pass: with the step-70 adapter (twice), on the base model with the adapter disabled, and on the replayed weights. The card's sensors and the kernel's graphics-driver, PCIe and split-lock lines are logged each minute. No replayed weight is saved, served or tested.
+2. **Serving:** the step-70 adapter converted by llama.cpp's convert_lora_to_gguf.py and loaded with --lora beside the same Q5 build, with the first night's server settings (port 9932, context 32,768, one slot, the chat template from the file).
+3. **The test:** the served adapter on the held-out subset of -103 under the conditions of -104's baseline: the same runner and rubric, temperature 0, an 8,000-token limit, the answers with no verdict sent once more at 16,000. Scored by class by the phase 2 scorer beside the baseline, for the main run alone and again with the reruns merged.
+4. **The planted-error test of 2026-11-28-52,** both sets, on the served adapter, by the same script as the untrained Gemma's run of 2026-11-29, beside its 84 of 84 and 42 of 44.
+
+**Scope boundary:** RECORD.md and REGISTER.md, append only, on branch qwen3.8-27b-q6 at 897a7b3. Outside the repository: new files in the private reviewer folder and the Gemma folder of the adapter checks, the converted adapter, and the reviewer server on port 9932 while it runs.
+
+Out of scope: every file of the harness, including the runners, run unchanged; the labels, the split, the subsets and the planted-error items; the power cap, which reads 300 W, ROCm, the driver and GRUB; any new training run, any other adapter, and any evaluation on all 694 held-out items without the planner's word. Items, evidence, labels, the answers and the adapter stay off this branch.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at 897a7b3, equal to the remote; decision 2026-11-28-105. The record checker passes on it.
+- The untrained runs of -104, not run again. Main run: 14 of 57 faulty items caught, 4 of 57 sound items wrongly flagged. With the 16,000-token reruns put in: 15 caught, 4 wrongly flagged. Against these, the bar of -101 needs at least 20 caught and at most 6 wrongly flagged on the main run, and at least 21 and at most 6 with the reruns put in.
+- Training of -104: item 592 gave a loss that was not a number on the first item after step 74; the logged losses of items 560 to 591 were finite, from 0.0047 to 0.36. The adapters at steps 10 to 70 are finite in every tensor.
+- The model's final logits pass through a soft cap of 30 (final_logit_softcapping in its configuration, read), so a logit cannot exceed 30 in size; a loss that is not a number needs a non-finite value before the cap.
+- No llama-server, launcher or training process is running; the card is idle.
+
+**Prediction (outcome — planner):** the operator's outcome prediction, verbatim in 2026-11-28-101, item 4 and the paragraph after it, applied by 2026-11-28-105 to the step-70 adapter.
+
+**Prediction (mechanism — coder):**
+- **The replay.** The non-finite value does not reproduce. Item 592 alone gives a finite loss below 0.4 both with the step-70 adapter and with the adapter disabled, with its largest answer logit under 30 and no non-finite layer output. The replayed losses of items 560 to 567, which run on the step-70 weights before any update, match the logged ones to within 0.01; the later ones stay finite and near the logged ones; item 592 is finite. That would point to a transient fault in the original run (a kernel, the runtime or the card), not to the item, the data or the weights, and would not identify which. If it does reproduce, I expect it to appear first in one text layer's output on both the adapter and the base model, which would point to an overflow driven by the item itself in the 8-bit forward, independent of training. [inference]
+- **The test.** The served adapter answers with an empty thinking step and a short answer object, so no answer reaches the 8,000-token limit and nothing needs a rerun. It flags more sound items than the untrained model, because it was trained on one faulty item for every two supported ones. [inference]
+- **The planted-error test.** The verdicts fall below the untrained model's 84 of 84 and 42 of 44, because the adapter answers without thinking. The cross-domain rationale count falls to near zero of 28, because the trained answer cites evidence labels such as E3 and the scorer only matches cited lines of 6 or more characters found in each source. [inference]
+
+**Finish line:** The intent and its terminal committed and pushed, with check_record.py run through check_register.py; the replay log, the converted adapter, both runs' answers and the sensor and kernel logs in the private folders; the report to the planner in the form the task asks for.
+
+**Abort conditions:**
+- The converter cannot map the adapter's tensors, or the server cannot load it: stop, with no other serving route.
+- Any instability of the machine: a hang, a reset of the card, or a graphics-driver error in the kernel log.
+- Two failed attempts on one symptom.
+- The scan matching anything before a commit.
+- A non-finite loss in the replay ends the replay at that item, after its gradients are logged; the forward-only runs are kept. It does not stop the test, which runs on the step-70 adapter.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6, dispatched by the planner session under 2026-11-28-105. Next free ID 2026-11-28-107.
