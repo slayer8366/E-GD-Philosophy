@@ -8881,3 +8881,61 @@ Correction by the planner, stated to the operator before the choice: thought gen
 Unchanged: the training side of the split, the items and labels of -101, the 2:1 resampling with a seed per epoch, the matched held-out subset, the baseline of -104, and the bar as -101 records it.
 
 **Notes on authorship:** Written by the planner session (Claude Code, planning across the operator's Zynergy projects), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-110.
+
+---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-110
+
+**Timestamp:** 2026-12-03T00:43:31Z
+
+**Title:** The Gemma reviewer, fifth phase: the untrained model's agreeing thoughts on the training items, a new training run with those thoughts in the targets, and the test against the operator's bar
+
+**Change:**
+
+Under decision 2026-11-28-109, with -101, -103, -104, -107 and -108, and the planner's task for phase 5, all outside this repository except the record:
+
+1. **Thoughts.** Every distinct item of the two epoch files of -103 (506 items: 399 supported, 55 not supported, 52 contradicted) is sent to the untrained Q5 build, served as in -104's baseline (port 9932, context 32,768, one slot, the chat template from the file, the thinking channel open), with the runner's request body: its rubric and answer schema, the run's evidence and then the claim, 8,000 tokens. Attempt 1 at temperature 0 with the runner's seed 1. If its verdict is not the item's label exactly, or it gave none: up to 3 more attempts at temperature 0.7 with seeds 20261206, 20261207 and 20261208, in that order, stopping at the first exact match. Other sampling settings are the server's defaults, as in the baseline. The first thought whose verdict matches is kept. Items left without one keep phase 2's empty thought. Every attempt (thought, answer, verdict, token counts) is saved in the private folder. Counted by class and by the attempt whose thought was kept, with the items that kept none.
+2. **Targets.** The kept thought inside the thinking channel as the model's chat template renders a thinking turn (the opening of the channel, the thought, a line break, the end of the channel), then the answer object of -103, then the end of turn. Checked before training against the server's rendering of one item and against the untrained model's raw output on one item. The loss covers both the thought tokens and the answer tokens.
+3. **Training,** as -103 in all else: the same two epoch files, items and order, Gemma 4 12B at 8 bits, rank 8, alpha 16, q, k, v and o of the 48 text layers, gradient checkpointing, AdamW at 1e-4, accumulation over 8, 10 warmup steps then cosine, 81 optimiser steps, seed 1. The loss is the mean cross-entropy over the target tokens as in -103; the head and the final soft cap are applied in chunks of 256 positions under checkpointing so a long thought's logits are not held whole, checked against -103's loss on two items before generation. The adapter, the optimiser state and the scheduler state saved every 10 optimiser steps and at the end. The loss of every item written out, split into thought and answer.
+4. **Memory.** Before generation, a probe of the longest training prompt with filler thoughts of 4,000, 6,000 and 7,900 tokens, forward and backward, no update. Before training, the same on the longest real training sequences. If the longest does not fit, the run stops there and the options are reported, none built.
+5. **The test:** the final adapter converted by convert_lora_to_gguf.py and served with --lora beside the same Q5 build with the same settings, on the held-out subset of -103 as in -104's baseline (its runner, run as it is, at temperature 0 and 8,000 tokens; answers with no verdict sent once more at 16,000), scored by the phase 2 scorer beside the tables of -104 and -107.
+6. **The planted-error test of 2026-11-28-52,** both sets, on the served adapter, by the same script as -107.
+
+The card's temperatures, power and cap, the load, and the kernel's graphics-driver, PCIe and split-lock lines are logged each minute during generation, training and the test.
+
+**Scope boundary:** RECORD.md and REGISTER.md, append only, on branch qwen3.8-27b-q6 at df5205d. Outside the repository: new files in the private reviewer folder and the Gemma folder of the adapter checks, the thoughts, the adapter and its states, the converted adapter, and the reviewer server on port 9932 while it runs.
+
+Out of scope: every file of the harness, the runners included, which run unchanged; the labels, the split, the subsets and the planted-error items; the power cap (300 W), ROCm, the driver and GRUB; any other adapter; any evaluation on all 694 held-out items; resuming a stopped run without the planner's word. Items, evidence, labels, thoughts, answers and the adapter stay off this branch.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at df5205d, equal to the remote; decision 2026-11-28-109. The record checker passes on it.
+- The two epoch files are those of -103, unchanged (their hashes equal those of the phase 2 report). 642 epoch items.
+- The untrained runs of -104, not run again: main run 14 of 57 faulty items caught and 4 of 57 sound items wrongly flagged; with the reruns put in, 15 and 4. The bar of -101 therefore needs at least 20 caught and at most 6 wrongly flagged on the main run, and at least 21 and at most 6 with the reruns put in.
+- The untrained model's answers on the subset took a median of 1,712 predicted tokens (-104). The step-70 adapter of -107 wrote an empty thought on every item checked (-109).
+- Training of -104: 12.13 GB after load and 26.0 GB at the peak for sequences up to 15,479 tokens; the card holds about 31.9 GB. The longest training prompt is about 15,450 tokens.
+- No llama-server, training or logger process of this work is running; the card is idle; the power cap reads 300 W.
+
+**Prediction (outcome — planner):** the operator's outcome prediction, verbatim in 2026-11-28-101, item 4 and the paragraph after it, applied by 2026-11-28-109 to the adapter of this phase.
+
+**Prediction (mechanism — coder):**
+- **Thoughts.** Attempt 1 matches the label on about 80 to 90 percent of the supported items and on 10 to 25 percent of the faulty ones; the retries rescue about a third of the faulty items that fail at attempt 1. About half of the 107 faulty items, and under 10 percent of the supported, end with no agreeing thought. Generation takes 9 to 12 hours. [inference]
+- **Memory.** The filler probe at 7,900 tokens may not fit; the longest real training sequence fits, because a thought that reaches a verdict is shorter than the limit and the longest prompts are rare. [inference]
+- **Training.** The loss of the first items is well under phase 2's 2.8, because most target tokens are the model's own thought; the thought part falls little and the answer part falls as in phase 2; the loss stays finite. About 6 to 8 hours. [inference]
+- **The test.** The trained model writes a thought on nearly every held-out item, with a median length near the baseline's. It catches more faulty items than the baseline, from 15 to 19 on the main run, short of the 20 the bar needs, with 3 to 6 sound items wrongly flagged. The faulty side is where the thoughts are fewest, so it carries the least new signal. [inference]
+- **The planted-error test.** The verdicts come back near the untrained model's (at least 80 of 84 and 38 of 44), because the model thinks again; the cross-domain rationale count stays near 0 of 28, because the answer still cites evidence labels. [inference]
+- **If it fails.** A non-finite loss; the longest sequence not fitting; the converter or server unable to use the adapter; or the trained model wrongly flagging more than 6 sound items.
+
+**Finish line:** The intent and its terminal committed and pushed, with check_record.py run through check_register.py; the thoughts, the training log, the adapter states, the converted adapter, both runs' answers and the sensor and kernel logs in the private folders; the report to the planner in the form the task asks for.
+
+**Abort conditions:**
+- A non-finite loss or gradient norm: the run stops before any further update, the last saved state is kept, and nothing resumes without the planner's word.
+- The longest training sequence does not fit on the card: stop before training and report the options.
+- An epoch file differing from -103's.
+- The converter cannot map the adapter's tensors, or the server cannot load it: stop, with no other serving route.
+- Any instability of the machine: a hang, a reset of the card, or a graphics-driver error in the kernel log.
+- Two failed attempts on one symptom.
+- The scan matching anything before a commit.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6, dispatched by the planner session under 2026-11-28-109. Next free ID 2026-11-28-111.
