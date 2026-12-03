@@ -9013,3 +9013,25 @@ Decided beyond scope:
 - The target closes the thought with no line break, as the server renders it, where the intent described a line break taken from the template file.
 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6. The attempts, the kept thoughts, the probe and diagnosis logs and the sensor and kernel logs are in the private folders. Next free ID 2026-11-28-112.
+
+---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-112
+
+**Timestamp:** 2026-12-03T12:56:14Z
+
+**Title:** The operator: Gemma reviewer training paused; the card freed for the second night
+
+**Continues:** 2026-11-28-111, 2026-11-28-109
+
+**Notes:**
+
+Terminal -111 (the coding agent's report 5, private): thoughts were generated for all 506 epoch items, kept for 477 of 642 epoch items and for 62 of the 214 faulty ones; training did not start, because on the longest sequences, near the card's memory capacity, its results were wrong with the weights unchanged. The cause, and whether it also explains -104's non-finite loss, are not determined.
+
+Asked what follows, the operator chose, verbatim: "Pause Gemma; Night 2 (Recommended)": the result recorded as it stands, the card freed for the second night (Qwen self-review), the reviewer to be revisited with a smaller model or a design that fits (rejected: "Find the limit, then train capped", "Find the limit only").
+
+The bar of -101 stays untested by any adapter that thinks; the step-70 adapter's miss (-107) stands.
+
+**Notes on authorship:** Written by the planner session (Claude Code, planning across the operator's Zynergy projects), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-113.
