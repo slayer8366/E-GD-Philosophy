@@ -8855,3 +8855,29 @@ The planner's reading: the adapter was trained on an empty thought, and in -107 
 Asked about the sensor loop of phase 2 still running (reported in -107), the operator chose, verbatim: "Stop it (Recommended)". The planner stopped it; it had written only to two private log files.
 
 **Notes on authorship:** Written by the planner session (Claude Code, planning across the operator's Zynergy projects), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-109.
+
+---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-109
+
+**Timestamp:** 2026-12-03T00:37:51Z
+
+**Title:** The operator: no thinking-on test of the step-70 adapter exists; train again with the untrained model's agreeing thoughts in the targets
+
+**Continues:** 2026-11-28-108, 2026-11-28-107, 2026-11-28-101
+
+**Notes:**
+
+The check of -108 (the coding agent's report 4, private): with the thinking channel open and a prompt byte-identical to the baseline's, the step-70 adapter itself writes an empty thought as its first tokens, on all five items checked; the untrained model on the same server settings wrote a thought. So -107's test already had the channel open, and no test of this adapter with thinking on exists without building one. No intent was opened under -108.
+
+Asked which way to take, the operator chose, verbatim: "Train with thoughts (Recommended)": a new training run whose targets keep the untrained model's thoughts on the training items, with the optimizer state saved at each checkpoint (rejected: "Base thinks, adapter judges", "Reduced LoRA scale", "Stop Gemma; Night 2").
+
+Asked which thoughts go into the targets, given that the untrained model's thought often argues for the wrong verdict, the operator chose, verbatim: "Keep only agreeing thoughts (Recommended)": a thought is kept when its verdict matches the label; otherwise it is retried up to 3 times at a fixed temperature with a named seed; items whose thought never agrees are trained without a thought (rejected: "Keep every thought", "Hint the label, then think").
+
+Correction by the planner, stated to the operator before the choice: thought generation is about 8 hours or more (the baseline took 90 minutes for 114 items), not the 1.5 hours first quoted; with retries, about 10 to 12 hours, then about 6 hours of training and the test.
+
+Unchanged: the training side of the split, the items and labels of -101, the 2:1 resampling with a seed per epoch, the matched held-out subset, the baseline of -104, and the bar as -101 records it.
+
+**Notes on authorship:** Written by the planner session (Claude Code, planning across the operator's Zynergy projects), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-110.
