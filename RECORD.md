@@ -8755,3 +8755,79 @@ Out of scope: every file of the harness, including the runners, run unchanged; t
 - A non-finite loss in the replay ends the replay at that item, after its gradients are logged; the forward-only runs are kept. It does not stop the test, which runs on the step-70 adapter.
 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6, dispatched by the planner session under 2026-11-28-105. Next free ID 2026-11-28-107.
+
+---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-107
+
+**Timestamp:** 2026-12-03T00:04:27Z
+
+**Closes:** 2026-11-28-106
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6, each pushed:** c9e5872, the intent, committed before the replay began; this entry and the record check.
+
+**The replay, diagnosis only,** 2026-12-02 23:36 to 23:55Z. No replayed weight was saved, served or tested.
+- The optimiser state of phase 2 had not been saved. AdamW started fresh at step 70 and the schedule was moved to step 70; the learning rate at items 560, 568, 576, 584 and 592 equalled the logged one exactly.
+- **The non-finite value did not reproduce.** Item 592 by itself, with no backward pass: loss 0.047 with the step-70 adapter, the same value on a second run; 3.02 with the adapter disabled (the base model has not learned the answer form); 0.046 on the replayed weights. In the replay, item 592 gave 0.046 with finite gradients.
+- Items 560 to 567, run on the step-70 weights before any update, gave losses equal to the logged ones in every logged digit. Items 568 to 591, after the replayed updates, differed from the logged ones by at most 0.010. All 33 replayed losses were finite, from 0.0048 to 0.36.
+- No output of the 48 text layers, the embedding or the final norm was non-finite in any run; no gradient at those outputs or in the adapter's weights was non-finite. The largest layer output was 304 to 310 in size, always in layer 22, far inside the range of bf16.
+- The largest answer logit was 30.0 on every item, which is the soft cap: the model's logits saturate there in bf16, so the cap holds and a logit alone cannot give a loss that is not a number.
+- Gradient norm of single items 0.025 to 5.5; of the accumulated steps 71 to 74, 2.2, 4.6, 5.9 and 2.8. Card memory peak 24.1 GB.
+- **The split-lock trap is not specific to the failure.** The replay's process took one split-lock trap in the second it exited normally, at the same code offset (low bits 2499c) as the training process's trap in the second of its non-finite stop. All 18 split-lock traps of this boot share that offset, one for each Python process, 16 of them in the morning's card check and memory probes. In both the training and the replay the trap came in the second the process exited, so the trap of -104 marks the exit, not the cause [inference for the training process].
+- **What it points to.** The item, the data and the step-70 weights do not produce a non-finite value, and the computation reproduces bit for bit up to step 70. Two causes remain, and the replay cannot tell them apart: the exact weights after steps 71 to 74, which needed the lost optimiser state; or a transient fault in the original run. A fresh AdamW moves each weight by about the learning rate on its first step, as large as or larger than the moves of a warmed-up one, and those weights stayed finite on item 592 [inference]; that weighs against the first cause, not conclusively.
+- The card during the replay (18 samples): edge 36 to 78 °C, junction 37 to 104 °C, memory 36 to 90 °C, driver power average 34 to 387 W against a cap that read 300 W before and after. No graphics-driver or PCIe line in the kernel log. The machine stayed up.
+
+**Serving.** convert_lora_to_gguf.py with the base snapshot turned the step-70 adapter into a gemma4 GGUF file of 368 tensors with alpha 16; its B matrices equal the trained ones within f16 rounding and every tensor is finite. The server loaded it with --lora beside the same Q5 build and the first night's settings, and listed it at scale 1.0.
+
+**The test** on the held-out subset of -103, under the conditions of -104's baseline, 2026-12-02 23:55 to 2026-12-03 00:00Z:
+
+| | Faulty | Caught | Missed | No verdict | Sound | Passed | Wrongly flagged | No verdict |
+|---|---|---|---|---|---|---|---|---|
+| Baseline, main run | 57 | 14 | 39 | 4 | 57 | 47 | 4 | 6 |
+| Baseline, reruns put in | 57 | 15 | 40 | 2 | 57 | 49 | 4 | 4 |
+| Step 70, main run | 57 | 13 | 44 | 0 | 57 | 54 | 3 | 0 |
+| Step 70, bare entries | 10 | 4 | 6 | 0 | 3 | 1 | 2 | 0 |
+| Step 70, full sentences | 47 | 9 | 38 | 0 | 54 | 53 | 1 | 0 |
+
+- No answer reached the 8,000-token limit, so there was nothing to rerun and the merged line equals the main run. Median 36 predicted tokens; 268 seconds for 114 items against 5,372 for the baseline.
+- Every answer had the trained form: an empty reason, a list of evidence labels, a verdict. 98 of 114 verdicts were supported.
+- Of the faulty items, 6 were caught by both models, 9 by the baseline only and 7 by the adapter only. Exactly right labels: 59 against the baseline's 56.
+- **Against the bar of 2026-11-28-101:** on the main runs, caught 14 to 13 and wrongly flagged 4 to 3; with the reruns put in, caught 15 to 13 and wrongly flagged 4 to 3. **Not met** on either count; the catch count fell.
+- The card during the test (5 samples): edge 59 to 72 °C, junction 60 to 101 °C, power 19 to 314 W; no kernel line.
+
+**The planted-error test of 2026-11-28-52** on the step-70 adapter, by the same script and server settings as the untrained Gemma's run of 2026-11-29:
+- Single-output set: 80 of 84 right (untrained 84), 47 of 48 faulty caught (48), 3 of 36 sound wrongly flagged (0), none unreadable.
+- Cross-domain set: 31 of 44 right (untrained 42), 30 of 30 faulty caught (30), 6 of 14 sound wrongly flagged (0), none unreadable. Verdict right with a rationale drawing on both outputs: 0 of 28 (untrained 27).
+
+The coder's predictions, scored:
+
+1. "The replay": held on the main points. The value did not reproduce; items 560 to 567 matched; the later items stayed finite and near; item 592 was finite; no layer output was non-finite. Two details failed: the base model's loss on item 592 was 3.02, not below 0.4, and the largest answer logit reached the cap of 30 instead of staying under it.
+2. "The test": held on the token limit (none reached). Failed on flagging: the adapter flagged 3 sound items, one fewer than the untrained model's 4.
+3. "The planted-error test": held. The verdicts fell to 80 of 84 and 31 of 44, and the cross-domain rationale count to 0 of 28.
+
+The operator's outcome prediction (2026-11-28-101), applied to the step-70 adapter: not met.
+
+Confirmed against inferred:
+- Confirmed by running and reading: every replay figure, the conversion and its comparison with the safetensors, the served adapter's listing, the test and planted-test counts, the sensors and kernel lines, the split-lock lines.
+- Inferred: that a fresh optimiser's first moves are at least as large as the lost ones, and so that the lost weights are the less likely cause.
+
+Could not determine: which of the two remaining causes produced the non-finite loss of -104.
+
+Premises that were wrong: my mechanism prediction expected the answer logits to stay under the cap; they sit on it.
+
+Decided beyond scope:
+- Running item 592 a second time on the step-70 adapter and once more on the replayed weights.
+- Adding split-lock lines to the kernel log filter of the replay.
+- Comparing the converted file's tensors with the safetensors before serving.
+
+**Deviations:**
+- A sensor logger left by phase 2's second rerun was still running and still appending to the baseline's sensor and kernel logs. The figures of -104 hold when those files are cut to the baseline's own window. My attempt to stop it was refused by the session's permission check; it is left for the operator.
+- The planted-error test logs no sensors, as in 2026-11-29.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6. The replay log, the converted adapter, the answers and the sensor and kernel logs are in the private folders. The step-70 adapter missed the bar; under 2026-11-28-105 that is a result for that adapter only, and the difference in thinking between the untrained runs and the trained target still stands. Next free ID 2026-11-28-108.
