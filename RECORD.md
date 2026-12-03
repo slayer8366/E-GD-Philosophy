@@ -8939,3 +8939,77 @@ Out of scope: every file of the harness, the runners included, which run unchang
 - The scan matching anything before a commit.
 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6, dispatched by the planner session under 2026-11-28-109. Next free ID 2026-11-28-111.
+
+---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-111
+
+**Timestamp:** 2026-12-03T12:39:50Z
+
+**Closes:** 2026-11-28-110
+
+**Outcome:** partial
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6, each pushed:** 54a8725, the intent, committed before any generation; this entry and the record check.
+
+**Thoughts,** 2026-12-03 00:50 to 12:23Z, the untrained Q5 build served as in -104's baseline (template hashes on five held-out items equal to those of -108's check):
+- 856 attempts on the 506 distinct epoch items: 506 at temperature 0 and seed 1, then 143, 111 and 96 at temperature 0.7 with seeds 20261206, 20261207 and 20261208. 56 attempts stopped at the 8,000-token limit. Every attempt is saved in the private folder.
+- Kept thought, by the attempt that gave it, distinct items:
+
+| | Items | Attempt 1 | 2 | 3 | 4 | None |
+|---|---|---|---|---|---|---|
+| Supported | 399 | 350 | 22 | 8 | 6 | 13 |
+| Not supported | 55 | 8 | 5 | 2 | 0 | 40 |
+| Contradicted | 52 | 5 | 5 | 5 | 1 | 36 |
+| All | 506 | 363 | 32 | 15 | 7 | 89 |
+
+- Over the 642 epoch items: 477 with a kept thought, 165 with the empty one; of the 214 faulty epoch items, 62 with a thought. Kept thoughts: a median of 1,431 predicted tokens, the longest 7,863.
+- Prompt processing from a cold cache and from a cached prefix gave different thoughts at temperature 0 on the one item compared (they part after about 970 characters); two cached repeats were identical to each other.
+
+**Targets.** The server's rendering of a thinking turn has no line break before the end of the channel, unlike the template file in the model snapshot; the untrained model's raw tokens end their thought the same way. On one item the server's rendering of the conversation with the thought and the answer equals the training text exactly, save the end-of-turn token, which the server leaves open on a final turn and the target keeps as in -103. The tokenizer's prompt equals the server's on three items, save the start token the server adds when tokenizing; the token counts agree.
+
+**The chunked loss** equals -103's loss on two items to six decimal places.
+
+**Memory and correctness,** on the idle card, no update, adapter fresh:
+- Filler probe: the longest prompt plus 4,000 filler tokens (19,480 in all) fit at a peak of 29.73 GB; plus 6,000 (21,480) ran out of memory.
+- The longest real sequences (17,792 to 19,602 tokens) fit, the longest at a peak of 29.85 GB of 31.86.
+- **The computation at these lengths was not correct.** On the first pass over the four longest, three losses were not a number. A diagnosis run on the same four in reverse order gave, for one item, 0.151 without gradients and 46.5 on the gradient pass with the weights unchanged; on the others, losses not a number without gradients, with -103's unchunked loss showing non-finite values at the output of the embedding lookup, and gradient-pass losses of 27.7, 21.1 and not a number. The allocator logged failed memory mappings in two of the three runs, and the kernel logged the graphics driver's memory-restore workers as busy during the real probe; no graphics-driver error, reset or hang.
+- 15 epoch items exceed 15,500 tokens (8 contradicted, 7 supported, all with a kept thought), 7 exceed 16,000, 4 exceed 18,000. -103's training peaked at 26.0 GB and -107's replay, at 24.1 GB, reproduced exactly.
+
+**Stopped there.** The task's limit on two failed attempts on one symptom, and the intent's abort on a sequence that cannot be trained on the card, both apply. No training run was started; no adapter was trained, converted, served or tested.
+
+- The card during generation (693 samples): edge 34 to 79 °C, junction 35 to 102 °C, memory 32 to 94 °C, the driver's power average 16 to 378 W, above 310 W in 176 samples, against a cap that read 300 W throughout. During the probes: junction up to 108 °C, power up to 367 W.
+- The kernel: 14 correctable PCIe errors at the physical layer on the Thunderbolt controller's root port, as on every boot; the driver's busy-worker notices during the probes; three split-lock traps, each in the second a Python process exited, at the offset of -107. The machine stayed up.
+- Other load: the one-minute load average was above 4 in 90 of 693 generation samples, between 01:09 and 03:56Z, peaking at 48, while the operator's builds ran.
+
+The coder's predictions, scored:
+
+1. "Thoughts": held on attempt 1 (88 percent of supported, 12 percent of faulty), on supported items left without a thought (3 percent) and on the time (11.5 hours). Failed on the faulty side: the retries rescued 18 of the 94 faulty items that failed at attempt 1, not a third, and 76 of 107 faulty items kept no thought, not about half.
+2. "Memory": held; the filler probe failed already at 6,000 tokens, and the longest real sequence fit in memory. Its premise that fitting is enough was wrong: the results at that size were not correct.
+3. "Training", "The test", "The planted-error test": not reached.
+
+The operator's outcome prediction (2026-11-28-101), applied by 2026-11-28-109: not tested.
+
+Confirmed against inferred:
+- Confirmed by running and reading: the attempt counts and kept thoughts, the rendering and prompt checks, the loss equivalence, the memory peaks, the non-finite and inconsistent losses, the lengths, the sensors and kernel lines.
+- Inferred: that the wrong results come from the card's memory handling near its capacity; that phase 2's non-finite loss of -104 had the same cause. Neither is shown.
+
+Could not determine: why the computation goes wrong at these lengths, and the length or memory level below which it stays correct.
+
+Premises that were wrong: that a sequence which fits in the card's memory is computed correctly.
+
+Decided beyond scope:
+- The filler probe and the loss check before generation.
+- The diagnosis run after the first real probe, and the length count on the processor.
+- Checking the tokenizer's prompt against the server's.
+
+**Deferred:** training, conversion, the test against the operator's bar and the planted-error test. The kept thoughts stand ready. How to proceed is for the planner and the operator: options are in the coder's report to the planner.
+
+**Deviations:**
+- The target closes the thought with no line break, as the server renders it, where the intent described a line break taken from the template file.
+
+**Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6. The attempts, the kept thoughts, the probe and diagnosis logs and the sensor and kernel logs are in the private folders. Next free ID 2026-11-28-112.
