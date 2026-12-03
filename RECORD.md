@@ -8831,3 +8831,27 @@ Decided beyond scope:
 - The planted-error test logs no sensors, as in 2026-11-29.
 
 **Notes:** Written by the coding agent on the rig (Claude Code), by a heredoc append, on branch qwen3.8-27b-q6. The replay log, the converted adapter, the answers and the sensor and kernel logs are in the private folders. The step-70 adapter missed the bar; under 2026-11-28-105 that is a result for that adapter only, and the difference in thinking between the untrained runs and the trained target still stands. Next free ID 2026-11-28-108.
+
+---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-108
+
+**Timestamp:** 2026-12-03T00:09:22Z
+
+**Title:** The operator: test the step-70 adapter with thinking left on; the stray sensor logger of phase 2 stopped
+
+**Continues:** 2026-11-28-107, 2026-11-28-105
+
+**Notes:**
+
+Asked what follows terminal -107 (the step-70 adapter missed the bar on both counts), the operator chose, verbatim: "Test with thinking on". The option as offered: the same step-70 adapter, served with thinking left on, scored against the same bar; it tests the first suspect named in -104 without retraining. Rejected: "Pause; free the card for Night 2", "Train again", "Rethink the design".
+
+The bar and the baseline are unchanged: -101's outcome prediction as recorded there, and the untrained runs of -104.
+
+The planner's reading: the adapter was trained on an empty thought, and in -107 it answered in a median of 36 tokens. Whether it thinks at all when the thinking channel is open is the first thing to establish; if it closes the thought at once under the baseline's own settings, no test of "thinking on" exists without a new mechanism, and that comes back to the operator before any is built.
+
+Asked about the sensor loop of phase 2 still running (reported in -107), the operator chose, verbatim: "Stop it (Recommended)". The planner stopped it; it had written only to two private log files.
+
+**Notes on authorship:** Written by the planner session (Claude Code, planning across the operator's Zynergy projects), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-109.
