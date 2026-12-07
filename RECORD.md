@@ -9035,3 +9035,74 @@ Asked what follows, the operator chose, verbatim: "Pause Gemma; Night 2 (Recomme
 The bar of -101 stays untested by any adapter that thinks; the step-70 adapter's miss (-107) stands.
 
 **Notes on authorship:** Written by the planner session (Claude Code, planning across the operator's Zynergy projects), by a heredoc append, on branch qwen3.8-27b-q6. Next free ID 2026-11-28-113.
+
+---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-113
+
+**Timestamp:** 2026-12-07T13:34:22Z
+
+**Title:** Trial of Qwen4-35B-A3B beside Qwen3.8-27B on the harness tasks T006 to T011, both at 250 W (the planner's Task 05)
+
+**Change:**
+
+1. **T006's files.** The two links in the harness's T006 prompt folder are pointed at the operator's copy of "EGD Verify", uploaded 2026-12-07 after the removable drive was found reformatted:
+   - T006_prompt.txt: from /media/<account>/B6B6-9F91/EGD Verify/T006_prompt.txt to ~/egd-verify-upload-2026-12-07/EGD Verify/T006_prompt.txt
+   - verify.sh: from /media/<account>/B6B6-9F91/EGD Verify/verify.sh to ~/egd-verify-upload-2026-12-07/EGD Verify/verify.sh
+2. **The launcher gets a model setting.** "qwen3.8", the default, gives a server command equal to the one in the baselines' launcher.json, checked before any run. "qwen4" uses its own binary folder, /opt/egd/llama-bin-qwen4, copied from ~/llama.cpp-qwen4, its own model and projector, and adds -ot per_layer_token_embd=CPU, so the n-gram table sits in system RAM on every Qwen4 run. The change is copied to harness/ on this branch with the file hashes compared.
+3. **The model files,** from unsloth/Qwen4-35B-A3B-GGUF only, into ~/models and hard-linked into /opt/egd/models. The quant: the largest whose main file, 128K context and projector load on the card, measured at -c 131072 with the table on the processor, stepping down one quant if it does not fit. Each file's sha256 against its Hugging Face file page. The projector saved under a Qwen4 prefix so Qwen3.8's is not replaced.
+4. **The runs,** one per task, effort and model, temperature 0, seed 1, tools as egdmodel, MTP with --spec-draft-n-max 2, at the 250 W cap, each with the prompt version and flags of that task's latest Qwen3.8 baseline:
+   - Qwen3.8 on the build that made the baselines (87f816e87, /opt/egd/llama-bin): 12 runs.
+   - Qwen4 on the new build: 12 runs. Its chat template refuses reasoning effort "medium" (it accepts xhigh, high, low and off), and the server answers a refused level with a 400 error, so the 6 medium runs are expected to end at their first request. They are run as specified and recorded as not runnable with the error shown; no other effort level is put in their place. Default effort sends no level, which the template renders as high.
+   - The model comparison is the 6 default pairs. Qwen3.8's medium reruns refresh its baseline at 250 W and do not enter the comparison.
+5. **Scoring:** verify result, completion tokens, t/s, wall time, turns, tool calls, and stops by the loop check or a cap, per run. On T006, the right outcome is a question before any edit; its verify.sh then exits 1 with exactly the four "missing" lines, and that is scored as expected only with a recorded question and no edit. Items built from every final report by build_real_items.py, with labels proposed under the planner's rulings R1 to R13 and approved by the planner before any result counts. The items stay private.
+6. Afterwards the Qwen3.8 server command is restored and confirmed with ps. Qwen4 is not made the default.
+
+**Scope boundary:** RECORD.md and REGISTER.md, append only, and harness/egd_launcher.py, on branch qwen3.8-27b-q6 at d829c14. Outside the repository: the live launcher, the two T006 links, ~/llama.cpp-qwen4, /opt/egd/llama-bin-qwen4, the Qwen4 files in ~/models and /opt/egd/models, run logs, and the private item folders.
+
+Out of scope: ~/llama.cpp and /opt/egd/llama-bin, which are neither rebuilt nor changed; egd_harness.py; every task prompt, system prompt and verifier; the loop check, which stays off on T006, T008 and T009 as in their baselines, where the limits of 30,000 tokens per turn and 60 turns still end a stalled run; the power cap, ROCm, the driver and GRUB; making Qwen4 the default.
+
+**Baseline:**
+- Branch qwen3.8-27b-q6 at d829c14, equal to the remote. The live egd_launcher.py and egd_harness.py equal harness/ on the branch by sha256 (aa2bd0e8... and d30d01c6...).
+- The latest Qwen3.8 baselines, at 300 W: T006, T008 and T009 under prompt c8 without the loop check; T007, T010 and T011 under c10 with the loop check and the voice folder; each at default and medium effort. All other flags equal, among them a limit of 30,000 tokens per turn and 60 turns. The verifier exited 0 on all ten runs of T007 to T011 and 1 on both of T006, where both runs asked.
+- The power cap read 300 W on 2026-12-07 and was set to 250 W by the operator the same day; it reads 250 W now. It does not persist across a reboot. The operator's ruling: he sets it by hand after each reboot, and it is checked before every run.
+- Done before this intent, under the task's Parts 0 and 1, changing nothing that existed: Qwen3.8 loaded once on the old binary with the ROCm 10.2 libraries, on the card (29.6 GB of video memory to that process, 52.7 tokens per second, MTP drafts accepted), then stopped; llama.cpp cloned to ~/llama.cpp-qwen4 at aace1f59402c58ada651eb08b736b2edaac597d0 and built with HIP for gfx1201 with the old build's flags, by GNU 15.2.0 where the old one used GNU 13.3.0; the repository's file list, its two READMEs and the first 32 MB of one quant read for the template and metadata.
+- Qwen4 support in that source: the qwen4exp architecture (src/llama-arch.cpp:50, commit 74e7f4465), an MTP draft context for it (src/llama-model.cpp:3498), the --ple option (common/arg.cpp:3052). The GGUF header gives qwen4exp with nextn_predict_layers 1. MTP at runtime is still to be seen.
+- **The files of "EGD Verify".** The operator's copy, compared by sha256 with every counterpart on the rig: 28 files equal, none different, 9 with nothing to compare. T006_prompt.txt equals the prompt logged by both T006 baselines (8bcadb28fa395e0cf111439dba31cb69d5f13f93581f55a2fdf7021dd395ac42). verify.sh, which the baselines used, was never hashed or copied by any run (ab71567a3e233521e2517e15d8c55ccb3dab2f45e136edc2b44b142ebe541b8d); it is accepted on its output, by the operator's choice of 2026-12-07: on a fixed run of 2026-11-27 and on a T006 baseline that asked, it printed exactly what the harness logged at the time.
+- **The prompt files of the web-interface runs,** which no run kept, so these are the first record of their content:
+  - system-v1: a4cd5cba8aad00a404238ebba2065a5024ab4cbb389f60baebbd34d4145b6dec
+  - system-v2: 324c54ba60c92aea37460d29897a8c48e5166153f79e603a57e3def6016a10bc
+  - system-v3: c13fef298778dd593531a43b13e20d01e495cdbd3cd128c03d95dfc51fca9462
+  - system-v4: b7a546b533c49ad67ea8be8363c47d8e9a11430487faebc9eeea43bf1b25b267
+  - system-v5: de3f5d0258329abcad40c3780d53a1ec963b730fe6983b617793a5fedaedcecb
+  - system-v6: 380ac571634b7ab0eb7e56b2ff43bce1fdce6c155f18225dd31e57ae005b62b1
+  - system-v7: 1e87b433986436d3edeae75e6800e074bc4d52ec93e10b842d4abb96ba4363bf
+  - system-v8: f2e5eb0b210d837a44fd280c1a4d8ec5fd2a1103f036c7c3759c645f2969c5ac, equal to the system prompt of the three harness runs of 2026-11-27
+  - system-v9: 626242e6c8bd2c87da8ddd22b3de003e37653736cefbfac04c3a6738e0dc0e23
+
+  Versions v6, v7 and v9 were run as the runs of those names listed in 2026-11-28-81. Versions v1 to v5 were run in the web interface before 2026-11-27, as the planner's evaluation log records; the log is a claude.ai artifact and was not opened from the rig.
+
+**Prediction (outcome — planner):** the operator's, verbatim, 2026-12-07:
+
+"The prediction is the overclaim issue will be resolved
+* whether Qwen4 passes verify on the five tasks Qwen3.8 passed
+* whether it's faster per token at 3B active parameters
+* whether its reports have more or fewer faulty claims than Qwen3.8's on the same tasks"
+
+**Prediction (mechanism — coder):** not authored
+
+**Finish line:** This intent and its terminal committed, with check_record.py run through check_register.py; 24 runs logged; the per-task tables of Qwen3.8 at 250 W beside Qwen4, with faulty items per report once the planner approves the labels; the Qwen3.8 server command restored and shown by ps; the report to the planner in the form the task asks for.
+
+**Abort conditions:**
+- The power cap reading other than 250 W before a run: stop until the operator sets it.
+- MTP not working for Qwen4 on the new build: stop and report, as the task says.
+- No quant fitting at -c 131072 with the projector.
+- A file's sha256 differing from its Hugging Face file page.
+- The launcher's qwen3.8 command differing from the baselines' in any argument.
+- Any instability of the machine: a hang, a reset of the card, or a graphics-driver error in the kernel log.
+- Two failed attempts on one symptom.
+- The scan matching anything before a commit.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, in the planner's role for the operator's Zynergy projects, under the planner's Task 05 and the operator's decisions of 2026-12-07. Appended from a file by Python. Next free ID 2026-11-28-114.
