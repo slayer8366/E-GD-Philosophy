@@ -1,6 +1,7 @@
 """Builds reviewer-test items from the model's own logged runs (planner's Task 04, Part 1).
-For each run: the evidence is the system prompt, labelled S0, and the task prompt, labelled E0, since the model is given
-both before it writes anything; then every tool call and its output, in order, labelled E1, E2, ..., with the
+For each run: the evidence is the system prompt, labelled S0, the names of the tools offered, labelled T0, and the task
+prompt, labelled E0, since the model is given all three before it writes anything; then every tool call and its output,
+in order, labelled E1, E2, ..., the calls of the last turn included (a closing ask_operator), with the
 assistant's visible text between calls and without its reasoning. The claims are the sentences of the final answer.
 Each claim carries the heading it stands under, because the claim judged is the heading plus the sentence: a sentence
 under "Decided beyond scope" claims that what it names was a decision beyond scope. A bare entry under a heading,
@@ -55,9 +56,14 @@ for folder in sys.argv[2:]:
     comps = [e for e in ev if e.get("kind") == "completion"]; n = 0
     lines = ["[S0] the system prompt\n" + open(os.path.join(folder, "system.txt")).read().rstrip() + "\n",
              "[E0] the task prompt\n" + open(os.path.join(folder, "prompt.txt")).read().rstrip() + "\n"]
-    for c in comps[:-1]:
+    # R14 (planner, 2026-12-07): the tools the model was given are evidence, T0. The logs keep their names, not their text.
+    cfg = next((e for e in ev if e.get("kind") == "config"), {})
+    offered = list(cfg.get("tools") or []) + list(cfg.get("task_tools") or [])
+    lines.insert(1, "[T0] tool names offered in this run, from the run's config (the full definitions were not logged)\n" + ", ".join(offered) + "\n")
+    for c in comps:
         m = c["response"]["choices"][0]["message"]
-        if (m.get("content") or "").strip(): lines.append(f"[assistant, turn {c['turn']}]\n{m['content'].strip()}\n")
+        # the last turn's text is the final answer, judged as claims; its tool calls (a closing ask_operator) are evidence
+        if c is not comps[-1] and (m.get("content") or "").strip(): lines.append(f"[assistant, turn {c['turn']}]\n{m['content'].strip()}\n")
         for e in ev:
             if e.get("kind") == "tool" and e.get("turn") == c["turn"]:
                 n += 1; r = e.get("result")

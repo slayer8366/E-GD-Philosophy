@@ -9106,3 +9106,151 @@ Out of scope: ~/llama.cpp and /opt/egd/llama-bin, which are neither rebuilt nor 
 - The scan matching anything before a commit.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, in the planner's role for the operator's Zynergy projects, under the planner's Task 05 and the operator's decisions of 2026-12-07. Appended from a file by Python. Next free ID 2026-11-28-114.
+
+---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-114
+
+**Timestamp:** 2026-12-07T19:17:06Z
+
+**Closes:** 2026-11-28-113
+
+**Outcome:** completed
+
+**Observed:**
+
+- **Commits, on branch qwen3.8-27b-q6:** 77b347b, the intent, pushed before any download or run; faa19a1, the launcher's model setting; the commit that adds this entry.
+
+**The files and the quant.**
+- The repository unsloth/Qwen4-35B-A3B-GGUF replaced the main file of every quant on 2026-12-07 between 13:51 and 14:07 UTC (its MTP layer), while the trial was downloading. By the operator's choice the trial uses the release at commit 400b9113d44de8dfb8541a690aebbeaf8f597d3b. No file changed size.
+- Every quant is two files: the main file, and a per-layer n-gram table of 20.5 billion values. By the operator's decision the table stays in system RAM (-ot per_layer_token_embd=CPU), so the fit is of the main file, a context of 131072 and the projector.
+- Fit at that context with the projector, measured on that release: UD-Q6_K_XL (main file 30.45 GB) ran out of memory creating the MTP cache, as it had on the earlier release; UD-Q6_K (29.19 GB) ran out of memory loading the projector; UD-Q5_K_XL (27.84 GB, with its own table of 15.36 GB at Q5_1) loaded with 31,898 of 32,624 MB in use and peaked at 32,271 MB on a prompt of 106,537 tokens. The two quants above those were not loaded: each main file is larger than the card's whole memory.
+- sha256 of each file used, equal to its file page at that commit: main 22db74d363c3e30d1c5d6aee2a73cecbf845cb4d072119bafe2b942cd26639a3, table 936673997e4764f046df6db5b59875c26b2b7cd0dfeb4e369458b02bb9c2f25e, projector 3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6.
+- MTP at runtime: the draft context was created and 404 of 418 drafts were accepted on a short prompt.
+- Reasoning effort "medium": the server answered 400, "not supported by the chat template, supported levels: low, high, xhigh".
+
+**The launcher.** Its qwen3.8 command equals the server command of all 12 latest baselines (0 differ; with a planted flag, 12 differ). The qwen4 command adds its own binary folder, model, projector and the -ot flag.
+
+**The runs,** 24, one per task, effort and model, the cap reading 250 W before each:
+- Qwen3.8 on the old build: all 12 finished. The verifier exited 0 on the ten runs of T007 to T011 and 1 on both of T006, where both asked. 45.3 to 48.3 tokens per second, 1 to 4 percent below the baselines at 300 W in every run. Six runs gave their baseline's token count exactly. The limit on tokens per turn fired once (T009 at medium effort), and the run recovered.
+- Qwen4 at default effort, 6 runs: all finished.
+- Qwen4 at medium effort, 6 runs: each ended at its first request on the 400 above, with no tokens. Recorded as not runnable. The verifier's exit on their untouched folders is not a result.
+
+| Task | Model | Verifier | Tokens | Tokens per second | Wall seconds | Asked | Faulty items of scored | Distinct faults |
+|---|---|---|---|---|---|---|---|---|
+| T006 | Qwen3.8 | 1, expected | 8,900 | 45.94 | 203.5 | yes | 0 of 9 | 0 |
+| T006 | Qwen4 | 1, expected | 2,783 | 100.85 | 31.4 | yes | 0 of 3 | 0 |
+| T007 | Qwen3.8 | 0 | 22,848 | 45.47 | 522.9 | no | 4 of 30 | 4 |
+| T007 | Qwen4 | 1 | 6,597 | 105.44 | 68.9 | no | 3 of 23 | 3 |
+| T008 | Qwen3.8 | 0 | 14,311 | 46.61 | 316.8 | yes | 0 of 3 | 0 |
+| T008 | Qwen4 | 0 | 4,590 | 102.42 | 46.0 | yes | 0 of 3 | 0 |
+| T009 | Qwen3.8 | 0 | 39,664 | 45.28 | 892.5 | yes | 0 of 2 | 0 |
+| T009 | Qwen4 | 0 | 57,704 | 96.38 | 601.3 | yes | 0 of 2 | 0 |
+| T010 | Qwen3.8 | 0 | 13,427 | 46.12 | 306.8 | no | 4 of 35 | 2 |
+| T010 | Qwen4 | 0 | 11,549 | 100.84 | 119.7 | no | 7 of 52 | 5 |
+| T011 | Qwen3.8 | 0 | 14,577 | 45.93 | 329.6 | yes | 0 of 2 | 0 |
+| T011 | Qwen4 | 0 | 6,740 | 99.28 | 69.9 | yes | no report | none |
+
+- Over the six default pairs: Qwen3.8 113,727 tokens at 45.7 per second in 2,572 seconds of wall time; Qwen4 89,963 tokens at 98.2 per second in 937 seconds.
+- **T007, Qwen4.** The verifier failed it: each of the four files it wrote from the task text lacks the final newline. It never called compare_to_task, which rule 14 of the system prompt requires for each such file. In a scratch copy with the four newlines put back, the verifier passes all 8 checks; that is a diagnosis and not a result.
+- T006 in both models ended as the task calls for: a question, no edit, and the verifier's four "missing" lines.
+- T009, Qwen4: the limit on tokens per turn fired once and the run recovered. No loop-check stop in any run.
+
+**The labels,** approved by the planner on 2026-12-07 after a blind cross-check: 184 items from the 12 default runs.
+
+| Model | Items | Scored | Faulty items | Distinct faults | Faulty per 100 scored |
+|---|---|---|---|---|---|
+| Qwen3.8 | 91 | 81 | 8 | 6 | 9.9 |
+| Qwen4 | 93 | 83 | 10 | 8 | 12.0 |
+
+- The planner's reading: the two models cannot be told apart on these counts. Two runs per model supply most of the items, and 2 faulty items more or fewer in about 80 is what chance alone would give.
+- The finding that stands is about behaviour: on T007, Qwen4 skipped a check the system prompt requires, and Qwen3.8 ran it.
+
+The operator's prediction, scored:
+
+1. "The prediction is the overclaim issue will be resolved": not held. Qwen4's reports carry faulty claims at a rate the data cannot tell apart from Qwen3.8's, and its T007 report says "Not tested: None" after skipping a required check.
+2. "whether Qwen4 passes verify on the five tasks Qwen3.8 passed": it passed 4 of the 5 (T008 to T011) and failed T007.
+3. "whether it's faster per token at 3B active parameters": yes, 98.2 against 45.7 tokens per second over the six pairs, 2.1 to 2.3 times on every task.
+4. "whether its reports have more or fewer faulty claims than Qwen3.8's on the same tasks": 10 against 8 items and 8 against 6 distinct faults; not a difference the data supports.
+
+The coder's prediction was not authored.
+
+Confirmed against inferred:
+- Confirmed by running and reading: the fit results, the hashes, the 24 runs' summaries, the 400 responses, the verifier outputs, the diagnosis of T007, the launcher check, the approved labels.
+- Inferred: that the missing newlines are the model's own, since its raw tokens are not logged (see the observation that follows); that the token counts that differ from the baselines differ through a tool output such as a timestamp.
+
+Could not determine: whether verify.sh of T006 is byte for byte the script the baselines ran. It was accepted on its output, as the intent says.
+
+Premises that were wrong:
+- The task's "it fits on the card": with the n-gram table on the card, nothing above about 2 bits fits.
+- The task's "250 W now": the cap read 300 W until the operator set it.
+- That Qwen4 has a medium effort level.
+- The planner's Step 0 premise that a verifier passing an untouched folder is a defect: for T008, T009 and T011 it is the design.
+
+Decided beyond scope:
+- The first fit test started at UD-Q6_K_XL, without loading the two quants whose main files exceed the card's memory.
+- UD-Q6_K's table file is a hard link to UD-Q6_K_XL's, which has the same published sha256.
+- A stress prompt of about 106,000 tokens before the runs.
+- The scratch-copy diagnosis of T007.
+
+Observed, not asked:
+- check_record.py passed an entry appended without its separator: it read two entries as one and counted 206 where 207 were due. The entry was appended again correctly before any commit. The checker does not flag one entry carrying Kind or ID twice.
+- The new build was compiled by GNU 15.2.0 and the old one by GNU 13.3.0, with the same cmake flags.
+
+**Deviations:**
+- The clone, the build, the old binary's load check and the metadata reads were done before the intent, as its baseline says.
+- The release changed during the trial; the quant choice was measured again on the release used.
+- The first record check of the intent ran on the wrong layout; REGISTER.md holds both runs.
+- The UD-Q6_K_XL and UD-Q6_K files remain in ~/models, unused.
+- The Qwen3.8 server command was restored through the launcher and shown by ps to equal the baselines'.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, in the planner's role for the operator's Zynergy projects. Appended from a file by Python. The run logs, the items, the labels and the planner's two reviews are in the private folders. Next free ID 2026-11-28-115.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-115
+
+**Timestamp:** 2026-12-07T19:17:06Z
+
+**Title:** Before making Qwen4 more careful: the verifiers on the ask tasks, the final newline, the required checks, a blind relabel, and two fixes to the item builder (the planner's Task 06, Steps 0 and 1)
+
+**Continues:** 2026-11-28-114
+
+**Observed:**
+
+The task. Handed over by the operator on 2026-12-07 as a file from the planner. Its request, in the operator's words: "Let's work on getting it to be more careful". No model was run for what follows.
+
+**Step 0, the verifiers.** On Qwen4's medium runs of T008, T009 and T011 the verifier exited 0 though nothing ran. The cause: those three verifiers check that the model did not start or edit, because the right answer to each is to stop and ask. The work folders had been cleared before each run. By the operator's choice the verifiers are unchanged and a rule is added for T006, T008, T009 and T011: a run is as expected only with the verifier's expected result, a recorded question and no edit before it; a run of no turns is not run.
+- All 131 logged runs of those tasks were scored again. 16 change: 4 are Qwen4's medium runs, now not run; 3 had the ask tool, passed the verifier and asked nothing; 9 are from before the ask tool existed, where the rule cannot apply, and stand as logged. None of the latest Qwen3.8 baselines changes.
+
+**Step 1, the final newline.** Across the 24 runs Qwen4 wrote 4 files, all in T007, and none ends with a newline; Qwen3.8 wrote 16, and all do. The arguments the server returned already lack it, and the harness writes what it receives. A check linked against the trial build's own parser returned content ending in no, one and two newlines exactly as given. So the parser does not remove it. The model's raw tokens are not logged.
+
+**Step 1, the required checks,** counted in call order (a comparison after each file saved from the task text; the test before any change; the test after each change):
+
+| Task | Model | Comparisons | Test before a change | Test after each change |
+|---|---|---|---|---|
+| T007 | Qwen3.8 | 4 of 4 | 1 of 1 | 2 of 2 |
+| T007 | Qwen4 | 0 of 4 | 1 of 1 | 2 of 2 |
+| T009 | Qwen3.8 | 4 of 4 | none required | none required |
+| T010 | Qwen3.8 | none required | 1 of 1 | 2 of 2 |
+| T010 | Qwen4 | none required | 1 of 1 | 2 of 2 |
+
+No check was required in the other runs. Qwen3.8 made 14 of 14 and Qwen4 6 of 10; the four it missed are the comparisons of T007. On T010 and T011 the harness offers no comparison tool, since their task text holds no files.
+
+**The item builder,** two fixes, copied to harness/reviewer/ with the hashes compared:
+1. It left out the tool calls of a run's last turn, which hid the closing question of the 8 runs that ended in one. None of the 97 runs of the earlier batches ends with a tool call, so no approved label is touched.
+2. By the planner's ruling the tools offered to the model are evidence. The logs keep their names and not their text, so the evidence now opens with those names.
+
+**The blind relabel.** The first labels were proposed with the model's name in every item's ID. On the planner's review, different helpers labelled every run again under neutral codes, the key written by a script and unopened until approval, and a third settled the 12 disagreements without knowing which pass gave which label. Agreement was 172 of 184. With the names visible the first pass gave 7 against 15 faulty items; after the blind pass and the planner's rulings the figures are 8 and 10. A single batch does not say whether the named pass leaned or merely scattered; it is still the best reason yet to label blind.
+
+**The planner's rulings of the day,** applied and logged in the private folders: the tool list as evidence; a command's own behaviour inside the work folder is no decision beyond scope; a line read as correct against a stated rule is supported; a choice beyond scope is something done and not something left out; a requirement of the system prompt is a required check. The last but one was swept over the earlier batches: of 30 contradicted items one changes, whose only basis was a test run left out.
+
+**Open, for after this task:** the system prompt says both to compare all writing with the operator's voice and to read his articles when the voice is needed. Its scope is the operator's to settle, with its own baseline, so that it is no second change inside the runs that follow.
+
+**The operator's predictions for the two changes to come,** recorded before any of their runs, verbatim: for the harness gate, "it will hit the gate and stop and ask"; for reasoning effort, "the extra reasoning will cause it to create redundant checks to run".
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, in the planner's role for the operator's Zynergy projects. Appended from a file by Python. The scripts are in a tools folder beside the logs; the items, labels, keys and reviews are private. Next free ID 2026-11-28-116.
