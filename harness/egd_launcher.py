@@ -20,6 +20,19 @@ LOGS = os.path.join(HOME, "egd-logs")
 BUILD_BIN = os.path.join(HOME, "llama.cpp/build/bin")
 MODEL = os.path.join(HOME, "models/Qwen3.8-27B-UD-Q6_K.gguf")
 MMPROJ = os.path.join(HOME, "models/mmproj-F16.gguf")
+# The model setting (record 2026-11-28-113). "qwen3.8" is the default and gives the same server command as before.
+# A split model lists every file in "files"; -m names the first, and llama.cpp finds the rest beside it.
+QWEN4_QUANT = "UD-Q5_K_XL"
+MODELS = {
+    "qwen3.8": {"build_bin": BUILD_BIN, "opt_bin": "llama-bin", "model": MODEL, "files": [MODEL],
+                "mmproj": MMPROJ, "extra": []},
+    "qwen4": {"build_bin": os.path.join(HOME, "llama.cpp-qwen4/build/bin"), "opt_bin": "llama-bin-qwen4",
+              "model": os.path.join(HOME, f"models/Qwen4-35B-A3B-{QWEN4_QUANT}-00001-of-00002.gguf"),
+              "files": [os.path.join(HOME, f"models/Qwen4-35B-A3B-{QWEN4_QUANT}-0000{i}-of-00002.gguf") for i in (1, 2)],
+              "mmproj": os.path.join(HOME, "models/Qwen4-35B-A3B-mmproj-F16.gguf"),
+              # the n-gram table stays in system RAM (the operator's decision of 2026-12-07)
+              "extra": ["-ot", "per_layer_token_embd=CPU"]},
+}
 TEST_USER = "egdmodel"
 OPT = "/opt/egd"
 ALL_TOOLS = ["exec_shell_command", "read_file", "write_file", "edit_file", "grep_search", "file_glob_search", "get_info"]
@@ -90,16 +103,17 @@ def find_server():
 
 def server_argv(cfg):
     iso = cfg["isolated"]
-    exe = (OPT + "/llama-bin/llama-server") if iso else os.path.join(BUILD_BIN, "llama-server")
-    model = (OPT + "/models/" + os.path.basename(MODEL)) if iso else MODEL
-    mmproj = (OPT + "/models/" + os.path.basename(MMPROJ)) if iso else MMPROJ
+    m = MODELS[cfg["model"]]
+    exe = (OPT + "/" + m["opt_bin"] + "/llama-server") if iso else os.path.join(m["build_bin"], "llama-server")
+    model = (OPT + "/models/" + os.path.basename(m["model"])) if iso else m["model"]
+    mmproj = (OPT + "/models/" + os.path.basename(m["mmproj"])) if iso else m["mmproj"]
     argv = [exe, "-m", model, "--mmproj", mmproj, "-ngl", "99", "-c", "131072", "--jinja"]
     if cfg["agent"]:
         argv.append("--agent")
     elif cfg["tools"]:
         argv += ["--tools", ",".join(cfg["tools"])]
     argv += ["--spec-type", "draft-mtp", "--spec-draft-n-max", str(cfg["n_max"]), "--parallel", "1"]
-    return argv
+    return argv + m["extra"]
 
 
 def healthy():
@@ -127,10 +141,12 @@ def stop_server():
     raise RuntimeError("the server did not stop within 120 s")
 
 
-def sync_for_test_user():
+def sync_for_test_user(cfg):
     """Copy the build and hard-link the models into /opt/egd so the test user can read them."""
-    subprocess.run(["cp", "-a", "-u", BUILD_BIN + "/.", OPT + "/llama-bin/"], check=True)
-    for src in (MODEL, MMPROJ):
+    m = MODELS[cfg["model"]]
+    os.makedirs(OPT + "/" + m["opt_bin"], exist_ok=True)
+    subprocess.run(["cp", "-a", "-u", m["build_bin"] + "/.", OPT + "/" + m["opt_bin"] + "/"], check=True)
+    for src in m["files"] + [m["mmproj"]]:
         dst = OPT + "/models/" + os.path.basename(src)
         if not (os.path.exists(dst) and os.path.samefile(src, dst)):
             if os.path.lexists(dst):
@@ -150,8 +166,9 @@ def ensure_server(cfg):
     os.makedirs(LOGS + "/server", exist_ok=True)
     logf = open(os.path.join(LOGS, "server", time.strftime("llama-server-%Y%m%d-%H%M%S.log")), "w")
     if cfg["isolated"]:
-        sync_for_test_user()
-        cmd = ["sudo", "-n", "-H", "-u", TEST_USER, "env", "LD_LIBRARY_PATH=" + OPT + "/llama-bin"] + want
+        sync_for_test_user(cfg)
+        cmd = ["sudo", "-n", "-H", "-u", TEST_USER, "env",
+               "LD_LIBRARY_PATH=" + OPT + "/" + MODELS[cfg["model"]]["opt_bin"]] + want
         cwd = OPT + "/runs"
     else:
         cmd, cwd = want, os.path.join(HOME, "egd-runs")
@@ -176,6 +193,7 @@ def ensure_server(cfg):
 
 def clean_cfg(c):
     cfg = {
+        "model": str(c.get("model", "qwen3.8")),
         "prompt_dir": str(c.get("prompt_dir", "")),
         "test": str(c.get("test", "")),
         "system": str(c.get("system", "")),
@@ -204,6 +222,8 @@ def clean_cfg(c):
         "verify": bool(c.get("verify", True)),
         "run_id": re.sub(r"[^A-Za-z0-9._-]", "", str(c.get("run_id", ""))),
     }
+    if cfg["model"] not in MODELS:
+        raise ValueError(f"unknown model '{cfg['model']}'; known: {', '.join(MODELS)}")
     if not 0 <= cfg["n_max"] <= 16:
         raise ValueError("n-max must be between 0 and 16")
     if cfg["isolated"] and not test_user_ready():
@@ -336,6 +356,7 @@ pre{background:#111;color:#ddd;padding:10px;border-radius:6px;height:190px;overf
 </style></head><body>
 <h1>E-GD launcher</h1>
 <fieldset><legend>Test</legend>
+<label>Model <select id="model"><option value="qwen3.8">Qwen3.8-27B (default)</option><option value="qwen4">Qwen4-35B-A3B</option></select></label><br>
 <label>Prompt folder <input type="text" id="prompt_dir"></label><button id="rescan">Rescan</button><span id="dirmsg"></span><br>
 <label>Test <select id="test"></select></label>
 <label>Prompt version <select id="system"></select></label>
@@ -375,7 +396,7 @@ const $=id=>document.getElementById(id), TOOLS=__TOOLS__;
 $('tools').innerHTML=TOOLS.map(t=>`<label><input type="checkbox" class="tool" value="${t}" ${t=='get_info'?'':'checked'}> ${t}</label>`).join('');
 const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});return r.json();}
-function cfg(){return {prompt_dir:$('prompt_dir').value,test:$('test').value,system:$('system').value,run_id:$('run_id').value,
+function cfg(){return {model:$('model').value,prompt_dir:$('prompt_dir').value,test:$('test').value,system:$('system').value,run_id:$('run_id').value,
  temperature:$('temperature').value,seed:$('seed').value,effort:$('effort').value,max_turns:$('max_turns').value,max_turn_tokens:$('max_turn_tokens').value,n_max:$('n_max').value,
  agent:$('agent').checked,isolated:$('isolated').checked,clear:$('clear').checked,verify:$('verify').checked,compare:$('compare').checked,report:$('report').checked,foreach:$('foreach').checked,sections:$('sections').checked,completion:$('completion').checked,wall:$('wall').checked,loop:$('loop').checked,voice:$('voice').checked,intent:$('intent').checked,ask:$('ask').checked,quotes:$('quotes').checked,pulse:$('pulse').checked,
  tools:[...document.querySelectorAll('.tool:checked')].map(x=>x.value)};}
