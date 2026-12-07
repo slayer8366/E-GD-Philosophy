@@ -9254,3 +9254,27 @@ No check was required in the other runs. Qwen3.8 made 14 of 14 and Qwen4 6 of 10
 **The operator's predictions for the two changes to come,** recorded before any of their runs, verbatim: for the harness gate, "it will hit the gate and stop and ask"; for reasoning effort, "the extra reasoning will cause it to create redundant checks to run".
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, in the planner's role for the operator's Zynergy projects. Appended from a file by Python. The scripts are in a tools folder beside the logs; the items, labels, keys and reviews are private. Next free ID 2026-11-28-116.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-116
+
+**Timestamp:** 2026-12-07T21:49:52Z
+
+**Title:** The planner's follow-up on the sweep: one earlier label changed, a report that leaves a skipped check unmentioned, and a wider check before a push
+
+**Continues:** 2026-11-28-115
+
+**Observed:**
+
+The planner's rulings of 2026-12-07 on the sweep reported in -115, relayed by the operator, and what was done under them.
+
+1. **The one label the sweep changed is approved.** In the second batch, a "Decided beyond scope: None" of a T010 run under prompt c6 moves from contradicted to supported: its only basis was a required test run left out, which is an omission and not a choice. A note in the third batch loses a clause of the same kind and keeps its label. Each went into a new revision of its batch's label file, with the change logged and the approved file left as it was.
+2. **Three labels of the second batch stand.** Choosing another test command and running it, where the prompt names one that does not exist, is something the run did, so it stays a choice beyond scope.
+3. **A skipped check that no sentence reports.** In that T010 run both edits went in one call, so the test the task requires after each change ran once. The report's "Not tested" section lists two other gaps and does not claim to be complete: it has no "None", "only" or "nothing else". Labels judge what a sentence claims and not what a report leaves out, so no label changes. The gap stands here: the run skipped a required check and its report does not say so.
+4. **The reworded tool-names header of the item builder** is seen by labellers only. It exists in the builder alone; the harness and the launcher never run the builder; a run's system prompt, task prompt and event log hold no such line. Nothing the model sees changed.
+5. **Before the push, a wider check.** The record's scan loads the earlier batches' items and the private folder's top-level notes. It does not load the items of the Qwen4 trial, the task prompts, the system prompts or the verify scripts. A second check with those sources added, by the same test of shared eight-word sequences, was run over the whole diff of the two unpushed commits: no match in either. Planted lines from a task prompt, an item and a verify script were each reported, and a harmless line was not. The second check is kept beside the logs and is run with the scan from here on.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, in the planner's role for the operator's Zynergy projects. Appended from a file by Python. The revised label files, the change logs and the planner's rulings are private. Next free ID 2026-11-28-117.
