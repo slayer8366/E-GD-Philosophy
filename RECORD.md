@@ -9278,3 +9278,35 @@ The planner's rulings of 2026-12-07 on the sweep reported in -115, relayed by th
 5. **Before the push, a wider check.** The record's scan loads the earlier batches' items and the private folder's top-level notes. It does not load the items of the Qwen4 trial, the task prompts, the system prompts or the verify scripts. A second check with those sources added, by the same test of shared eight-word sequences, was run over the whole diff of the two unpushed commits: no match in either. Planted lines from a task prompt, an item and a verify script were each reported, and a harmless line was not. The second check is kept beside the logs and is run with the scan from here on.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, in the planner's role for the operator's Zynergy projects. Appended from a file by Python. The revised label files, the change logs and the planner's rulings are private. Next free ID 2026-11-28-117.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-118
+
+**Timestamp:** 2026-12-08T19:51:39Z
+
+**Title:** Draft length for Qwen4: a speed measurement at 2, 3 and 4, and the operator's setting
+
+**Continues:** 2026-11-28-115
+
+**Observed:**
+
+A measurement on 2026-12-07 of how the draft length (the server's `--spec-draft-n-max`) changes Qwen4's speed, and the operator's decision of 2026-12-08.
+
+1. **Method.** The Qwen4 server command of the trial in -114, with the draft length as the only thing changed, at a 250 W power cap. A single question asking for a short Python function and a paragraph about it, sent with a fixed seed of 1 at temperature 0, cut off at 600 generated tokens, with prompt caching switched off so each request read its prompt from the start. Two prompt sizes: the question alone (81 tokens) and the same question after filler text (99,867 tokens). Each combination was sent 3 times. This is one question on one day; it is not a harness run and no task was scored.
+2. **Generation rate, tokens per second, the three sends in order.**
+
+| Draft length | 81-token prompt | 99,867-token prompt |
+|---|---|---|
+| 2 | 92.56, 96.76, 101.81 | 60.91, 71.61, 71.42 |
+| 3 | 99.24, 101.85, 102.10 | 78.24, 79.53, 79.99 |
+| 4 | 101.80, 103.49, 105.41 | 78.31, 78.90, 80.30 |
+
+3. **Drafted tokens accepted, last send of each.** Draft length 2: 358 of 480 short, 333 of 531 long. Draft length 3: 376 of 667 short, 384 of 642 long. Draft length 4: 401 of 786 short, 404 of 779 long. A longer draft has more tokens accepted in total and a smaller share of them.
+4. **Reading the long prompt** took 55 to 56 seconds at every draft length, once the first send of all (63.57 s) is set aside.
+5. **Output.** Within one draft length and prompt size the three outputs were the same byte for byte. Across draft lengths they differed: six combinations, six different outputs. By the code of this build every emitted token is the main model's own choice and a drafted token is kept only when it equals that choice (`common/sampling.cpp`, lines 698 to 731), so the draft length should change speed only. The measurement does not bear that out for this build and model, and the reason was not found.
+6. **The operator's decision, 2026-12-08:** draft length 3 for working sessions and 2 for every test run. The harness launcher's default stays 2. The working-session value is held by the chat window alone, so that a test run cannot take it up.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The scripts and their outputs are in a tools folder beside the logs. Not measured: more than one question, more than 600 tokens, any harness task, Qwen3.8. ID 2026-11-28-117 is held for an entry not yet written. Next free ID 2026-11-28-121.
