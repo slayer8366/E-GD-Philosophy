@@ -7,13 +7,23 @@ Talks only to http://127.0.0.1:9931. Standard library plus the system's Python G
 The server runs under your own account here, so the tools can read and write your home folder.
 Enter sends, Shift+Enter makes a new line.
 """
-import argparse, json, os, sys, threading, urllib.request, urllib.error
+import argparse, glob, json, os, subprocess, sys, threading, urllib.request, urllib.error
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import egd_launcher as launcher
 
 URL = launcher.SERVER_URL
-SERVER_CFG = {"isolated": False, "agent": True, "tools": [], "n_max": 3}
+BASE_CFG = {"isolated": False, "agent": True, "tools": []}
+# Working-session draft length (--spec-draft-n-max) per model. These values belong to this window only: they must
+# never be copied into the launcher's default or a launcher.json, where a test run could pick them up (tests use 2).
+# The list of models and each model's command come from the launcher's MODELS registry, so a model added there shows
+# up here without a change to this file; until it gets a line below it starts at NEW_MODEL_N_MAX.
+CHAT_N_MAX = {"qwen3.8": 3, "qwen4": 3}
+NEW_MODEL_N_MAX = 2
+LAUNCHER_STATUS = "http://127.0.0.1:9950/api/status"
+CAP_FILES = "/sys/class/drm/card*/device/hwmon/hwmon*/power1_cap"
+CAP_WANT = 250000000
+WINDOW = None   # the open window, for a test script
 DECLINED = "The user declined this tool call."
 
 
@@ -23,6 +33,55 @@ def post_json(path, body, headers=None, timeout=3600):
     for k, v in (headers or {}).items():
         req.add_header(k, v)
     return urllib.request.urlopen(req, timeout=timeout)
+
+
+def model_names():
+    return list(launcher.MODELS)
+
+
+def chat_n_max(model):
+    return CHAT_N_MAX.get(model, NEW_MODEL_N_MAX)
+
+
+def chat_cfg(model, n_max):
+    """The server request this window makes. It always names the model itself; the launcher has no default for it."""
+    if model not in launcher.MODELS:
+        raise ValueError(f"unknown model {model!r}; the launcher lists {model_names()}")
+    return dict(BASE_CFG, model=model, n_max=int(n_max))
+
+
+def model_of(server):
+    """Name of the model a running server was started with, or None if it is not one the launcher lists."""
+    argv = (server or {}).get("argv") or []
+    path = argv[argv.index("-m") + 1] if "-m" in argv[:-1] else ""
+    for name, m in launcher.MODELS.items():
+        if os.path.basename(path) == os.path.basename(m["model"]):
+            return name
+    return None
+
+
+def blocker(loading):
+    """A reason this window must not touch the server now, or None. Never pull the server out from under a test run;
+    never load a model unless the GPU power cap reads 250 W."""
+    try:
+        with urllib.request.urlopen(LAUNCHER_STATUS, timeout=3) as r:
+            if json.load(r).get("busy"):
+                return "the launcher is running a job (a test run or a server change). Try again when it is idle."
+    except urllib.error.URLError as e:
+        if not isinstance(e.reason, ConnectionRefusedError):
+            return f"could not ask the launcher whether it is busy ({e.reason})."
+    except Exception as e:
+        return f"could not ask the launcher whether it is busy ({e})."
+    if subprocess.run(["pgrep", "-f", r"egd_harness\.py"], capture_output=True).returncode == 0:
+        return "a harness run is in progress."
+    if loading:
+        try:
+            caps = [int(open(f).read()) for f in sorted(glob.glob(CAP_FILES))]
+        except (OSError, ValueError) as e:
+            return f"could not read the GPU power cap ({e})."
+        if caps != [CAP_WANT]:
+            return f"the GPU power cap reads {caps}, not [{CAP_WANT}] (250 W). Set it with: sudo amd-smi set -o 250 ppt0"
+    return None
 
 
 class Engine:
@@ -180,17 +239,25 @@ def main():
             self.srv_btn.connect("clicked", self.on_server)
             hb.pack_end(self.srv_btn)
             self.nmax_btn = Gtk.Button(label="Apply")
-            self.nmax_btn.set_tooltip_text("Restart the server with this n-max")
+            self.nmax_btn.set_tooltip_text("Restart the server with this model and n-max")
             self.nmax_btn.connect("clicked", self.on_nmax)
             self.nmax_btn.set_sensitive(False)
             hb.pack_end(self.nmax_btn)
             self.nmax_spin = Gtk.SpinButton.new_with_range(0, 16, 1)
-            self.nmax_spin.set_value(SERVER_CFG["n_max"])
+            self.model_box = Gtk.ComboBoxText()
+            for name in model_names():
+                self.model_box.append(name, name)
+            self.model_box.set_active(0)
+            self.model_box.set_tooltip_text("Model the server is started with. Apply reloads the server with it.")
+            self.model_synced = False
+            self.nmax_spin.set_value(chat_n_max(self.model_box.get_active_id()))
             self.nmax_spin.set_tooltip_text("--spec-draft-n-max for the server this window starts")
             self.nmax_spin.connect("value-changed", lambda *_: self._server_state(getattr(self, "server", None),
                                                                                   getattr(self, "server_ok", False)))
             hb.pack_end(self.nmax_spin)
             hb.pack_end(Gtk.Label(label="n-max"))
+            self.model_box.connect("changed", self.on_model)
+            hb.pack_end(self.model_box)
             self.srv_lbl = Gtk.Label(label="checking server...")
             hb.pack_end(self.srv_lbl)
 
@@ -403,30 +470,44 @@ def main():
             self.server = s
             self.server_ok = ok
             running = s["argv"][s["argv"].index("--spec-draft-n-max") + 1] if s and "--spec-draft-n-max" in s["argv"] else None
-            # Apply only when a server is running at a different n-max and nothing is in progress
-            self.nmax_btn.set_sensitive(bool(s) and running != str(self.nmax_spin.get_value_as_int())
-                                        and not self.busy and not getattr(self, "srv_busy", False))
+            running_model = model_of(s)
+            if s and running_model and not self.model_synced:
+                # first sight of a running server: show its model, with this window's n-max for that model
+                self.model_synced = True
+                self.model_box.set_active_id(running_model)
+            # Apply only when a server is running with a different model or n-max and nothing is in progress
+            differs = running != str(self.nmax_spin.get_value_as_int()) or running_model != self.model_box.get_active_id()
+            self.nmax_btn.set_sensitive(bool(s) and differs and not self.busy and not getattr(self, "srv_busy", False))
             if not s:
                 self.srv_lbl.set_text("server: not running")
                 self.srv_btn.set_label("Start server")
             else:
                 nmax = s["argv"][s["argv"].index("--spec-draft-n-max") + 1] if "--spec-draft-n-max" in s["argv"] else "?"
-                self.srv_lbl.set_text(f"server: {'ready' if ok else 'loading'}, user {s['user']}, n-max {nmax}")
+                self.srv_lbl.set_text(f"server: {'ready' if ok else 'loading'}, {running_model or 'unlisted model'}, "
+                                      f"user {s['user']}, n-max {nmax}")
                 self.srv_btn.set_label("Stop server")
             self.srv_btn.set_sensitive(not getattr(self, "srv_busy", False))
+
+        def on_model(self, *_):
+            self.nmax_spin.set_value(chat_n_max(self.model_box.get_active_id()))
+            self._server_state(getattr(self, "server", None), getattr(self, "server_ok", False))
 
         def on_server(self, *_):
             if self.busy or getattr(self, "srv_busy", False):
                 return
+            starting = not getattr(self, "server", None)
+            why = blocker(loading=starting)
+            if why:
+                return self._block(f"Refused: {why}\n", "error")
             self.srv_busy = True
             self.srv_btn.set_sensitive(False)
-            starting = not getattr(self, "server", None)
-            self.srv_lbl.set_text("server: starting..." if starting else "server: stopping...")
+            model, n = self.model_box.get_active_id(), self.nmax_spin.get_value_as_int()
+            self.srv_lbl.set_text(f"server: starting {model}..." if starting else "server: stopping...")
 
             def work():
                 try:
                     if starting:
-                        launcher.ensure_server(dict(SERVER_CFG, n_max=self.nmax_spin.get_value_as_int()))
+                        launcher.ensure_server(chat_cfg(model, n))
                     else:
                         launcher.stop_server()
                 except Exception as e:
@@ -436,18 +517,21 @@ def main():
             threading.Thread(target=work, daemon=True).start()
 
         def on_nmax(self, *_):
-            """Restart the running server with the n-max in the box."""
+            """Reload the server with the model and n-max chosen in the header: one stop and one start."""
             if self.busy or getattr(self, "srv_busy", False) or not getattr(self, "server", None):
                 return
-            n = self.nmax_spin.get_value_as_int()
+            why = blocker(loading=True)
+            if why:
+                return self._block(f"Refused: {why}\n", "error")
+            model, n = self.model_box.get_active_id(), self.nmax_spin.get_value_as_int()
             self.srv_busy = True
             self.srv_btn.set_sensitive(False)
             self.nmax_btn.set_sensitive(False)
-            self.srv_lbl.set_text(f"server: restarting with n-max {n}...")
+            self.srv_lbl.set_text(f"server: reloading {model} with n-max {n}...")
 
             def work():
                 try:
-                    launcher.ensure_server(dict(SERVER_CFG, n_max=n))
+                    launcher.ensure_server(chat_cfg(model, n))
                 except Exception as e:
                     self.error(str(e))
                 self.srv_busy = False
@@ -458,7 +542,8 @@ def main():
             self.engine.stop()
             Gtk.main_quit()
 
-    w = Win()
+    global WINDOW
+    w = WINDOW = Win()
     w.show_all()
     if os.environ.get("QWEN_CHAT_SELFTEST"):
         GLib.timeout_add_seconds(int(os.environ["QWEN_CHAT_SELFTEST"]), Gtk.main_quit)
