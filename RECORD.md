@@ -9335,3 +9335,33 @@ Two findings of 2026-12-08 about what the trial in -114 and -115 does and does n
 6. **What follows from item 5.** A single run at these settings is one draw and can land on either side of the verify script. A comparison resting on one run per condition, as the trial's does, carries that noise. This is Qwen3.8 only; no pair of repeats exists for Qwen4. The measurement in -118 found single requests repeatable with prompt caching off; why whole runs are not was not looked into.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The scripts and their outputs are in a tools folder beside the logs. The model card was read on 2026-12-08 from the publisher's page and from the pinned copy of the quantised release. Next free ID 2026-11-28-121.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-120
+
+**Timestamp:** 2026-12-08T19:51:44Z
+
+**Title:** The desktop moved from the R9700 to the integrated GPU; model output unchanged by hash
+
+**Observed:**
+
+On 2026-12-08 the operator decided to put the desktop on the processor's integrated GPU and leave the R9700 to the models. What was found, what was changed, and what was measured before and after.
+
+1. **Why the desktop was on the R9700.** The monitor is plugged into the integrated GPU's output, yet the compositor had chosen the R9700 as its main GPU. The system loads the GPU vendor's own build of the graphics libraries ahead of the distribution's, and that build has no driver for the integrated GPU. The compositor's log of 2026-12-05 says so: "iris: driver missing", then "Not hardware accelerated", then the R9700 "selected as primary". A read-only probe confirmed it: under the libraries as installed the integrated GPU gave a software renderer; with the distribution's libraries put first for that one process it gave its hardware driver, and the R9700 gave its own driver under both.
+2. **The model servers do not use those libraries.** By `ldd` and by the running server's memory map, both server builds load their GPU libraries from the ROCm folder, which brings its own copies of the DRM libraries, and nothing from the vendor's graphics build.
+3. **The change, made by the operator.** Two files: one in his login session's environment folder that puts the distribution's library folder first for that session, and one udev rule that marks the integrated GPU, by its PCI path, as the compositor's preferred main GPU. The rule was first tried without installing it, with `udevadm test`: the mark appeared on the integrated GPU and not on the R9700. Then a log-out and a log-in; no restart of the machine.
+4. **After.** The compositor's log now names the integrated GPU's device as the one selected, with the words "given udev rule". It holds the integrated GPU's device files and none of the R9700's, has the distribution's libraries loaded, and shows render time on the integrated GPU's engine (1.9 seconds when read). No desktop process holds R9700 memory by the per-process count; with no model loaded the card shows 57 MB in use. The power cap read 250 W before and after.
+5. **Model output before and after.** For each model, started by the launcher with its standard command at draft length 2: the question of -118, temperature 0, seed 1, 600 tokens, prompt caching off, sent twice.
+
+| Model | Output hash before and after | Tokens per second before | After | Card memory in use before | After |
+|---|---|---|---|---|---|
+| Qwen3.8 | the same, all four sends | 44.05, 44.14 | 44.08, 44.00 | 31,511 MB | 31,256 MB |
+| Qwen4 | the same, all four sends | 102.30, 106.63 | 101.80, 106.11 | 32,425 MB | 32,169 MB |
+
+6. **Memory gained** with a model loaded is about 255 MB. Qwen4 at its full context now sits 455 MB under the card's 32,624 MB, where it sat 199 MB under before.
+7. **Limits.** The hashes are from servers started by the launcher under the test user; a server started by the chat window under the operator's account was checked only for loading the same set of libraries (Qwen3.8, 40 files, no difference) and for answering. Not tested: undoing the change from a text console, hardware video decoding, and the state after a restart of the machine.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The scripts and their outputs are in a tools folder beside the logs. The two files and the commands to undo them are kept beside the tools. Next free ID 2026-11-28-121.
