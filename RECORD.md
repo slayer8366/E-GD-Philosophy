@@ -9310,3 +9310,28 @@ A measurement on 2026-12-07 of how the draft length (the server's `--spec-draft-
 6. **The operator's decision, 2026-12-08:** draft length 3 for working sessions and 2 for every test run. The harness launcher's default stays 2. The working-session value is held by the chat window alone, so that a test run cannot take it up.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The scripts and their outputs are in a tools folder beside the logs. Not measured: more than one question, more than 600 tokens, any harness task, Qwen3.8. ID 2026-11-28-117 is held for an entry not yet written. Next free ID 2026-11-28-121.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-119
+
+**Timestamp:** 2026-12-08T19:51:42Z
+
+**Title:** The Qwen4 trial ran at temperature 0, not at the model's published sampling; and repeat runs at temperature 0 are not identical
+
+**Continues:** 2026-11-28-115
+
+**Observed:**
+
+Two findings of 2026-12-08 about what the trial in -114 and -115 does and does not show.
+
+1. **Sampling in the trial.** Every run of the trial, for both models, was started with temperature 0 and seed 1; each run's saved launcher settings say so. The harness sends those two values with each request and sends no other sampling value. The server command carries none. In this build a temperature of 0 selects the greedy sampler (`common/sampling.cpp`, lines 411 to 414).
+2. **The published values.** The Qwen4 model card recommends, for its thinking mode, temperature 1.0, top_p 0.95, top_k 20, min_p 0.0, presence penalty 0.0 and repetition penalty 1.0. The model file itself stores temperature 1.0, top_p 0.95 and top_k 20, and so does the Qwen3.8 file. The server's own default for min_p is 0.05, which differs from the card.
+3. **What follows.** The two models were compared under the same setting, which is also the setting of the earlier Qwen3.8 runs in this record. Neither ran at its maker's recommended sampling, and the trial says nothing about either model there. No run was repeated at the published values; whether to do so is the operator's decision and is open.
+4. **Limit of item 1.** The requests themselves were not logged. That temperature 0 was sent is read from the harness code and the saved settings, not seen in a request.
+5. **Repeat runs differ.** The only task in the logs run more than once under one name is T006 under system prompt v8: three runs on 2026-11-27 with Qwen3.8 on the older build, all at temperature 0, seed 1 and draft length 2, with the same system prompt, task prompt and server command by hash. Compared turn by turn (reasoning, text and tool calls), the first and second run are the same for 3 turns and part ways in the fourth; the first and third are the same for 4 turns; the second and third for 3. They ended after 11, 12 and 11 turns with 22,299, 27,488 and 22,297 generated tokens, and the verify script's exit was 1, 0 and 0.
+6. **What follows from item 5.** A single run at these settings is one draw and can land on either side of the verify script. A comparison resting on one run per condition, as the trial's does, carries that noise. This is Qwen3.8 only; no pair of repeats exists for Qwen4. The measurement in -118 found single requests repeatable with prompt caching off; why whole runs are not was not looked into.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The scripts and their outputs are in a tools folder beside the logs. The model card was read on 2026-12-08 from the publisher's page and from the pinned copy of the quantised release. Next free ID 2026-11-28-121.
