@@ -647,14 +647,14 @@ def compare_to_task(params, files, server, workdir, explain_end=False):
     if "\r" in got.decode(errors="replace"):
         head += "\nThe saved file contains carriage returns (CRLF line endings)."
     shown = diff[:60] + ([f"... {len(diff) - 60} more diff lines"] if len(diff) > 60 else [])
-    if explain_end:
-        # the compare gate only: a line-by-line diff cannot show a difference in how the file ends, so say it in words
-        t_end, g_end = len(want) - len(want.rstrip(b"\n")), len(got) - len(got.rstrip(b"\n"))
-        if t_end != g_end:
-            head += (f"\nThe end of the file differs: the task text ends with {t_end} newline character(s), "
-                     f"the saved file ends with {g_end}.")
-        if not diff:
-            return head + "\nNo line differs in its text."
+    # A line-by-line diff cannot show a difference in how the file ends, so say it in words. First done for the compare
+    # gate alone (explain_end); since 2026-12-09 it is what the tool says to everyone, and explain_end changes nothing.
+    t_end, g_end = len(want) - len(want.rstrip(b"\n")), len(got) - len(got.rstrip(b"\n"))
+    if t_end != g_end:
+        head += (f"\nThe end of the file differs: the task text ends with {t_end} newline character(s), "
+                 f"the saved file ends with {g_end}.")
+    if not diff:
+        return head + "\nNo line differs in its text."
     return head + "\nDiffering lines (- task text, + saved file):\n" + "\n".join(shown)
 
 
