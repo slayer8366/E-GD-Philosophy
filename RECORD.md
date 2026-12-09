@@ -9520,3 +9520,53 @@ The eight runs of -122 were made on 2026-12-09: Qwen4, each task with the settin
 **What does not change:** The direction of the comparison: the trial's T007 run made fewer of its required checks than the gate runs did, 3 of 7 against 7 of 7. Every other figure in -122 and -123 was worked out again from the logs and the label files for this correction and agrees with what the entries say: the verify results; turns, tool calls, generated tokens, rate and wall time of the four T007 runs; the gate's results; the model's own compare calls; the questions asked; the state of the saved files; the five other runs; the label counts, 15 faulty of 68 scored in 14 distinct faults; and the trial report's 3 faulty of 26.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The error was found while counting checks for the next change, by running the counting script on the trial's runs. Next free ID 2026-11-28-125.
+
+---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-125
+
+**Timestamp:** 2026-12-09T12:03:04Z
+
+**Title:** Qwen4 at reasoning effort xhigh, with three more runs of the baseline first
+
+**Continues:** 2026-11-28-115
+
+**Change:**
+
+The second of the two changes named in -115 for making Qwen4 more careful; the first was the compare gate (-122, -123). It is in two parts, and only the second is a change.
+
+1. **What the task first asked, and why it is not run.** The task asked for reasoning effort "high" with the trial's default runs as the baseline. Qwen4's chat template sets the effort to high whenever none is sent, and writes that level into the system block of every prompt. A check on 2026-12-09 confirmed it: one fixed question sent with no effort and with "high" gave the same rendered prompt and the same output, byte for byte, while "xhigh", "low" and "off" each gave a different prompt and a different output. So "high" would have compared the baseline with itself. The template accepts xhigh, high, low and off, and refuses "medium", as the trial found. xhigh is the only level above the baseline.
+2. **Part 1, the baseline's spread. Not a change.** Qwen4, T007, the trial's settings exactly, no effort sent, the compare gate off, draft length 2: three runs. The trial has one run of Qwen4 per task, and -119 item 5 showed that runs at these settings differ from one to the next. These three show how far the baseline itself moves.
+3. **Part 2, effort xhigh.** The same settings with reasoning effort xhigh as the one difference; gate off. T007 three times; T006, T008, T009, T010 and T011 once each. Before the first run, the prompt as rendered on the launcher's path is checked to carry the xhigh line.
+4. **Order and limits.** Part 1, then Part 2. The 250 W power cap is read before every run. The trial's turn limit and its limit of 30,000 tokens a turn are kept; a run that reaches a limit is recorded as reaching it and is not repeated with a larger one.
+5. **Measured for every run of both parts:** the verify script's result; required checks, counted per task; the model's own compare calls; questions asked; turns; tool calls; generated tokens and the share of them that is reasoning; rate; wall time; refused calls; shell commands that write to a task file; and whether each saved file ends with a newline.
+6. **Labelling.** The reports of the three xhigh T007 runs only, blind, by two readers working apart and a third choosing between their labels, as in -123. The Part 1 runs and the five other xhigh runs are reported by their measured results.
+7. **Time.** A T007 run at the baseline takes one to two minutes; the eight runs of -123 took 17 minutes, 7 of them T009. How much longer xhigh runs is not known from one short question. Expected: under ten minutes for Part 1, and between twenty minutes and an hour for Part 2.
+
+**Scope boundary:** RECORD.md and REGISTER.md, append only, on branch qwen3.8-27b-q6 of the private repository. No change to the harness, the launcher, any prompt or any verify script: the launcher already carries an effort setting. Neither effort level is made a default; that is the operator's decision once the results are in.
+
+**Baseline:**
+
+The trial's Qwen4 runs (-114, -115) and, for T007, the three runs of Part 1. In the trial's T007 run: the verify script failed; required checks 3 of 7 (see -124); redundant checks, by the rule below, 1; the model read fees.py twice at the end with nothing written between. Across the trial's six Qwen4 runs: redundant checks 2 (one on T007, one on T011).
+
+The rule for a redundant check, fixed before any run and applied by one script to every run alike. A check is a tool call that reads state to confirm something: a run of the task's test, a call to the compare tool, a diff, a read of a file, or a listing or search. A write is a save or an edit of a file, or a shell command that writes. A check is redundant when it has the same kind and the same target as an earlier check in the run with no write to that target between them; for a test run or a listing, any write counts. Counted apart and not called redundant: a first check that the task does not require, since whether an earlier output already answered it cannot be told from the call log; a call the harness refused; and any shell command that is neither a check nor a write.
+
+**Prediction (outcome — planner):** the operator's, verbatim, as recorded in -115 (2026-12-07), before any of this work:
+
+"the extra reasoning will cause it to create redundant checks to run"
+
+Scored as follows, fixed before any run. The baseline for T007 is four runs: the trial's run and the three of Part 1. Held if at least two of the three xhigh T007 runs have more redundant checks than the highest count among those four. Otherwise not held. Reported beside it and not deciding: the redundant total across the six tasks at xhigh against the trial's 2; and the first checks that were not required, which are not scored without a reader. With counts this low a single repeated call can decide the result; that is the reason for Part 1.
+
+**Prediction (mechanism — coder):** not authored
+
+**Finish line:** This intent and its terminal committed, with check_record.py run through check_register.py; eleven runs logged; the redundant counts of the four baseline T007 runs and the three xhigh ones, and the scoring of the prediction by the rule above; the measures of item 5 for every run; the labels of the three xhigh T007 reports approved by the planner; the Qwen3.8 server command restored and shown by ps.
+
+**Abort conditions:**
+
+- The power cap does not read 250 W before a run.
+- The rendered prompt does not carry the xhigh line before Part 2, or carries any effort line other than high in Part 1.
+- A run of Part 1 turns out to differ from the trial's settings in anything but its name.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. Next free ID 2026-11-28-126.
