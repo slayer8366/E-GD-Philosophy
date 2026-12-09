@@ -9391,3 +9391,28 @@ Between 2026-12-07 and 2026-12-09 the whole history of this repository was searc
 9. **Following a commit hash.** This record and the other files cite commits by the hashes they had in the original history, and commit messages do the same; none of those citations was altered. In the published copy the same commit has a different hash. To find it: look up the cited hash in the table `COMMIT-MAP.tsv` at the top of the repository, which pairs each original hash with its published one; or find the commit with the same message and author date, since the rewrite changes neither. The table covers every commit made before the table's own latest update.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The search scripts print counts only and are kept beside the tools. Not checked: copies of this repository made by others before the change, and caches of the hosting service. Next free ID 2026-11-28-121.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-121
+
+**Timestamp:** 2026-12-09T06:08:16Z
+
+**Title:** The rewritten copy was published under the original name on 2026-12-09
+
+**Continues:** 2026-11-28-117
+
+**Observed:**
+
+The publication decided in -117 was carried out on 2026-12-09. What was published, what was checked before and after, and what was not.
+
+1. **What was published.** One branch, `qwen3.8-27b-q6`, pushed by name on the operator's word at 2026-12-09T06:04Z to a new public repository that carries this repository's original name. Its published head is 52339f858b7a8ca87b8563bc427d91caf0e6b8ec, which is original commit c94bba34551d3bd45a097a62efed0e7805870246: 362 commits. The older branch Test-1 was not pushed as a branch; all of its commits are part of the published branch's history. One original branch holds a commit that is on no published branch.
+2. **Before the push.** The rewritten history was built from the private repository, placed there on separate branches, fetched afresh from the hosting service and checked: no personal address in any author or committer field, commit message or file version; the label of -117 item 5 in no file version, commit message or commit's files; no string shaped like a phone number; no pull-request references; no signatures. Against the original, the published branch's files differ in three lines, each now the withdrawal line. The record's three checkers passed on it, with 214 entries, and both scans found nothing in the changed lines. The same search run on the original found 219 and 217 header fields and 186 commits holding the label, so the search finds what it is meant to.
+3. **After the push.** The hosting service listed one branch and nothing else. A copy cloned from the public address without any credentials gave the same results as item 2 on every count, and its objects are the same set as the copy checked before the push. The hosting service shows `qwen3.8-27b-q6` as the default branch.
+4. **Commit messages are word for word the originals.** All 362 were compared through the table of -117 item 9; none differs. The rewrite gives the same result each time it is run on the same history, and when history is added the commits already published keep their published hashes; this was tested by running it twice and by running it before and after later commits were added.
+5. **Phone number.** The pattern search found nothing in the published copy. The operator's own search with his number, on the original history, found nothing by his report. He did not repeat it on the published copy, on his statement that this work never stored or used any phone number.
+6. **Not checked.** Copies of the original public repository made by others, and the hosting service's caches of it. The original repository is now private under another name and holds the unaltered history.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The build and check scripts are kept beside the tools. This entry reaches the published copy at the next publication. Next free ID 2026-11-28-122.
