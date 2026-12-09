@@ -9500,3 +9500,23 @@ The eight runs of -122 were made on 2026-12-09: Qwen4, each task with the settin
 - Whether the rule for a pass should be widened to cover a repair confirmed by the model's own check, and whether the gate should also notice changes made through the shell, are open and are the operator's to decide. The gate is left as it ran and is not the default.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The items, labels and key are private. Next free ID 2026-11-28-124.
+
+---
+
+**Kind:** correction
+
+**ID:** 2026-11-28-124
+
+**Timestamp:** 2026-12-09T07:42:53Z
+
+**Corrects:** 2026-11-28-122, 2026-11-28-123
+
+**What was wrong:** Both entries give one wrong figure for the trial's T007 run of Qwen4: the number of required checks it made. Entry -122, under Baseline, says of that run that "6 of 10 required checks were made". Entry -123, in item 4 of what was observed, says "7 of 7 in each; 6 of 10 in the trial".
+
+**What is right:** In the trial's T007 run Qwen4 made 3 of 7 required checks: its compare tool on 0 of the 4 files saved from the task text, the test before any change 1 of 1, and the test after each change 2 of 2. The figure 6 of 10 is Qwen4's total over all six tasks of the trial (3 of 7 on T007 and 3 of 3 on T010; no check was required in the other four), and -115 already gives it correctly, as a total. Under the gate the model made 7 of 7 in each of the three T007 runs; that figure was counted by script and stands.
+
+**How it arose:** A working note placed the six-task total under a heading about T007, and the figure was carried into both entries without the count being run again for that task alone.
+
+**What does not change:** The direction of the comparison: the trial's T007 run made fewer of its required checks than the gate runs did, 3 of 7 against 7 of 7. Every other figure in -122 and -123 was worked out again from the logs and the label files for this correction and agrees with what the entries say: the verify results; turns, tool calls, generated tokens, rate and wall time of the four T007 runs; the gate's results; the model's own compare calls; the questions asked; the state of the saved files; the five other runs; the label counts, 15 faulty of 68 scored in 14 distinct faults; and the trial report's 3 faulty of 26.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The error was found while counting checks for the next change, by running the counting script on the trial's runs. Next free ID 2026-11-28-125.
