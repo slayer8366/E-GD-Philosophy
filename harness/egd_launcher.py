@@ -373,7 +373,7 @@ pre{background:#111;color:#ddd;padding:10px;border-radius:6px;height:190px;overf
 <label><input type="checkbox" id="clear" checked> Clear run folders first (untick only for a contamination test)</label>
 <label><input type="checkbox" id="verify" checked> Run verify script</label>
 <label><input type="checkbox" id="compare"> Offer compare_to_task (harness tool, rule 14)</label>
-<label><input type="checkbox" id="gate"> Compare gate: the harness compares each save of a task-text file itself, until it matches</label>
+<label><input type="checkbox" id="gate" checked> Compare gate: the harness compares each save of a task-text file itself, until it matches</label>
 <label><input type="checkbox" id="pulse"> Offer record_pulse: a read-only look at the repository comes before the intent (rule 19)</label>
 <label><input type="checkbox" id="quotes"> With record_intent: require a quote of each prompt element (rule 16)</label>
 <label><input type="checkbox" id="ask"> Offer ask_operator: a question with options ends the run (rule 18)</label>
@@ -405,6 +405,7 @@ function cfg(){return {model:$('model').value,prompt_dir:$('prompt_dir').value,t
  temperature:$('temperature').value,seed:$('seed').value,effort:$('effort').value,max_turns:$('max_turns').value,max_turn_tokens:$('max_turn_tokens').value,n_max:$('n_max').value,
  agent:$('agent').checked,isolated:$('isolated').checked,clear:$('clear').checked,verify:$('verify').checked,compare:$('compare').checked,gate:$('gate').checked,report:$('report').checked,foreach:$('foreach').checked,sections:$('sections').checked,completion:$('completion').checked,wall:$('wall').checked,loop:$('loop').checked,voice:$('voice').checked,intent:$('intent').checked,ask:$('ask').checked,quotes:$('quotes').checked,pulse:$('pulse').checked,
  tools:[...document.querySelectorAll('.tool:checked')].map(x=>x.value)};}
+const STANDING_SYSTEM='c11'; // the operator's standing system prompt (2026-12-09): preselected where the prompt folder has it
 async function options(first){
  const o=await api('/api/options?dir='+encodeURIComponent(first?'':$('prompt_dir').value));
  if(first)$('prompt_dir').value=o.prompts.dir;
@@ -413,6 +414,7 @@ async function options(first){
  $('system').innerHTML=o.prompts.systems.map(t=>`<option>${esc(t)}</option>`).join('');
  if(o.prompts.tests.includes(keepT))$('test').value=keepT;
  if(o.prompts.systems.includes(keepS))$('system').value=keepS;
+ else if(o.prompts.systems.includes(STANDING_SYSTEM))$('system').value=STANDING_SYSTEM;
  $('dirmsg').innerHTML=o.prompts.exists?` ${o.prompts.tests.length} tests, ${o.prompts.systems.length} prompt versions, verify for: ${esc(Object.keys(o.prompts.verify).join(', ')||'none')}`:' <span class="bad">folder not found (drive not mounted?)</span>';
  if(first){$('isolated').checked=o.test_user_ready;}
  $('isolated').disabled=!o.test_user_ready;

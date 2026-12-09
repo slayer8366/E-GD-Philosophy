@@ -9810,3 +9810,49 @@ A question about the difference was recorded in 5 of the 6 runs; in the ten earl
 - Open, and the operator's to decide: whether c11 becomes the standing system prompt; whether the gate is on by default with it; and whether the rule should also forbid a probe write before asking.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The system prompt, the task texts, the items, labels and key are private. Next free ID 2026-11-28-131.
+
+---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-131
+
+**Timestamp:** 2026-12-09T19:53:36Z
+
+**Title:** The report-first rule becomes the standing system prompt, with the compare gate on by default
+
+**Continues:** 2026-11-28-130
+
+**Decided:**
+
+On 2026-12-09, after -130, the operator decided the three questions that entry left open. His answer was "1 yes 2 yes 3 no", to these as the planner put them:
+
+1. Make the report-first rule the standing system prompt: yes. The standing system prompt is c11, which is c10 with the one addition described in -129.
+2. Turn the compare gate on by default with it: yes.
+3. Should the rule also forbid writing a test file before asking: no. So c11 stays worded exactly as it ran in -130.
+
+**What was changed to carry it out:**
+
+Three things, on 2026-12-09, none of them a change to harness/egd_harness.py or to any prompt.
+
+1. The launcher page, two changes in four lines of harness/egd_launcher.py: the compare-gate box starts ticked, and where the prompt folder holds c11 and no earlier choice is kept the page selects c11. With the box unticked a run stores no gate setting, as before the gate existed, so a gate-off run keeps settings that can be compared with older ones.
+2. A stored file of standing settings on the rig, private and not in this repository (sha256 aba1c7f755a0578e10a53ed74979c153b5d9a106916f222f279d0438aaa3ca5b). It holds one entry for each of T006 to T011 and T014: that task's settings in the trial (-114), and for T014 the settings of -130's repair runs, with the system prompt c11 and the gate on. Each task keeps its own other switches, so T006, T008 and T009 run under c11 with the loop check and the reference material off, as in the trial. c11 is standing for every task. The file stores no model and no run name.
+3. The coder's single-run driver now copies a task's entry from that file in place of the trial's stored settings. The caller names the model on every run, and a call that names none is refused. The drivers of the finished intents are left as they were.
+
+The page's other defaults are not the standing condition, and were never the condition any recorded run was made under: on the page every method switch starts off. A run started from the page with only the folder and the test chosen would have c11 and the gate but would not offer the question tool the new rule tells the model to call, nor the compare tool. Standing runs are made by a driver from the stored file.
+
+The checks themselves used no model run; one run was made by mistake while testing, as stated below. The settings the driver would send for T007 with Qwen4 named equal the stored settings of -130's first gate-on run in all 29 keys but the run name. The page, read in a headless browser with nothing pressed: untouched it sends the gate on and the launcher stores it; with the box unticked the launcher stores no gate key (28 keys against 29); with the folder set and nothing else it sends c11; a choice of c10 made by hand survives a rescan. In all three cases every method switch was off.
+
+**A run made by mistake while testing:**
+
+While the driver was being tested, a mistake in how the coder chained the test commands ran the old driver once with a call that was valid for it: the edit to the driver had failed, and the tests that followed were not made to wait on it. One run of T007 was made with Qwen4 under c10 with no gate, at 11:47 local time on 2026-12-09, in the log folder x_20261209-114725: 16 turns, 23 tool calls, 8418 tokens, 86.1 seconds, verify failed (exit 1), and it asked nothing. The old driver read the power cap at 250 W before it started. The Qwen3.8 server was restored afterwards. The run belongs to no intent and no figure is taken from it; its folder is left as it is and is listed on the rig among the log folders that are not results. The test steps were then gated each on the one before, and none sent anything that could start a run. In restarting the launcher the coder also stopped its own shell along with the launcher, which was down for about a minute; the model server was not touched.
+
+**What standing means for comparisons:**
+
+From here a standing run of T007 is made under c11 with the gate on and the compare tool as fixed in -127. The logged runs of that condition are the three gate-on runs of -130's first part; they are its baseline. The trial's runs (-114) and those of -126 and -128 were made under c10, or under c8 for T006, T008 and T009, without the gate, and the gate runs of -123 under c10; none of those is a run of the standing condition, and a figure from them is not set beside a standing run as if it were. For T006, T008, T009, T010 and T011 the one run of each under c11 in -130 was made with the gate off; with the gate on there is no run of them yet, though the gate has nothing to act on where no file from the task text is saved.
+
+**A known limit, stated and not fixed:**
+
+The gate does not see changes made through the shell. A repair made that way leaves the gate comparing, and it then reports the model's later intended edits as differences. In the repair runs of -130 that happened on both edits in each of the three runs, and the model kept its fixes six times in six; the rule's last sentence, on differences the task announces, is what it relied on.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The operator's answer is given as the planner relayed it. Qwen4 is not made the default model by this decision. Next free ID 2026-11-28-132.
