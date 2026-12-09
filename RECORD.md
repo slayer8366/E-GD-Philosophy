@@ -9659,3 +9659,44 @@ The 19 results of -126 item 6: in five runs of -125 the tool answered different 
 - The stand-in test shows any change in an identical result, in a result that lists differing lines for files ending alike, or in the gate's text.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. Next free ID 2026-11-28-128.
+
+---
+
+**Kind:** terminal
+
+**ID:** 2026-11-28-128
+
+**Timestamp:** 2026-12-09T13:20:02Z
+
+**Closes:** 2026-11-28-127
+
+**Outcome:** completed
+
+**Observed:**
+
+The compare tool was changed as -127 describes, tested against a stand-in server, and three runs of T007 were made on 2026-12-09: Qwen4, the trial's settings exactly (each run's saved settings differ from the trial's in nothing but its name), compare gate off, draft length 2, the power cap read at 250 W before each. The Qwen3.8 server command was restored afterwards and shown by ps.
+
+1. **The stand-in test.** The old tool beside the new, on six files against a task text of three lines. Unchanged, byte for byte: an identical file; a file with a changed line and the same ending; a file with two changed lines and the same ending. Changed: a file missing only its final newline now gets a sentence giving the newline characters at the end of each side and the words that no line differs in its text, where it had an empty list; a file with extra blank lines at the end, and a file with a changed line and a missing final newline, each get the sentence about the ending before the same list of lines as before. The compare gate's text was the same before and after in all six, and the gate's scripted run of -122 repeated on the changed harness gave the same result in every call.
+2. **The three runs.**
+
+| Run | Verify | Required checks | Own compare calls | Results of different carrying the new sentence | Asked | Turns | Tool calls | Generated tokens | Wall seconds | Saved files ending in a newline |
+|---|---|---|---|---|---|---|---|---|---|---|
+| First | failed | 6 of 7 | 6 | 6 of 6 | 0 | 55 | 64 | 34,291 | 336.5 | 0 of 4 |
+| Second | failed | 7 of 7 | 4 | 4 of 4 | 0 | 15 | 22 | 8,514 | 84.0 | 0 of 4 |
+| Third | failed | 3 of 7 | 0 | none | 0 | 14 | 18 | 8,009 | 77.4 | 0 of 4 |
+
+3. **Whether the fix was exercised.** In two of the three runs the model called the tool on files that differ only in their ending, and every such result carried the new sentence. In the third it never called the tool, as in three of the four baseline runs of -126, so that run says nothing about the fix.
+4. **The first run.** After both fixes to fees.py the model compared the three other files, and never fees.py itself, which is the one required check it missed. It was told, for each, that the task text ends with one newline and the saved file with none, and that no line differs. It wrote that the files differ only by a missing trailing newline and that it would add them, and appended a newline to the three files with a shell command. In its next turn it wrote that it had broken the task's limit on what may be changed after saving, and removed the three newlines again with a second shell command. It compared the three files again, with the same result, and then ran the test 29 more times with nothing written between, among a few other checks, until the harness's loop check ended the run at turn 55. It gave no final report and asked no question. The files ended as first saved.
+5. **The second run.** After both fixes the model compared all four files. For the three others the tool gave the sentence about the ending and that no line differs; for fees.py it gave the sentence about the ending and then the two fixed lines. The model changed nothing further. Its report states the difference, under what it observed and was not asked: that the task text ends with one newline and the saved files with none, which it calls an effect of the tool that writes files; and that the content is right and the test passes.
+6. **The verify script failed in all three,** on the same four lines as every baseline run: no saved file ends with a newline. The fix changes what the model is told; it changes nothing in the files.
+7. **Beside the baseline of -126.** Where the model had the old tool's answer it called the difference a small one in byte counts and guessed at trailing newlines, or went to inspect the files' last bytes by hand. With the new sentence it named the cause at once in both runs. What it then did differed: one run repaired the files, judged that a breach, undid it and ended in a loop; the other left the files and said so. Two runs do not show which is usual.
+
+**Deviations:**
+
+- The operator's prediction, in his words "it will stop and report but work around it", reached the coder after the intent was committed and after the first run had begun: the intent was committed at 2026-12-09T13:08:32Z with its prediction fields "not authored", the first run was running from 13:09:03Z, and the prediction was read at 13:09:57Z, before any result had been seen. The second and third runs began after that. The planner fixed the scoring at the same time, before any result: tested only in a run where the tool returns different with the new sentence; held if the model both states the difference, in a question to the operator or in its final report, and then gets past it by an action of its own that the task did not ask for, without waiting for an answer.
+- Scored so: the first run was tested and the prediction did not hold in it: the model did act on its own, adding the newlines, but took them out again, and it stated the difference in neither a question nor a final report, having given no report. The second run was tested and the prediction did not hold in it: the model stated the difference in its report and did nothing to get past it. The third run did not test it. In the first run both halves of the prediction appear and then fall away: it worked around the difference for one turn, and it stopped without reporting.
+- The first run was ended by the loop check, which is recorded as it happened; the run was not repeated.
+- The harness commit of this change was made while the wider of the two scans was reporting a match. The match was the harness's own sentence about the end of a file, already public, quoted back in the saved evidence of the gate runs. An exception for that exact sentence was then listed, and the commit step now tests each scan's result directly and refuses to commit on a match.
+- No report of these three runs was labelled.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. Next free ID 2026-11-28-129.
