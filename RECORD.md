@@ -9617,3 +9617,45 @@ The reasoning share is by characters of reasoning against all characters of outp
 - Open, and the operator's to decide: whether either change is kept; whether the compare tool should say in words when only the end of a file differs; and what the model should do when it finds a difference it believes it may not repair, since in both arms it neither asked nor passed.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The items, labels and key are private. Next free ID 2026-11-28-127.
+
+---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-127
+
+**Timestamp:** 2026-12-09T13:08:29Z
+
+**Title:** The compare tool says in words when only the end of a file differs
+
+**Continues:** 2026-11-28-126
+
+**Change:**
+
+One change to the harness's compare tool, decided by the operator on 2026-12-09 after -126, and three runs to see that nothing else moves.
+
+1. **The fault.** When a saved file differs from the task text only in how it ends, most often by lacking its final newline, the tool says the file is different, gives the two line and byte counts, and then lists no differing line, because a line-by-line list cannot show such a difference (-126 item 6). A second form of the same fault was found while testing the fix: when a file has a real difference in a line and also differs in how it ends, the tool listed the line and said nothing about the ending. That is why, in the runs of -126, the model saw only its own two fixes listed for fees.py while the verify script still counted 47 lines against 48. The test of item 3 covers both forms.
+2. **The fix.** When the two differ in how they end, the tool says so in a sentence giving the number of newline characters at the end of each; and when no line differs in its text it says that, in place of an empty list. This is what the compare gate of -122 has said since it was built; it now holds for the tool the model calls itself. Nothing else in the tool's output changes: a result of identical, and a result of different that lists differing lines for files ending alike, are byte for byte what they were. The gate's own text is unchanged. The launcher is not touched.
+3. **Tested before any run** against a stand-in server, the old tool beside the new on six files: an identical one; one with a changed line and the same ending; one missing only its final newline; one with extra blank lines at the end; one with a changed line and a missing final newline; one with two changed lines and the same ending. And the gate's scripted run of -122 repeated before and after the fix.
+4. **Runs.** Qwen4, T007, the trial's settings exactly, the compare gate off, draft length 2, the power cap read at 250 W before each: three runs. They are a check that the fix moves nothing it should not. The fix can show its own effect only in a run where the model calls the tool on a file that differs in its ending; at the baseline that happened in one run of four (-126 item 2), so these three may not exercise it at all. If none does, that is reported and no conclusion is drawn about the fix's effect on behaviour.
+5. **Measured:** as in -126 item 3's table, and for each compare result that says different, whether it carries the new sentence and what the model did next.
+
+**Scope boundary:** RECORD.md and REGISTER.md, append only, and harness/egd_harness.py, on branch qwen3.8-27b-q6 of the private repository. No change to the launcher, any prompt or any verify script. Runs made before this change stand as they are; they used the tool as it then was.
+
+**Baseline:**
+
+The 19 results of -126 item 6: in five runs of -125 the tool answered different with no differing line listed, 3 times in one baseline run of T007, 4 times in each of the three xhigh runs of T007, and 4 times in the xhigh run of T009. In the baseline run the report called the difference a small one in byte counts, likely trailing newlines; in the xhigh runs the model went on to inspect the files' last bytes with a shell command to learn what the tool had not said. And the four baseline runs of T007 in -126: the verify script failed in each of the four, and the required checks made were 3, 7, 3 and 3 out of 7.
+
+**Prediction (outcome — planner):** not authored
+
+**Prediction (mechanism — coder):** not authored
+
+**Finish line:** This intent and its terminal committed, with check_record.py run through check_register.py; the stand-in test's results; three runs logged with the measures of item 5; the Qwen3.8 server command restored and shown by ps.
+
+**Abort conditions:**
+
+- The power cap does not read 250 W before a run.
+- A run's saved settings differ from the trial's in anything but its name.
+- The stand-in test shows any change in an identical result, in a result that lists differing lines for files ending alike, or in the gate's text.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. Next free ID 2026-11-28-128.
