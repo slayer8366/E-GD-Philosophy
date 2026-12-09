@@ -21,8 +21,6 @@ BASE_CFG = {"isolated": False, "agent": True, "tools": []}
 CHAT_N_MAX = {"qwen3.8": 3, "qwen4": 3}
 NEW_MODEL_N_MAX = 2
 LAUNCHER_STATUS = "http://127.0.0.1:9950/api/status"
-CAP_FILES = "/sys/class/drm/card*/device/hwmon/hwmon*/power1_cap"
-CAP_WANT = 250000000
 WINDOW = None   # the open window, for a test script
 DECLINED = "The user declined this tool call."
 
@@ -75,12 +73,7 @@ def blocker(loading):
     if subprocess.run(["pgrep", "-f", r"egd_harness\.py"], capture_output=True).returncode == 0:
         return "a harness run is in progress."
     if loading:
-        try:
-            caps = [int(open(f).read()) for f in sorted(glob.glob(CAP_FILES))]
-        except (OSError, ValueError) as e:
-            return f"could not read the GPU power cap ({e})."
-        if caps != [CAP_WANT]:
-            return f"the GPU power cap reads {caps}, not [{CAP_WANT}] (250 W). Set it with: sudo amd-smi set -o 250 ppt0"
+        return launcher.cap_problem()   # the one cap check, shared with the launcher's own runs
     return None
 
 

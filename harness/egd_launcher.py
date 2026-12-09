@@ -7,7 +7,7 @@ Standard library only. Listens on 127.0.0.1 only. The page loads nothing from th
 The launcher owns llama-server: it restarts it when the running flags differ from the form.
 With the test user (see setup_egd_user.sh) the server runs as that user, outside your home.
 """
-import glob, hashlib, json, os, pwd, re, subprocess, sys, threading, time, urllib.request
+import argparse, glob, grp, hashlib, json, os, pwd, re, socket, subprocess, sys, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,6 +37,12 @@ TEST_USER = "egdmodel"
 OPT = "/opt/egd"
 ALL_TOOLS = ["exec_shell_command", "read_file", "write_file", "edit_file", "grep_search", "file_glob_search", "get_info"]
 
+CAP_FILES = "/sys/class/drm/card*/device/hwmon/hwmon*/power1_cap"
+CAP_WANT = 250000000
+# What a request to this launcher may ask for (record 2026-11-28-133). Both are off unless the launcher is started
+# with the flag of the same name; nothing a request sends can turn them on.
+ALLOW = {"unisolated": False, "any_prompt_folder": False}
+
 state = {"busy": False, "log": [], "last": None}
 lock = threading.Lock()
 
@@ -47,6 +53,96 @@ def say(msg):
         state["log"].append(line)
         del state["log"][:-400]
     print(line, flush=True)
+
+
+def cap_problem():
+    """Why no model may be loaded now, or None: the GPU power cap must read 250 W before every run. The one check,
+    used by a run, by a server start and by the chat window."""
+    try:
+        caps = [int(open(f).read()) for f in sorted(glob.glob(CAP_FILES))]
+    except (OSError, ValueError) as e:
+        return f"could not read the GPU power cap ({e})."
+    if caps != [CAP_WANT]:
+        return f"the GPU power cap reads {caps}, not [{CAP_WANT}] (250 W). Set it with: sudo amd-smi set -o 250 ppt0"
+    return None
+
+
+def peer_uid(peer, local):
+    """The user id that owns the other end of a loopback TCP connection, from the kernel's table of sockets, or None
+    when no such socket is listed. peer and local are (address, port) as this end sees them."""
+    row = lambda a: "%08X:%04X" % (int.from_bytes(socket.inet_aton(a[0]), "little"), a[1])
+    try:
+        for line in open("/proc/net/tcp").read().splitlines()[1:]:
+            f = line.split()
+            if f[1] == row(peer) and f[2] == row(local):
+                return int(f[7])
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def others_can_write(st):
+    """True when someone other than this user could change the thing: another owner, the write bit for others, or the
+    write bit for a group that is not this user's own group with nobody else in it."""
+    me = pwd.getpwuid(os.getuid())
+    if st.st_uid != me.pw_uid or st.st_mode & 0o002:
+        return True
+    if st.st_mode & 0o020:
+        g = grp.getgrgid(st.st_gid)
+        return st.st_gid != me.pw_gid or any(m != me.pw_name for m in g.gr_mem) or any(
+            u.pw_gid == st.st_gid and u.pw_uid != me.pw_uid for u in pwd.getpwall())
+    return False
+
+
+def path_problem(path, top):
+    """Why path is not safe to take a prompt, a script or seed files from, or None. Its real path (links followed)
+    must lie under top, and it and every folder from top down to it must be changeable by this user alone."""
+    real, top = os.path.realpath(path), os.path.realpath(top)
+    if not (real == top or real.startswith(top + os.sep)):
+        return f"{path} is outside {top}" + (f" (it is a link to {real})" if real != os.path.abspath(path) else "")
+    at = top
+    for part in [None] + os.path.relpath(real, top).split(os.sep):
+        at = at if part in (None, ".") else os.path.join(at, part)
+        try:
+            if others_can_write(os.stat(at)):
+                return f"{at} can be changed by another user"
+        except OSError as e:
+            return f"{at} cannot be read ({e.strerror})"
+    return None
+
+
+def folder_problem(cfg, base=None, home=None):
+    """Why a run may not take its files from cfg's prompt folder, or None. The folder must be inside the launcher's
+    own folder; the system prompt, the task, the verify script and the seed files it supplies may be links, but only
+    to places under this user's home; and none of it may be changeable by anyone else."""
+    base, home, d = base or HERE, home or HOME, cfg["prompt_dir"]
+    if os.path.realpath(d) == os.path.realpath(base):
+        return f"{d} is the launcher's own folder, not a prompt folder"
+    p = path_problem(d, base)
+    if p:
+        return p
+    files = [os.path.join(d, f"system-{cfg['system']}.txt"), os.path.join(d, f"{cfg['test']}_prompt.txt")]
+    v = scan_prompt_dir(d)["verify"].get(cfg["test"]) if cfg["verify"] else None
+    files += [v] if v else []
+    for root, dirs, names in os.walk(os.path.join(d, f"seed_{cfg['test']}")):
+        files += [root] + [os.path.join(root, n) for n in names]
+    for f in files:
+        p = path_problem(f, home) if os.path.exists(f) else None   # a file that is not there is reported by the run
+        if p:
+            return p
+    return None
+
+
+def request_problem(cfg, run):
+    """Why a request over HTTP is refused, or None. Not consulted by code that calls ensure_server itself."""
+    if not cfg["isolated"] and not ALLOW["unisolated"]:
+        return ("refused: this would run the model's tools under your own account. Tick 'Run as test user', or start "
+                "the launcher with --allow-unisolated")
+    if run and not ALLOW["any_prompt_folder"]:
+        p = folder_problem(cfg)
+        if p:
+            return f"refused: the prompt folder is not safe: {p}. (Started with --allow-any-prompt-folder, the launcher does not check.)"
+    return None
 
 
 def test_user_ready():
@@ -74,6 +170,53 @@ def standing():
         return {"exists": True, "sha256": hashlib.sha256(raw).hexdigest(), "record_entry": d["header"]["record_entry"], "tasks": d["tasks"]}
     except (OSError, ValueError, KeyError, TypeError):
         return {"exists": False, "tasks": {}}
+
+
+def proc_table():
+    """{pid: (parent pid, user id, name, start time)} for every process that can be read."""
+    out = {}
+    for p in glob.glob("/proc/[0-9]*"):
+        try:
+            after = open(p + "/stat").read().rsplit(")", 1)[1].split()
+            if after[0] != "Z":   # exited and not yet reaped by its parent: not a running process
+                out[int(p[6:])] = (int(after[1]), os.stat(p).st_uid, open(p + "/comm").read().strip(), after[19])
+        except (OSError, IndexError, ValueError):
+            continue
+    return out
+
+
+def test_user_leftovers():
+    """Processes of the test user other than the running model server itself. Between runs the server has no
+    children, so one still attached to it is a tool command that never ended, and is not spared."""
+    try:
+        uid = pwd.getpwnam(TEST_USER).pw_uid
+    except KeyError:
+        return {}
+    s = find_server()
+    return {pid: v for pid, v in proc_table().items() if v[1] == uid and not (s and pid == s["pid"])}
+
+
+def stop_test_user_leftovers(when):
+    """Stop every process the test user has left running, so nothing started in one run is alive in the next or
+    after the launcher goes idle. Returns how many were stopped; raises if any survives."""
+    found = test_user_leftovers()
+    if not found:
+        say(f"{when}: no leftover processes of {TEST_USER}")
+        return 0
+    r = subprocess.run(["sudo", "-n", "-u", TEST_USER, "kill", "-KILL"] + [str(p) for p in found],
+                       capture_output=True, text=True, cwd="/")
+    for _ in range(10):
+        time.sleep(0.2)
+        now = proc_table()
+        left = [p for p, v in found.items() if p in now and now[p][3] == v[3]]
+        if not left:
+            break
+    names = ", ".join(sorted({v[2] for v in found.values()}))
+    if left:
+        raise RuntimeError(f"{when}: could not stop {len(left)} of {len(found)} leftover process(es) of {TEST_USER} "
+                           f"(pids {left}; kill said: {r.stderr.strip() or 'nothing'})")
+    say(f"{when}: stopped {len(found)} leftover process(es) of {TEST_USER}: {names}")
+    return len(found)
 
 
 def scan_prompt_dir(d):
@@ -247,7 +390,11 @@ def clean_cfg(c):
 
 
 def do_run(cfg):
+    started = False
     try:
+        p = cap_problem()
+        if p:
+            raise RuntimeError(p)
         info = scan_prompt_dir(cfg["prompt_dir"])
         if cfg["test"] not in info["tests"] or cfg["system"] not in info["systems"]:
             raise RuntimeError(f"test or prompt version not found in '{cfg['prompt_dir']}' (is the drive mounted?)")
@@ -256,6 +403,8 @@ def do_run(cfg):
         verify = info["verify"].get(cfg["test"]) if cfg["verify"] else None
         run_id = cfg["run_id"] or f"{cfg['test']}-{cfg['system']}"
         srv = ensure_server(cfg)
+        stop_test_user_leftovers("before the run")
+        started = True
         if cfg["isolated"]:
             # the prompts say "Work in ~/egd-runs/<test>": for the test user that is its own home
             runs_root = os.path.join(pwd.getpwnam(TEST_USER).pw_dir, "egd-runs")
@@ -318,6 +467,11 @@ def do_run(cfg):
     except Exception as e:
         say(f"ERROR: {e}")
     finally:
+        try:
+            if started:   # after the harness and its verify, whether the run ended well or not
+                stop_test_user_leftovers("after the run")
+        except Exception as e:
+            say(f"ERROR: {e}")
         state["busy"] = False
 
 
@@ -327,6 +481,9 @@ def do_server(action, cfg):
             stop_server()
             say("server stopped")
         else:
+            p = cap_problem()
+            if p:
+                raise RuntimeError(p)
             ensure_server(cfg)
     except Exception as e:
         say(f"ERROR: {e}")
@@ -498,8 +655,13 @@ class H(BaseHTTPRequestHandler):
         ok = (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
         return host in ok and (origin is None or origin in tuple("http://" + h for h in ok))
 
+    def own_user(self):
+        # refuse a caller that is not this launcher's own user: the kernel says who owns the other end of the
+        # connection. No listed owner means refuse.
+        return peer_uid(self.client_address, self.connection.getsockname()) == os.getuid()
+
     def do_GET(self):
-        if not self.local_only():
+        if not self.local_only() or not self.own_user():
             return self.send(403, {"error": "forbidden"})
         path, _, query = self.path.partition("?")
         if path == "/":
@@ -507,7 +669,7 @@ class H(BaseHTTPRequestHandler):
         if path == "/api/options":
             d = urllib.request.unquote(query[4:]) if query.startswith("dir=") else ""
             return self.send(200, {"prompts": scan_prompt_dir(d or default_prompt_dir()),
-                                   "test_user": TEST_USER, "test_user_ready": test_user_ready()})
+                                   "test_user": TEST_USER, "test_user_ready": test_user_ready(), "allow": ALLOW})
         if path == "/api/standing":
             return self.send(200, standing())
         if path == "/api/status":
@@ -525,18 +687,24 @@ class H(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
-        if not self.local_only() or "application/json" not in self.headers.get("Content-Type", ""):
+        if not self.local_only() or not self.own_user() or "application/json" not in self.headers.get("Content-Type", ""):
             return self.send(403, {"error": "forbidden"})
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
             if self.path == "/api/run":
                 cfg, target, args = clean_cfg(body), do_run, None
+                problem = request_problem(cfg, run=True)
+                if problem:
+                    raise ValueError(problem)
                 args = (cfg,)
             elif self.path == "/api/server":
                 action = body.get("action")
                 if action not in ("start", "stop"):
                     raise ValueError("bad action")
                 args = (action, clean_cfg(body.get("cfg", {})) if action == "start" else None)
+                problem = request_problem(args[1], run=False) if action == "start" else None
+                if problem:
+                    raise ValueError(problem)
                 target = do_server
             else:
                 return self.send(404, {"error": "not found"})
@@ -551,6 +719,15 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description="E-GD launcher. With no flag, a request may start a run only as the test "
+                                 "user and only from a prompt folder inside the launcher's own folder.")
+    ap.add_argument("--allow-unisolated", action="store_true",
+                    help="accept a request to run, or to start the server, under your own account")
+    ap.add_argument("--allow-any-prompt-folder", action="store_true",
+                    help="accept a run from any prompt folder, without the check of where it is and who can change it")
+    a = ap.parse_args()
+    ALLOW.update(unisolated=a.allow_unisolated, any_prompt_folder=a.allow_any_prompt_folder)
     os.makedirs(LOGS, exist_ok=True)
+    print(f"allowed by flag: {[k for k, v in ALLOW.items() if v] or 'nothing extra'}")
     print(f"E-GD launcher on http://127.0.0.1:{PORT}  (Ctrl+C to quit; llama-server keeps running)")
     ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

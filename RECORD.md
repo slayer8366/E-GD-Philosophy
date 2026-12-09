@@ -9901,3 +9901,64 @@ The page of the running launcher was read in a headless browser by one script of
 The same script had first been run against a stand-in server that serves the proposed page and has no way to start anything, and, as a failing control, against a copy of the stored file with one switch of T008 flipped, which the script refused at its first stage. The model server was not restarted by this change; the launcher was. Not tested: a run started from the page, and the page in a visible browser.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The operator's answer is given as the planner relayed it. Next free ID 2026-11-28-133.
+
+---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-133
+
+**Timestamp:** 2026-12-09T20:32:14Z
+
+**Title:** The launcher answers only its own user, stops what the test user leaves running, narrows what a run request may ask, and reads the power cap
+
+**Continues:** 2026-11-28-132
+
+**What was found:**
+
+On 2026-12-09, while -132 was being made, the planner asked the coder whether the model's own user on the rig could reach the launcher. It could. The launcher listens on the machine's loopback address only, but it asked no caller who it was: it checked two request headers, which stops a web page and not a local program. The model's tools run as a separate test user with a shell, so:
+
+- That user could read, through the launcher, the list of every logged run and the transcript and events of any of them, though the log folder itself is closed to it. Shown by six read requests made as that user, each answered in full. A transcript holds the task, every tool call and result, and the report; it does not hold the system prompt or the verify script.
+- From the code, not tried: that user could also ask the launcher to start a run outside the test user, under the operator's account, from a prompt folder of its own choosing, and the launcher would at the end run the verify script found in that folder under the operator's account. The one thing in the way was the launcher's refusal of a second job while one runs.
+- The harness's scope wall does not cover this and was not meant to: it looks at file paths, and a shell command naming a network address is not parsed. Its check, called directly on three such commands, refused none.
+- A run started from the page had never had the power cap read. The coder's drivers and the chat window read it; the launcher did not.
+
+A search of the logs found no run that used any of this. The tool calls of 248 runs (3387 calls; names and arguments, not prose) were searched for the launcher's port, loopback addresses and the paths of its interface and of the logs; four folders that are not results were left out. No call named the launcher's port. One run called three loopback ports, all named in its own task; one called outside sites; three used a matching word inside a question or an intent. What the search cannot show: an address written so that its digits do not appear in the command, anything a process left running did after its run's log closed, and sessions of the chat window, which keeps no log.
+
+**Decided:**
+
+The planner put the exposure to the operator with four proposals. His answer was "1 2 and 3 now. And launcher opens blank": the launcher checks who is calling and refuses anyone but his own user; the test user's leftover processes are stopped at the start and end of every run; and what a request to start a run may ask is narrowed. The fourth, a separate user for the chat window, is not decided. "Launcher opens blank" answers the question -132 left with him: the page opens with no task chosen, as built.
+
+**What was changed:**
+
+All in harness/egd_launcher.py, with one function moved out of harness/qwen_chat.py. Nothing in harness/egd_harness.py or any prompt.
+
+1. Every request, the page included, is refused unless the other end of the connection belongs to the launcher's own user. The launcher reads the owner from the kernel's table of sockets; when it finds none it refuses. The header check stays as well. The launcher listens on IPv4 loopback only and nothing listens for it on IPv6.
+2. A run now stops every process of the test user other than the model server, once before the run and once after the harness and its verify have ended, whether the run ended well or not, and writes the count and the names to its log. If one cannot be stopped before a run, the run does not start.
+3. A request to start a run, or to start the server, under the operator's own account is refused. A run is also refused when its prompt folder is not safe: the folder must be inside the launcher's own folder, the files it supplies (system prompt, task, verify script, seed files) may be links only to places under the operator's home, and none of it may be changeable by another user. Each refusal can be lifted only by a flag given when the launcher is started, never by a request. The page shows a refusal as a message. The chat window, which calls the launcher's functions itself and not over the network, is not affected.
+4. The power cap is read before every run and every server start made through the launcher, by the one function the chat window now also uses.
+
+**Checked, with no model run:**
+
+One script of eight stages, each a set of checks and the first failed check ending it, run against the running launcher after it was restarted with no flag. It sent read requests, and write requests only to an address of the launcher that does nothing; it sent nothing to the addresses that start a run or a server. The model server was the same process before and after.
+
+- The function that names a caller's user, on a port of the test's own: it gave the operator's user for his own caller, the test user for a caller made as the test user, and nothing for a connection that does not exist.
+- The six addresses read as the test user in "What was found", and the page: all seven answered to the operator's user and all seven were refused to the test user. The operator's user with a foreign host header was still refused, so the earlier check stands.
+- A write request to an address that does nothing: the operator's user was told there is no such address, so it had reached the launcher's routing; the test user was refused before that.
+- Two throwaway processes started as the test user, one of them left behind by a shell that had exited: both were listed, the model server was not, both were stopped, and a second pass found none.
+- The folder rule: the seven standing tasks' folders and every task and system prompt pairing in every prompt folder on the rig were accepted. Five scratch folders were refused, each for its own reason: a folder others can write, a folder writable by a group the test user belongs to, a verify script others can write, a folder outside the base, and a verify script that is a link to outside the home. A safe scratch folder was accepted. The request rule passed a standing request for T007, refused the same with isolation off, refused an unsafe folder, and passed both when the flags were set in the test's own copy; the running launcher reported both flags off.
+- The cap check gave no objection as the rig stood, and objected when the wanted value was changed for one call. In a run, such a refusal appears as an error line in the launcher's log, not as a message on the page.
+- Afterwards: the same model server, the same count of log folders, no process of the test user left, and nothing new in the launcher's log. The page test of -132 was run again against the changed launcher and passed.
+
+Before any of this was applied, the script was run against a stand-in built from the changed file whose run and server functions only write a line to a file; there the three refusals were also tried as real requests, none reached the run function, and a standing request did. As a failing control, the script's reading stages were run against the launcher as it was before the change, and it stopped at the stage where the test user must be refused, having sent no write request.
+
+Not tested by any of this: that a real run calls the cleanup and the cap check at the right moments. That is read from the code. The next standing run will show it in the launcher's log, and that is the first thing to read then. Also not tested: the launcher started with either flag, and the chat window opened with the changed file.
+
+**What stays open:**
+
+- By default the server behind the chat window runs under the operator's account. A model given tools there acts as the operator, and nothing at the launcher can change that. Not decided.
+- The harness called directly, without the launcher, does none of the above; nor does a chat-window session stop leftover processes.
+- The limits of the log search, as stated above.
+- A program running as the operator's own user can still reach the launcher. That is the intent.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The operator's answer is given as the planner relayed it. Next free ID 2026-11-28-134.
