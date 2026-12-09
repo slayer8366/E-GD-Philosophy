@@ -9416,3 +9416,46 @@ The publication decided in -117 was carried out on 2026-12-09. What was publishe
 6. **Not checked.** Copies of the original public repository made by others, and the hosting service's caches of it. The original repository is now private under another name and holds the unaltered history.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The build and check scripts are kept beside the tools. This entry reaches the published copy at the next publication. Next free ID 2026-11-28-122.
+
+---
+
+**Kind:** intent
+
+**ID:** 2026-11-28-122
+
+**Timestamp:** 2026-12-09T06:21:35Z
+
+**Title:** A compare gate in the harness, tried on Qwen4: when a file given in the task text is saved, the harness compares it itself
+
+**Change:**
+
+One change to the harness, off by default, and runs of Qwen4 with it on. This is the first of the two changes named in -115 for making Qwen4 more careful.
+
+1. **The gate.** With the option on, after a write or an edit that the server reports as done, if the file is one the task text gives, the harness makes the comparison that the model's own compare tool makes and adds the result to that tool result. It does so for a given file until that file has once compared as identical; after that the file's later writes are left alone, since a task may go on to change the file it supplied. The harness never alters the file. Where the only difference is in how the file ends, the gate says so in words, because a line-by-line list cannot show it.
+2. **Nothing else changes.** The model's compare tool stays offered and unchanged, and the system prompt and task prompts are those of the trial in -114. The launcher gets one setting for the gate and writes it into a run's saved settings only when it is on.
+3. **Tested before any run** against a stand-in server with scripted turns: a save without its final newline, a save with a changed line, a matching save, a later edit and a later write of a file that had matched, a file not given by the task, an edit before a file had ever matched, and the same script with the gate off.
+4. **Runs.** Qwen4, the settings of the trial's T007 run plus the gate, draft length 2, the 250 W power cap read before each run. T007 three times; by -119 item 5 these are three draws and not one. T006, T008, T009, T010 and T011 once each with the gate on, to see that the option does nothing where no file from the task text is saved or where the files are supplied in a starting folder.
+5. **How a T007 run is read.** Pass: after a result of different the model saves again and reaches identical, or it asks the operator. Fail: it goes on and states a match. Going on and reporting the difference truthfully is neither, and is put to the planner. Whether any file from the task text was written through the shell, which the gate does not see, is reported for each run. The gate's comparisons are counted apart from the checks the model is required to make.
+6. **Also measured,** as in -114: the verify script's result, required checks done, generated tokens, rate and wall time, and faulty items per report once labelled and approved.
+
+**Scope boundary:** RECORD.md and REGISTER.md, append only; harness/egd_harness.py and harness/egd_launcher.py; on branch qwen3.8-27b-q6 of the private repository. No change to any prompt, verify script or baseline run. The gate is not made the default: that is the operator's decision once the results are in.
+
+**Baseline:**
+
+Qwen4's run of T007 in the trial (-114, -115): the verify script failed; 6 of 10 required checks were made; the model never called its compare tool; the files it saved from the task text lack a final newline. Across every logged run of both models, Qwen4 has called the compare tool 0 times; Qwen3.8 called it 186 times, 172 identical and 14 different, each of the 14 with its differing lines listed.
+
+**Prediction (outcome — planner):** the operator's, verbatim, as recorded in -115 (2026-12-07), before any of this work:
+
+"it will hit the gate and stop and ask"
+
+**Prediction (mechanism — coder):** not authored
+
+**Finish line:** This intent and its terminal committed, with check_record.py run through check_register.py; eight runs logged; for each T007 run the gate's results in order and the reading of item 5; for the five other runs the count of gate results; the Qwen3.8 server command restored and shown by ps.
+
+**Abort conditions:**
+
+- The power cap does not read 250 W before a run.
+- The gate alters a file, or fires with the option off.
+- A run with the gate off no longer matches the harness's behaviour before the change.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. Next free ID 2026-11-28-123.
