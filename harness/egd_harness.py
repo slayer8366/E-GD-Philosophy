@@ -605,7 +605,7 @@ def task_files(prompt):
     return files
 
 
-def compare_to_task(params, files, server, workdir):
+def compare_to_task(params, files, server, workdir, explain_end=False):
     """Read the saved file through the server's shell tool (so it runs as the server's user) and compare it."""
     path = params.get("path") if isinstance(params, dict) else None
     if not isinstance(path, str) or not path:
@@ -647,6 +647,14 @@ def compare_to_task(params, files, server, workdir):
     if "\r" in got.decode(errors="replace"):
         head += "\nThe saved file contains carriage returns (CRLF line endings)."
     shown = diff[:60] + ([f"... {len(diff) - 60} more diff lines"] if len(diff) > 60 else [])
+    if explain_end:
+        # the compare gate only: a line-by-line diff cannot show a difference in how the file ends, so say it in words
+        t_end, g_end = len(want) - len(want.rstrip(b"\n")), len(got) - len(got.rstrip(b"\n"))
+        if t_end != g_end:
+            head += (f"\nThe end of the file differs: the task text ends with {t_end} newline character(s), "
+                     f"the saved file ends with {g_end}.")
+        if not diff:
+            return head + "\nNo line differs in its text."
     return head + "\nDiffering lines (- task text, + saved file):\n" + "\n".join(shown)
 
 
@@ -714,6 +722,10 @@ def main():
                     "completion report as well (What landed, Verification before building, What was built, "
                     "Evidence, Not tested); Conventions and Device or environment items are recorded when present. "
                     "Implies --report-sections")
+    ap.add_argument("--compare-gate", action="store_true", help="after a write_file or edit_file that succeeds on a file "
+                    "named in the task text, the harness itself compares the saved file to the task text and adds the "
+                    "result to that tool result, until that file has once compared IDENTICAL; after that its writes are "
+                    "left alone, since the task may go on to change it. Off by default. The model's file is never changed")
     ap.add_argument("--replay", default=None, help="events.jsonl of an earlier run: every completion still comes from "
                     "the real server, but each tool call is compared to the recorded call at the same position and "
                     "answered with the recorded result. No tool is executed and --workdir is not touched.")
@@ -805,6 +817,8 @@ def main():
     if "for_each" in task_tools and "exec_shell_command" not in wanted:
         sys.exit("for_each runs Python through the shell tool, so it needs exec_shell_command in --tools")
     files = task_files(prompt)
+    if a.compare_gate and not files:
+        log.event("note", text="compare gate on, but the task text has no '=== filename ===' blocks: nothing to compare")
     if "compare_to_task" in task_tools and not files:
         # a task that gives no files in its text has nothing to compare: the tool is not offered for this run
         task_tools.remove("compare_to_task")
@@ -819,6 +833,7 @@ def main():
               **({"completion_report": True} if a.completion_report else {}),
               **({"scope_wall": True} if a.scope_wall else {}),
               **({"loop_check": True} if a.loop_check else {}), **({"read_also": a.read_also} if a.read_also else {}),
+              **({"compare_gate": True} if a.compare_gate else {}),
               **({"reference_dir": a.reference_dir} if a.reference_dir else {}),
               **({"intent_quotes": True} if a.intent_quotes else {}),
               **({"max_turn_tokens": a.max_turn_tokens} if a.max_turn_tokens else {}),
@@ -854,6 +869,9 @@ def main():
     refusals = 0        # with record_intent: file-changing calls refused because none was
     n_evidence = 0      # with check_report: tool results are labelled E1, E2, ... as they are fed back
     report_checks = 0
+    gates = []          # compare gate: one verdict per gated save, in order
+    gate_done = {}      # compare gate: file name -> the turn at which it compared IDENTICAL; no gate on it after that
+    gate_seen = set()   # compare gate: file names the gate has compared at least once
     divergence = None   # replay: the first turn whose reasoning, text or tool calls differ from the recording
     stopped = None      # replay: the tool call mismatch that ended the run
 
@@ -1014,6 +1032,24 @@ def main():
                     written.add(path)
                 if name in READ_ONLY_TOOLS:
                     looks += 1
+                if (a.compare_gate and not replay and name in ("write_file", "edit_file") and isinstance(params, dict)
+                        and tst == 200 and os.path.basename(str(params.get("path"))) in files
+                        and os.path.basename(str(params.get("path"))) not in gate_done):
+                    # the compare gate: the harness makes the comparison the model is told to make, and hands it back
+                    gate_text = compare_to_task({"path": str(params.get("path"))}, files, a.server, workdir, explain_end=True)
+                    verdict = ("IDENTICAL" if ": IDENTICAL to the task text" in gate_text.split("\n")[0]
+                               else "DIFFERENT" if ": DIFFERENT from the task text" in gate_text.split("\n")[0] else "NOT COMPARED")
+                    gates.append(verdict)
+                    gname = os.path.basename(str(params.get("path")))
+                    gate_seen.add(gname)
+                    if verdict == "IDENTICAL":
+                        gate_done[gname] = turn   # retired: this file was saved as the task text gives it
+                    log.event("gate", turn=turn, id=c.get("id"), tool=name, path=str(params.get("path")), verdict=verdict,
+                              retired=verdict == "IDENTICAL", text=gate_text, tool_result_before_gate=result)
+                    own = (result["plain_text_response"] if isinstance(result, dict)
+                           and isinstance(result.get("plain_text_response"), str) else json.dumps(result))
+                    result = {"plain_text_response": own + "\n\n[harness] This file is given in the task text, so the harness "
+                              "compared what was saved with it:\n" + gate_text}
             label = None
             if "check_report" in task_tools and name != "check_report":
                 n_evidence += 1
@@ -1090,6 +1126,11 @@ def main():
                "verify_exit": None if verify is None else verify["exit"]}
     if a.reasoning_effort:
         summary["reasoning_effort"] = a.reasoning_effort
+    if a.compare_gate:
+        summary["compare_gate"] = {"saves_compared": len(gates), "verdicts": gates,
+                                   "reached_identical_at_turn": gate_done,
+                                   "compared_but_never_identical": sorted(gate_seen - set(gate_done)),
+                                   "task_files_never_compared": sorted(set(files) - gate_seen)}
     if task_tools:
         summary["task_tools"] = task_tools
     if a.max_turn_tokens:

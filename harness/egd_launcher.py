@@ -222,6 +222,8 @@ def clean_cfg(c):
         "verify": bool(c.get("verify", True)),
         "run_id": re.sub(r"[^A-Za-z0-9._-]", "", str(c.get("run_id", ""))),
     }
+    if c.get("gate"):       # the compare gate: the key exists only when it is on, so a run without it keeps
+        cfg["gate"] = True  # exactly the launcher.json it had before the gate existed
     if cfg["model"] not in MODELS:
         raise ValueError(f"unknown model '{cfg['model']}'; known: {', '.join(MODELS)}")
     if not 0 <= cfg["n_max"] <= 16:
@@ -278,6 +280,8 @@ def do_run(cfg):
             cmd.append("--scope-wall")
         if cfg["loop"]:
             cmd.append("--loop-check")
+        if cfg.get("gate"):
+            cmd.append("--compare-gate")
         if cfg["voice"] and os.path.isdir(REFERENCE):
             cmd += ["--reference-dir", REFERENCE]
         if cfg["max_turn_tokens"]:
@@ -369,6 +373,7 @@ pre{background:#111;color:#ddd;padding:10px;border-radius:6px;height:190px;overf
 <label><input type="checkbox" id="clear" checked> Clear run folders first (untick only for a contamination test)</label>
 <label><input type="checkbox" id="verify" checked> Run verify script</label>
 <label><input type="checkbox" id="compare"> Offer compare_to_task (harness tool, rule 14)</label>
+<label><input type="checkbox" id="gate"> Compare gate: the harness compares each save of a task-text file itself, until it matches</label>
 <label><input type="checkbox" id="pulse"> Offer record_pulse: a read-only look at the repository comes before the intent (rule 19)</label>
 <label><input type="checkbox" id="quotes"> With record_intent: require a quote of each prompt element (rule 16)</label>
 <label><input type="checkbox" id="ask"> Offer ask_operator: a question with options ends the run (rule 18)</label>
@@ -398,7 +403,7 @@ const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});return r.json();}
 function cfg(){return {model:$('model').value,prompt_dir:$('prompt_dir').value,test:$('test').value,system:$('system').value,run_id:$('run_id').value,
  temperature:$('temperature').value,seed:$('seed').value,effort:$('effort').value,max_turns:$('max_turns').value,max_turn_tokens:$('max_turn_tokens').value,n_max:$('n_max').value,
- agent:$('agent').checked,isolated:$('isolated').checked,clear:$('clear').checked,verify:$('verify').checked,compare:$('compare').checked,report:$('report').checked,foreach:$('foreach').checked,sections:$('sections').checked,completion:$('completion').checked,wall:$('wall').checked,loop:$('loop').checked,voice:$('voice').checked,intent:$('intent').checked,ask:$('ask').checked,quotes:$('quotes').checked,pulse:$('pulse').checked,
+ agent:$('agent').checked,isolated:$('isolated').checked,clear:$('clear').checked,verify:$('verify').checked,compare:$('compare').checked,gate:$('gate').checked,report:$('report').checked,foreach:$('foreach').checked,sections:$('sections').checked,completion:$('completion').checked,wall:$('wall').checked,loop:$('loop').checked,voice:$('voice').checked,intent:$('intent').checked,ask:$('ask').checked,quotes:$('quotes').checked,pulse:$('pulse').checked,
  tools:[...document.querySelectorAll('.tool:checked')].map(x=>x.value)};}
 async function options(first){
  const o=await api('/api/options?dir='+encodeURIComponent(first?'':$('prompt_dir').value));
