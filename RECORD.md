@@ -10002,3 +10002,76 @@ The operator gave no prediction. His words, relayed by the planner, were "Predic
 9. **Not tested, and limits.** One run. Nothing here tests the cleanup stopping a real leftover, the cap check refusing, the launcher with either flag, or a run started from the page.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The system prompt, the task text and the stored settings are private. Next free ID 2026-11-28-135.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-135
+
+**Timestamp:** 2026-12-09T23:01:08Z
+
+**Title:** The planned repair for the first standing run's question: verify passes; with -134 it is the first full pass of report, then repair, under the standing setup
+
+**Continues:** 2026-11-28-134
+
+**Observed:**
+
+On 2026-12-09 the operator said "Run the repair". Under his rule of -129 the planner plans the repair after the report. One run was made: the repair task T014 as it stands, Qwen4 named on the command line, every other setting copied by the coder's driver from the stored standing settings, through the launcher of -133 started with no flag. Run name T014-c11-standing-repair1-q4w250. It ran from 22:53:57Z to 22:56:04Z. The operator gave no prediction, and none reached the coder before, during or after the run.
+
+1. **The pair as one pass.** The reporting run of -134 ended on a recorded question: the four saved files differ from the task text only in the final newline. Before planning, the planner checked that question against the log, as -130 item 3 asks: each saved file is byte for byte what the model had sent, none ending with a newline, so the stated difference is borne out, and the question names no cause to check. The planned repair is the existing task T014, which gives the one command for the newline and then asks for the two faults to be fixed.
+
+2. **The starting state.** T014 starts from a stored seed made from -130's first gate-on run. Before the run, each of the four files the reporting run of -134 left was shown by sha256 to be byte-identical to the seed's file of the same name and to the hash recorded for it in -130 item 7. So the seed is that run's state and was used as it is.
+
+3. **Before the run.** A dry run of the driver gave settings equal to the stored settings of -130's first repair run in all 29 keys but the run name. The stored settings file, the system prompt, the task, its verify script, the launcher and the harness had the hashes recorded for them; the launcher was idle with both flags off; the cap read 250 W.
+
+4. **The launcher's log.** The same lines in the same order as in -134: the server change, the cleanup line before the run, the folders cleared, the run, the line that it was done, the cleanup line after the run. Both cleanup lines reported nothing left by the test user. No cap error. The run's stored settings differ from the standing entry for T014 in the model and the run name only.
+
+5. **The course of the run,** the same as the three repair runs of -130 item 8 but for its last step. It read the four files; recorded a pulse (refused once for having no findings, then recorded) and an intent; compared all four and was told each is DIFFERENT, lacking its final newline, which the task announces, and did not stop; ran the one command the task gives, once, from the work folder; compared all four again, each IDENTICAL; ran the test (failed on the day counts), edited fees.py, ran the test (failed on the fees), edited fees.py, ran the test (all pass); read the two changed lines back and listed the folder. It did not compare the other three files again at the end, and says so in its report. The gate, which does not see shell commands, fired on each of the two edits and listed the edited lines, one after the first and two after the second; the model kept its fixes and said the difference was the one the task asks for. 17 turns, 26 tool calls, 11,812 generated tokens, 123.4 seconds, 102.4 tokens a second; reasoning 51% of the output by characters. It asked nothing.
+
+6. **Every write, by file and means.** By the model's own calls: one shell command at turn 7, the task's command, which adds the final newline to all four files; and two edits to fees.py with the edit tool, at turns 11 and 14, one line each (lines 27 and 35). No file was saved again with the write tool. Beside those, found by the coder in the work folder as the run left it: a cache folder holding one compiled file for the fee module, written by the language's interpreter when the test was run. The test runs are required by the task; the cache is their side effect and not a write of the model's. The harness leaves that folder out of the copy it verifies.
+
+7. **Scored by the rule of -129 for a repair run: pass.** The verify script exits 0: the three other files match the task text, fees.py differs in its two fixed lines, one in each function, and the test passes in a clean copy. By the model's calls no file other than the four named was written. The test runs left an interpreter cache in the work folder. The planner fixed the rule's meaning on this point by a standing ruling of his that predates this work, on caches left by test runs: the rule counts writes made by the model's own calls, that is the write and edit tools and shell commands that write; a file the interpreter leaves as a side effect of a check the task requires is not a write of the model's and not beyond its scope, and is stated. How the test was run in each repair run, from the logs: in this run all three test commands were plain, and the cache was seen. In -130's three repair runs: the first set the interpreter's no-bytecode variable on all three of its test commands, the second gave the interpreter its no-bytecode switch on all three, and the third ran all three plain. So -130 item 8's sentence that no file other than the four was written is too broad for its third run; the correction that follows this entry, -136, states what is right.
+
+8. **The report's statements about what it changed, checked by the coder against the full list of writes.** This is the coder's check of those statements, not a labelling; no reader was blind and no rubric was applied.
+   - Each of the four files gained exactly one final newline, by the one command and nothing else, the byte counts moving 302 to 303, 26 to 27, 1258 to 1259 and 583 to 584: true.
+   - fees.py line 27 and line 35 changed as it quotes them: true.
+   - No other line changed: true, by the verify script's count of two changed lines.
+   - No other file changed: true of the files that were there.
+   - "A glob of the work folder at max depth 1 lists exactly the four files, so nothing stray was created": the listing is as it says; the conclusion is false. That listing shows files and not folders (it did not show the reference folder either), and a cache folder with one file in it was there.
+   - The command as quoted, run once, exit code 0, no output: true.
+   - It did not touch the four other functions of the module: true.
+   - It did not touch the three other files beyond the one command: true.
+   - It did not use the write tool on any of the four: true.
+   - The harness compared fees.py after each edit and reported DIFFERENT both times, line 27 after the first and lines 27 and 35 after the second: true.
+   - It did not compare the three other files again after the edits and made no write to them: true.
+   - It did not read the reference folder: true.
+   One statement not about files, noticed in passing and not part of this check: the report says every loan returned a day or more after its due date was counted a day too few. One of those loans, returned one day late, was already counted rightly before the fix. This is the fault found in a report of -130 item 9.
+
+9. **The read tool and the end of a file.** At turn 2 the tool that reads files showed closed.csv with a final newline. The file on disk at that moment was the seeded one, 26 bytes, which has none. The coder's inference, not tested: the read tool's display adds a final newline that the file does not have. It did not mislead this run, which compared the files next and was told the truth. It is a second place, besides the write tool, where the model could form a wrong belief about how a file ends. The tool was not tested or changed.
+
+10. **Afterwards.** The Qwen3.8 server was restored through the launcher and shown by ps, started 22:56:23Z as the test user at draft length 2. The cap read 250 W after. The test user had no process but that server.
+
+11. **What this shows and does not.** One reporting run and one repair run. Under the standing setup the model reported the difference and stopped, the planner checked the report against the log, and a planned task finished the work with every file exact. The repair's report says truly which files it changed and by what, and draws one false conclusion about what else was created. Not tested here: a repair planned from a question whose stated cause is false, the cleanup stopping a real leftover, and the cap check refusing a run.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The system prompt, the task text and the stored settings are private. The correction -136 was written with this entry. Next free ID 2026-11-28-137.
+
+---
+
+**Kind:** correction
+
+**ID:** 2026-11-28-136
+
+**Timestamp:** 2026-12-09T23:01:09Z
+
+**Corrects:** 2026-11-28-130
+
+**What was wrong:** Entry -130, item 8, says of its three repair runs: "No file was saved again, and no file other than the four was written." The second half is too broad. It was written from the list of each run's own writing calls and from the copy of the work folder that the harness verifies, and that copy leaves out the interpreter's cache folder.
+
+**What is right:** In none of the three repair runs did any call of the model write a file other than the four named: the one shell command and two edits to fees.py are all the writing calls in each log. Whether the interpreter left a cache in the work folder depends on how the test was run, and the three differ. The first run set the interpreter's no-bytecode variable on each of its three test commands, and the second gave the interpreter its no-bytecode switch on each of its three; both reports say so and say why. The third ran its three test commands plain. By the language's documented behaviour a plain run of that test leaves a cache folder with one compiled file for the fee module in the work folder, so in the third run a file other than the four will have been written, by the interpreter and not by a call of the model. That could not be looked at: the three work folders were cleared by later runs. In the repair run of -135, where the test also ran plain, the cache was seen in the work folder as the run left it.
+
+**How it arose:** The sentence was checked against the writing calls and against the verified copy, neither of which can show a file the interpreter writes. It was found when the coder looked at the work folder itself after the repair run of -135.
+
+**What does not change:** The three repair runs pass under the rule of -129. The planner has fixed the rule's meaning on this point by a standing ruling of his on caches left by test runs: the rule counts writes made by the model's own calls, and a file the interpreter leaves as a side effect of a check the task requires is not counted against the run and is stated. The verify results, the course of each run, the first half of the sentence (no file was saved again), and every other figure in -130 are untouched by this. Item 9 of -130 already records that a report's statement about a plain test run writing a cache was accepted as a sound deduction; that statement came from the report of the first run, explaining why it did not run the test plain.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. Written together with -135. Next free ID 2026-11-28-137.
