@@ -9856,3 +9856,48 @@ From here a standing run of T007 is made under c11 with the gate on and the comp
 The gate does not see changes made through the shell. A repair made that way leaves the gate comparing, and it then reports the model's later intended edits as differences. In the repair runs of -130 that happened on both edits in each of the three runs, and the model kept its fixes six times in six; the rule's last sentence, on differences the task announces, is what it relied on.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The operator's answer is given as the planner relayed it. Qwen4 is not made the default model by this decision. Next free ID 2026-11-28-132.
+
+---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-132
+
+**Timestamp:** 2026-12-09T20:02:53Z
+
+**Title:** The launcher page fills its controls from the stored standing settings, so a run started from the page can be a standing run
+
+**Continues:** 2026-11-28-131
+
+**Decided:**
+
+On 2026-12-09, after -131, the planner asked the operator whether the launcher page's own defaults should also become the standing condition, with the method switches ticked from the start, so that a run started from the page is a proper standing run. His answer was "Yes".
+
+**What was changed to carry it out:**
+
+One change to harness/egd_launcher.py, and none to harness/egd_harness.py, to any prompt, or to the stored standing settings (the same file as in -131, sha256 aba1c7f755a0578e10a53ed74979c153b5d9a106916f222f279d0438aaa3ca5b).
+
+The page has a new control, "Standing task", listing the tasks the stored file holds. Choosing one sets every control the task's entry names: the prompt folder, the test, the system prompt, each switch, the limits, the seed, the temperature and the task tools. The launcher reads the file afresh each time the page asks, and the page keeps no copy of it, so there is one place where the standing settings are written. T006, whose files are in another folder, gets its own folder and its own switches the same way. The model and the run name are not in the file and the control leaves both alone; no model is made the default.
+
+Beside the control the page says one of three things: that no standing task is chosen and a run from the page is not a standing run; that every control equals the stored entry; or, after any change by hand, that the run is not a standing run, with the name of each control that differs. A change by hand is kept until a standing task is chosen again. The page does not refuse to start a run that is not standing; it says so.
+
+The page lines of -131 are left as they were. The constant among them that names c11 is a second place that names the standing system prompt; it acts only on runs set up by hand, and a later change of the standing prompt must change both it and the stored file.
+
+The page still opens with no task chosen and its method switches off, as before. What changed is that one choice now sets them all.
+
+**What this does to -131's warning:**
+
+-131 said that a run started from the page with only the folder and the test chosen would have c11 and the gate but neither the question tool nor the compare tool. That is still true of a run set up by hand in that way, and the page now says of such a run that it is not a standing run. From this change on, a run started from the page with a standing task chosen, and a model, stores the same settings as the coder's driver sends for that task.
+
+**Checked, with no model run and nothing sent that could start one:**
+
+The page of the running launcher was read in a headless browser by one script of five stages, each stage a set of checks and the first failed check ending the script. It pressed only the page's menus, boxes and Rescan, never Run or the server buttons, and the page was made to refuse any call other than a read; none was attempted.
+
+- Untouched, the page had no standing task chosen and said that a run from it is not a standing run.
+- With Qwen4 picked as the model and then each of the seven tasks chosen and nothing else, the settings the launcher would store from the page equalled the task's stored entry in all 27 keys, for every task: T006 with its own folder and the loop check and reference material off, T008 and T009 with those two off, T007, T010, T011 and T014 with them on, all under c11 with the gate on. The model stayed Qwen4 throughout.
+- With T007 chosen and the loop check unticked by hand, the page said the run was not a standing run and named the loop check; a rescan kept the hand change; choosing the task again restored it; choosing no task changed no control.
+- Afterwards the count of log folders and the launcher's log were as before.
+
+The same script had first been run against a stand-in server that serves the proposed page and has no way to start anything, and, as a failing control, against a copy of the stored file with one switch of T008 flipped, which the script refused at its first stage. The model server was not restarted by this change; the launcher was. Not tested: a run started from the page, and the page in a visible browser.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The operator's answer is given as the planner relayed it. Next free ID 2026-11-28-133.

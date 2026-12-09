@@ -7,7 +7,7 @@ Standard library only. Listens on 127.0.0.1 only. The page loads nothing from th
 The launcher owns llama-server: it restarts it when the running flags differ from the form.
 With the test user (see setup_egd_user.sh) the server runs as that user, outside your home.
 """
-import glob, json, os, pwd, re, subprocess, sys, threading, time, urllib.request
+import glob, hashlib, json, os, pwd, re, subprocess, sys, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -61,6 +61,19 @@ def test_user_ready():
 def default_prompt_dir():
     hits = sorted(glob.glob(f"/media/{pwd.getpwuid(os.getuid()).pw_name}/*/EGD Verify"))
     return hits[0] if hits else ""
+
+
+STANDING = os.path.join(HERE, "standing-settings.json")
+
+
+def standing():
+    # the stored standing settings, read afresh on every request: the page fills its controls from this and keeps no copy
+    try:
+        raw = open(STANDING, "rb").read()
+        d = json.loads(raw)
+        return {"exists": True, "sha256": hashlib.sha256(raw).hexdigest(), "record_entry": d["header"]["record_entry"], "tasks": d["tasks"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"exists": False, "tasks": {}}
 
 
 def scan_prompt_dir(d):
@@ -361,6 +374,7 @@ pre{background:#111;color:#ddd;padding:10px;border-radius:6px;height:190px;overf
 <h1>E-GD launcher</h1>
 <fieldset><legend>Test</legend>
 <label>Model <select id="model"><option value="qwen3.8">Qwen3.8-27B (default)</option><option value="qwen4">Qwen4-35B-A3B</option></select></label><br>
+<label>Standing task <select id="standing"><option value="">(none: every control is set by hand)</option></select></label><span id="stmsg"></span><br>
 <label>Prompt folder <input type="text" id="prompt_dir"></label><button id="rescan">Rescan</button><span id="dirmsg"></span><br>
 <label>Test <select id="test"></select></label>
 <label>Prompt version <select id="system"></select></label>
@@ -420,6 +434,31 @@ async function options(first){
  $('isolated').disabled=!o.test_user_ready;
  $('isomsg').innerHTML=o.test_user_ready?'('+esc(o.test_user)+')':'<span class="warn">(not set up: runs are NOT isolated from your home folder)</span>';
 }
+let STANDING={exists:false,tasks:{}};
+const SW=['agent','isolated','clear','verify','compare','gate','report','foreach','sections','completion','wall','loop','voice','intent','ask','quotes','pulse'], NUM=['temperature','seed','max_turns','max_turn_tokens','n_max'];
+async function loadStanding(){
+ STANDING=await api('/api/standing');
+ $('standing').innerHTML+=Object.keys(STANDING.tasks).map(t=>`<option>${esc(t)}</option>`).join(''); standingMsg();
+}
+async function fillStanding(){ // set every control the chosen task's stored entry names; the model and the run id are not stored and are left alone
+ const e=STANDING.tasks[$('standing').value]; if(!e)return standingMsg();
+ $('prompt_dir').value=e.prompt_dir; await options(false);
+ $('test').value=e.test; $('system').value=e.system; $('effort').value=e.effort;
+ for(const k of SW)if(!$(k).disabled)$(k).checked=!!e[k];
+ for(const k of NUM)$(k).value=e[k]??'';
+ document.querySelectorAll('.tool').forEach(x=>x.checked=e.tools.includes(x.value)); standingMsg();
+}
+function standingMsg(){ // say whether the controls as they stand equal the stored entry, and name every one that does not
+ const t=$('standing').value,e=STANDING.tasks[t],m=$('stmsg');
+ if(!STANDING.exists){m.innerHTML=' <span class="warn">no standing settings file found: every control is set by hand</span>';return;}
+ if(!e){m.innerHTML=' <span class="warn">no standing task chosen: a run from this page is not a standing run</span>';return;}
+ const c=cfg(),same=(a,b)=>Array.isArray(b)?JSON.stringify(a)===JSON.stringify(b):typeof b==='number'?a!==''&&Number(a)===b:b===null?a==='':a===b;
+ const d=Object.keys(e).filter(k=>!same(c[k],e[k]));
+ m.innerHTML=d.length?` <span class="bad">NOT a standing run: differs from the stored entry for ${esc(t)} in: ${esc(d.join(', '))}</span>`
+  :` <span class="ok">standing run: every control equals the stored entry for ${esc(t)}</span> (file sha256 ${esc(STANDING.sha256.slice(0,12))}, record ${esc(STANDING.record_entry)})`;
+}
+$('standing').onchange=fillStanding;
+document.addEventListener('change',e=>{if(e.target.id!=='standing')standingMsg();}); document.addEventListener('input',standingMsg);
 async function poll(){
  const s=await api('/api/status');
  const atEnd=$('log').scrollTop+$('log').clientHeight>=$('log').scrollHeight-20;
@@ -434,8 +473,8 @@ async function act(path,body){const r=await api(path,body); if(r.error)alert(r.e
 $('run').onclick=()=>act('/api/run',cfg());
 $('start').onclick=()=>act('/api/server',{action:'start',cfg:cfg()});
 $('stop').onclick=()=>act('/api/server',{action:'stop',cfg:cfg()});
-$('rescan').onclick=()=>options(false);
-options(true).then(poll); setInterval(poll,2000);
+$('rescan').onclick=()=>options(false).then(standingMsg);
+options(true).then(loadStanding).then(poll); setInterval(poll,2000);
 </script></body></html>"""
 
 
@@ -469,6 +508,8 @@ class H(BaseHTTPRequestHandler):
             d = urllib.request.unquote(query[4:]) if query.startswith("dir=") else ""
             return self.send(200, {"prompts": scan_prompt_dir(d or default_prompt_dir()),
                                    "test_user": TEST_USER, "test_user_ready": test_user_ready()})
+        if path == "/api/standing":
+            return self.send(200, standing())
         if path == "/api/status":
             with lock:
                 log = list(state["log"])
