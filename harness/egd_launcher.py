@@ -20,7 +20,7 @@ LOGS = os.path.join(HOME, "egd-logs")
 BUILD_BIN = os.path.join(HOME, "llama.cpp/build/bin")
 MODEL = os.path.join(HOME, "models/Qwen3.8-27B-UD-Q6_K.gguf")
 MMPROJ = os.path.join(HOME, "models/mmproj-F16.gguf")
-# The model setting (record 2026-11-28-113). "qwen3.8" is the default and gives the same server command as before.
+# The model setting (record 2026-11-28-113). Which model is the default is DEFAULT_MODEL, below the list.
 # A split model lists every file in "files"; -m names the first, and llama.cpp finds the rest beside it.
 QWEN4_QUANT = "UD-Q5_K_XL"
 MODELS = {
@@ -33,6 +33,10 @@ MODELS = {
               # the n-gram table stays in system RAM (the operator's decision of 2026-12-07)
               "extra": ["-ot", "per_layer_token_embd=CPU"]},
 }
+# The default model: what the page starts on, and what the chat window starts on when no server is running. A
+# request that names no model is refused, not given this. The operator's decision of 2026-12-09 (record
+# 2026-11-28-138); before, the page started on "qwen3.8" and a request with no model silently got it.
+DEFAULT_MODEL = "qwen4"
 TEST_USER = "egdmodel"
 OPT = "/opt/egd"
 ALL_TOOLS = ["exec_shell_command", "read_file", "write_file", "edit_file", "grep_search", "file_glob_search", "get_info"]
@@ -348,8 +352,12 @@ def ensure_server(cfg):
 # ---------- runs ----------
 
 def clean_cfg(c):
+    # A request must name its model. None is assumed: DEFAULT_MODEL is what the page and the chat window offer
+    # first, never what an incomplete request silently gets (record 2026-11-28-138).
+    if not isinstance(c, dict) or not str(c.get("model") or "").strip():
+        raise ValueError(f"no model named: a request must name its model (known: {', '.join(MODELS)})")
     cfg = {
-        "model": str(c.get("model", "qwen3.8")),
+        "model": str(c["model"]),
         "prompt_dir": str(c.get("prompt_dir", "")),
         "test": str(c.get("test", "")),
         "system": str(c.get("system", "")),
@@ -530,7 +538,7 @@ pre{background:#111;color:#ddd;padding:10px;border-radius:6px;height:190px;overf
 </style></head><body>
 <h1>E-GD launcher</h1>
 <fieldset><legend>Test</legend>
-<label>Model <select id="model"><option value="qwen3.8">Qwen3.8-27B (default)</option><option value="qwen4">Qwen4-35B-A3B</option></select></label><br>
+<label>Model <select id="model"><option value="qwen3.8">Qwen3.8-27B</option><option value="qwen4">Qwen4-35B-A3B</option></select></label><br>
 <label>Standing task <select id="standing"><option value="">(none: every control is set by hand)</option></select></label><span id="stmsg"></span><br>
 <label>Prompt folder <input type="text" id="prompt_dir"></label><button id="rescan">Rescan</button><span id="dirmsg"></span><br>
 <label>Test <select id="test"></select></label>
@@ -580,6 +588,7 @@ const STANDING_SYSTEM='c11'; // the operator's standing system prompt (2026-12-0
 async function options(first){
  const o=await api('/api/options?dir='+encodeURIComponent(first?'':$('prompt_dir').value));
  if(first)$('prompt_dir').value=o.prompts.dir;
+ if(first&&o.default_model){$('model').value=o.default_model;$('model').selectedOptions[0].textContent+=' (default)';}
  const keepT=$('test').value,keepS=$('system').value;
  $('test').innerHTML=o.prompts.tests.map(t=>`<option>${esc(t)}</option>`).join('');
  $('system').innerHTML=o.prompts.systems.map(t=>`<option>${esc(t)}</option>`).join('');
@@ -669,7 +678,8 @@ class H(BaseHTTPRequestHandler):
         if path == "/api/options":
             d = urllib.request.unquote(query[4:]) if query.startswith("dir=") else ""
             return self.send(200, {"prompts": scan_prompt_dir(d or default_prompt_dir()),
-                                   "test_user": TEST_USER, "test_user_ready": test_user_ready(), "allow": ALLOW})
+                                   "test_user": TEST_USER, "test_user_ready": test_user_ready(), "allow": ALLOW,
+                                   "default_model": DEFAULT_MODEL})
         if path == "/api/standing":
             return self.send(200, standing())
         if path == "/api/status":

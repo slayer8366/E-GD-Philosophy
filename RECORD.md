@@ -10125,3 +10125,49 @@ One run was made: a new task, T015, Qwen4 named on the command line, every other
 15. **What this shows and does not.** One run of one very small unit: a move and a seven-line test, with every variable fixed by the task. It shows the loop works end to end on real project files under the standing setup. It does not show the model handling a unit that needs judgement, and the next candidate has one. Not tested: the shared module's own build on the result, which is the project's to run.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The system prompt, the task text, the verify script and the stored settings are private; the two project files are public in the project's own repository and are not quoted here. Next free ID 2026-11-28-138.
+
+---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-138
+
+**Timestamp:** 2026-12-10T06:22:58Z
+
+**Title:** Qwen4 is the default model on the rig, and the operator names it Falcon
+
+**Continues:** 2026-11-28-137
+
+**Decided:**
+
+On 2026-12-09, after the run of -137, the operator typed to the coder: "Qwen 4 is being used, not Qwen 3.8". The coder had been putting the Qwen3.8 server back after every Qwen4 run, under an earlier instruction not to make Qwen4 the default, so that sentence could mean three things. The coder asked which: leave Qwen4 loaded and stop swapping back, with the defaults as they were; that and also make Qwen4 the default model in the launcher page and the chat window; or a change of wording only. He chose the second: Qwen4 is the default.
+
+His reason, typed afterwards and given here in the coder's paraphrase: the earlier instruction dates from a time when Qwen3.8 was the one doing better; he now has more confidence in Qwen4, and it is being started on other tests. He added that he expects the model to be building code under the supervision of a larger model by the end of the next day. That is an expectation, and nothing was set up for it here.
+
+He has also named the local model on his rig Falcon; the planner relayed the naming and his words for it, that it goes the distance, and fast. From here the record writes Falcon (Qwen4-35B-A3B) where an entry must say what produced the work, since the model under the name can change.
+
+**What this reverses:**
+
+-131 says that Qwen4 is not made the default model by that decision, and -132 says that no model is made the default. Both were true when written and are left as they are. From this entry on Qwen4 is the default. Entries up to -137 that say the Qwen3.8 server was restored after a run describe the practice until now; it has ended.
+
+**What was changed:**
+
+1. At rest the rig now holds Qwen4, loaded as the test user at draft length 2, and it is no longer swapped for Qwen3.8 after a run. With it loaded the graphics card has 33.45 of its 34.21 GB in use, which leaves about 0.76 GB for anything else that wants that card.
+2. harness/egd_launcher.py: one constant names the default model. The launcher page opens on it and marks it as the default.
+3. harness/qwen_chat.py: the chat window opens on that same constant when no server is running. When one is running it already showed the running model.
+4. A request to the launcher that names no model is now refused with a plain message, where before it silently got Qwen3.8. The default is what the page and the chat window offer first, never what an incomplete request is given. This was the planner's ruling on how to carry the decision out.
+5. Unchanged: the stored standing settings hold no model, and the coder's driver refuses a call that names none.
+
+**Checked, with no model run:**
+
+One script of staged checks, the first failed check ending it, first against a stand-in built from the changed file and then against the running launcher after a restart with no flag; the model server was the same process before and after.
+
+- The function that reads a request refuses one with no model, an empty one, a blank one or a null one, each with the same message, refuses an unknown name, and accepts either known model when it is named.
+- Against the stand-in only, whose run and server functions do nothing but write a line to a file: a run request with no model, a server start with no model, and a server start with no settings at all were each refused, nothing reached those functions, and the same run request with the model named was accepted. No such request was sent to the running launcher.
+- The page, read in a headless browser with nothing pressed and every call but a read refused: it opens on Qwen4, which alone carries the default mark; what it would send names the model; Qwen3.8 chosen by hand survives the choosing of a standing task, which still reads as a standing run; a rescan does not add the mark twice.
+- The page test of -132 and the test of -133 were run again against the changed launcher and passed in every stage.
+- As a failing control, the new script was run against the launcher file as it was before the change and stopped at its first check.
+
+Not tested: the chat window opened with the changed line, which only compiles here; a run started from the page.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The operator's first sentence and his reason were typed to the coder; the reason is paraphrased because its words are held in a private note that this record's scan guards. The naming is given as the planner relayed it. The branch keeps its name. Next free ID 2026-11-28-139.

@@ -240,7 +240,7 @@ def main():
             self.model_box = Gtk.ComboBoxText()
             for name in model_names():
                 self.model_box.append(name, name)
-            self.model_box.set_active(0)
+            self.model_box.set_active_id(launcher.DEFAULT_MODEL)   # the one default, kept in the launcher
             self.model_box.set_tooltip_text("Model the server is started with. Apply reloads the server with it.")
             self.model_synced = False
             self.nmax_spin.set_value(chat_n_max(self.model_box.get_active_id()))
