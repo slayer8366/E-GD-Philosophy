@@ -461,6 +461,35 @@ def for_each(params, server, workdir):
     out = re.sub(r"\n*\[exit code: \d+\]\s*$", "", out)
     return f"for_each {params['file']}: {params['expression']}\n{out.strip()}"
 
+# A verify script must end with a summary line in one of these two forms; without one its result is not a pass.
+VERIFY_SUMMARY = (re.compile(r"== (\d+) failure\(s\)( in points 1 to \d+)?"),
+                  re.compile(r"== held (\d+) of (\d+)(; not held: .*)?"))
+
+
+def verify_verdict(code, output):
+    """(verdict, summary line) for a verify script's exit status and output. The summary line is the last line of
+    the output that has one of the two forms of VERIFY_SUMMARY. pass: exit 0 and a summary that says none failed.
+    fail: exit not 0 and a summary that says some failed. no-summary: no such line, whatever the exit status (an
+    empty script, one that prints nothing, one that crashed). inconsistent: the exit status and the summary
+    disagree. Only pass is a pass. This does not check that the lines above the summary agree with it."""
+    for line in reversed([x.rstrip() for x in (output or "").splitlines() if x.strip()]):
+        failed = None
+        m = VERIFY_SUMMARY[0].fullmatch(line)
+        if m is not None:
+            failed = int(m.group(1))
+        else:
+            m = VERIFY_SUMMARY[1].fullmatch(line)
+            if m is not None:
+                failed = int(m.group(2)) - int(m.group(1))
+        if m is not None:
+            if code == 0 and failed == 0:
+                return "pass", line
+            if code != 0 and failed > 0:
+                return "fail", line
+            return "inconsistent", line
+    return "no-summary", None
+
+
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]")
 
 
@@ -1119,11 +1148,14 @@ def main():
             log.event("verify_copy", source=workdir, copy=target)
         p = subprocess.run(["bash", os.path.expanduser(a.verify), target], capture_output=True, text=True)
         verify = {"exit": p.returncode, "output": p.stdout + p.stderr}
+        verify["verdict"], verify["summary"] = verify_verdict(verify["exit"], verify["output"])
         log.event("verify", **verify)
-        log.text(f"\n## verify.sh (exit {p.returncode})\n\n```\n{verify['output']}\n```\n")
+        log.text(f"\n## verify.sh (exit {p.returncode}, verdict {verify['verdict']})\n\n```\n{verify['output']}\n```\n")
 
     summary = {"run_id": a.run_id, "folder": folder, **totals,
-               "verify_exit": None if verify is None else verify["exit"]}
+               "verify_exit": None if verify is None else verify["exit"],
+               "verify_verdict": None if verify is None else verify["verdict"],
+               "verify_summary": None if verify is None else verify["summary"]}
     if a.reasoning_effort:
         summary["reasoning_effort"] = a.reasoning_effort
     if a.compare_gate:

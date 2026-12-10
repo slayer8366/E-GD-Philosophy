@@ -223,6 +223,16 @@ def stop_test_user_leftovers(when):
     return len(found)
 
 
+VERDICT_WORDS = {"pass": "verdict pass", "fail": "verdict fail", "no-summary": "verdict NO-SUMMARY (not a pass)",
+                 "inconsistent": "verdict INCONSISTENT (not a pass)"}
+
+
+def verify_words(summary):
+    """The end of the launcher's line for a finished run: verify's exit status and the harness's verdict on it."""
+    if summary.get("verify_exit") is None:
+        return "verify exit None"
+    return f"verify exit {summary['verify_exit']}, " + VERDICT_WORDS.get(summary.get("verify_verdict"), "verdict MISSING (not a pass)")
+
 def scan_prompt_dir(d):
     out = {"dir": d, "exists": os.path.isdir(d), "tests": [], "systems": [], "verify": {}}
     if not out["exists"]:
@@ -471,7 +481,7 @@ def do_run(cfg):
         json.dump({"config": cfg, "server_argv": srv["argv"], "server_user": srv["user"], "workdir": workdir},
                   open(os.path.join(summary["folder"], "launcher.json"), "w"), indent=1)
         say(f"done {run_id}: {summary['completion_tokens']} tokens, {summary['gen_tokens_per_second']} t/s, "
-            f"finished {summary['finished']}, verify exit {summary['verify_exit']}")
+            f"finished {summary['finished']}, {verify_words(summary)}")
     except Exception as e:
         say(f"ERROR: {e}")
     finally:

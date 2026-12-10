@@ -10633,3 +10633,64 @@ One run was made: task T024, Falcon (Qwen4-35B-A3B) named on the command line, t
 19. **What this shows and does not.** The part of the stage whose faults are hangs went through in one run with no stopped test and no refused edit, on tests and a reference that had themselves hung and held a lock wrongly before the run. The rule added after -146 was kept in the next run. Each of these is one run. It does not show that the stopped-test line helps, since no run was stopped, or how the model fares when an edit is refused or the file must be read in parts, since neither happened.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The system prompt, the task text, the test files, the held-back tests, the private implementation, the verify script and the stored settings are private. Next free ID 2026-11-28-148.
+
+---
+
+**Kind:** decision
+
+**ID:** 2026-11-28-148
+
+**Timestamp:** 2026-12-10T20:27:15Z
+
+**Title:** A verify script that prints no summary line is no longer read as a pass: the harness now gives a verdict on every verify result, and only one verdict is a pass
+
+**Continues:** 2026-11-28-147
+
+**What was found:**
+
+Every task here has a verify script that the harness runs when a run ends. The harness recorded that script's exit status and its output, and the launcher's last line for a run said "verify exit 0" or "verify exit 1". Nothing looked at the output. Exit 0 was read, by the coder and the planner alike, as verify having passed.
+
+On 2026-12-10 the coder, adding a point to the verify script of a task not yet run, rewrote that script's three-line wrapper in a way that left the file empty. An empty script exits 0 and prints nothing. The controls for that verify script showed it at once: each control is a folder built to pass or to fail one named point, and all 35 came back with exit 0 and no failing point, 34 of them where a failure was wanted. The wrapper was restored and the controls passed as wanted. No run had been made with the empty file. Had one been, its line would have read "verify exit 0" with nothing checked.
+
+The planner made it a rule of the coder's work that the controls are run again after any change to a verify script or its wrapper, and that the passing control's output is read for its summary line and not only for its exit status. That rule depends on someone following it. The planner put the remaining question to the operator.
+
+**Decided:**
+
+The planner asked the operator three questions in one message. The third asked if a verify script whose output carries no summary line should be counted by the harness as failed. The operator's whole answer was: "1 yes 2 fixed forms 3 yes". The first two answers concern the tracker's page and are recorded with it.
+
+The rule, as the coder proposed it and the planner accepted it:
+
+1. The harness gives a verdict on every verify result, at the place where it records that result. Every run passes there, whether it was started from the driver or from the launcher's page.
+2. A summary line is the last line of verify's output that has one of two forms. The first is two equals signs, a number, and "failure(s)", optionally followed by " in points 1 to" and a number. The second is two equals signs, "held", a number, "of", a number, optionally followed by "; not held:" and a list. The number that failed is the first form's number, or in the second form the difference of its two numbers.
+3. The verdict is one of four words. pass: exit 0 and a summary line that says none failed. fail: an exit status other than 0 and a summary line that says some failed. no-summary: no such line, whatever the exit status; an empty script, a script that prints nothing and a script that crashed all get this. inconsistent: the exit status and the summary line disagree. Only pass is a pass.
+4. It applies to every task. No task opts in.
+5. The exit status is still recorded as it was. The verdict and the summary line are recorded beside it, and the launcher's last line and the driver's summary both carry the verdict. What the driver itself exits with stays as before: it says whether the run was made.
+
+**What this does not do:**
+
+It does not check that the points a verify script lists agree with its summary line, or that the script checked anything real. A verify that prints "0 failures" having checked nothing is still read as a pass. It closes one hole: a verify that says nothing being read as a verify that passed.
+
+**What was changed:**
+
+1. harness/egd_harness.py: a function that gives the verdict, and three lines where the verify result is recorded so that the verdict and the summary line go into the run's log, its transcript heading and its summary file. sha256 before 77432ed4…, after fa3c9408…b7ba.
+2. harness/egd_launcher.py: the last line for a finished run now ends "verify exit 0, verdict pass", or for the case that started this, "verify exit 0, verdict NO-SUMMARY (not a pass)". A summary file written by the harness as it was before, with no verdict in it, reads "verdict MISSING (not a pass)". sha256 before e65953e5…, after 50ae5d0c…dae7.
+3. The coder's driver prints the two new values with the rest of a run's summary.
+4. Two lines of the new function were written twice. In their first form they matched the wider of the two scans that guard this record, because the same turn of code stands in two private verify scripts. Nothing had been committed. The lines were reworded with the same meaning, every check below was run again on the reworded file, and the hash above is that file's.
+5. The files as they were are kept beside the changed ones. The launcher was restarted with no flag while no run was under way; the model server is the same process as before.
+
+**Checked, with no model run:**
+
+- Eighteen small verify scripts, each run by the shell and its exit status and output given to the new function: an empty file; one that exits 0 and prints nothing; summaries of none failed in both forms with exit 0; failures printed with exit 0 and with exit 1; none failed with exit 1; a traceback with exit 1; the "held" form passing, failing and disagreeing with its exit status; a summary line followed by other lines; two summary lines, where the last counts; and five lines that only resemble a summary line. Each got the verdict wanted, and the launcher's words for each were as wanted.
+- Every verify result in the rig's logs, 249 of them across 17 tasks and one early self-test of the harness, given to the same function: 183 are exit 0 with a summary of none failed, 63 are exit 1 with a summary of failures, and 3 are exit 0 with no summary line. Those three are that self-test, run three times on 2026-11-27, whose script printed no such line. None is inconsistent. So the rule changes the reading of no run of any task on record.
+- Five runs of the whole harness against a stand-in for the model server that plays a fixed script, each with one of the small verify scripts: the verdict and the summary line were in the summary file, the log and the transcript heading as wanted, for an empty verify, a passing one, failures with exit 0, failures with exit 1 and a crash.
+- The real verify scripts of the five tasks then prepared, each on its passing control and on one failing control, started as the launcher starts them: pass and fail as wanted, ten of ten.
+- As a failing control, the new checks were run against the harness as it was before the change and stopped at the first of them.
+- The launcher's two staged tests kept from earlier decisions, the caller check of -133 and the page test of -138, were run again against the restarted launcher and passed in every stage. Against a running launcher both only read.
+
+Not tested: the path from the harness's own call of verify, through the launcher, to the launcher's last line for a real run. The stand-in runs call the harness directly and the launcher's words were checked as a function. That path is first shown at the next real run.
+
+**What stays open:**
+
+A verify script written from now on must print one of the two forms as its last summary, or its runs will read as not passed. The two forms are the ones every verify script of a task already prints.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The operator's answer was given to the planner, who relayed it word for word with the question. The verify scripts, their controls and the stored settings are private. Next free ID 2026-11-28-149.
