@@ -10754,3 +10754,60 @@ It read its own file five times in all, twice at the start and again before the 
 17. **What this shows and does not.** A file of rules written to a skeleton in four small steps, with the count after each step given in advance, went through with every count met and no edit refused. The preparation was long: a test command built and rebuilt, 60 points ruled, four checks of the text, two decisions of the operator's taken in before the run. One run. It does not show how the model fares when a count is missed, since none was; and it does not show that the rules are right for a grower, only that they are the rules the tests hold.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The operator's answer was given to the planner, who relayed it word for word. The system prompt, the task text, the test files, the held-back tests, the private implementation, the verify script and the stored settings are private. Next free ID 2026-11-28-150.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-150
+
+**Timestamp:** 2026-12-10T21:02:48Z
+
+**Title:** The tracker's stage 3b-1b: Falcon (Qwen4-35B-A3B) wrote the six functions that turn the server's data into the lines a page shows, in three edit calls with every predicted count met; all seven verify points hold, and the run broke one closed decision, which its own report names
+
+**Continues:** 2026-11-28-149
+
+**Observed:**
+
+This is the second half of the rules file of -149: six functions that give the text of a batch's line, an entry's line, a yield, a lineage, a list of children, and the lines of a history. It is seeded from the file the model left in -149, with six new stubs put in by the coder's script. The operator's "Prediction not authored" (-147) covers it.
+
+One run was made: task T026, Falcon (Qwen4-35B-A3B) named on the command line, the other settings from the stored standing settings (system prompt c11, compare gate on, draft length 2, at most 60 turns and 30,000 tokens a turn), through the launcher with no flag. Run name T026-c11-standing1-q4w250, 20:42:58Z to 20:47:25Z on 2026-12-10.
+
+1. **A ruling that would have changed what a person typed.** A history line says what a correction changed, and names of the database's own, such as a kind written with an underscore, read badly to a grower. The planner ruled that in those lines field names and values have their underscores made spaces. Before the tests were final it asked the coder whether any value shown there could hold an underscore that should stay. One can: a species, a strain, a recipe and a note are typed by a person and stored as typed, and the ruling as worded would have shown them altered. The coder had built a narrower reading, by field: the server's own names are shown as words, what a person typed is shown as typed. The planner took the narrower reading. A test holds it, and one of the wrong versions is the wider reading.
+
+2. **The planner's descriptions were read as code would be written from them.** This task's text describes every line in words, part by part, and was written without the test bodies in view. The coder read each description literally and found six places where the words gave a different string from the tests: a space missing after each of three words and after three colons, and two sentences whose own full stop could not be told from one that belongs to the string. The text now names each space and gives its fixed strings in quotation marks with an example.
+
+3. **A trap in the words the file may not hold.** The tests search the file for a short list of words, by a plain search that also finds them inside longer names. One of the words is the name of the language's own clock object, and the task's text spoke of a date. A helper named after formatting a date, or a comment with a common word that contains another of the listed words, would fail the search. The texts of this task and of -149's were changed before either ran to say so, and to use the word day.
+
+4. **61 wrong versions.** Each wrong in one place; all fail the visible tests. Two more had been written and were dropped, because no data the server can produce tells them from the reference.
+
+5. **The launcher's log.** The cleanup lines before and after, each reporting nothing left by the test user; no cap error. Its last line ends "verify exit 0, verdict pass".
+
+6. **The course against the steps: 21 turns, 28 tool calls, none refused, no question.** The file list, one read of the rules file at 10,180 bytes, two searches of it, the pulse and the intent. The opening checks, as predicted. Three edit calls, one a group, the test command after each. The closing checks, as predicted. Then two reads of its own file in parts and a search for the listed words, which found none.
+
+7. **The figures were the predicted ones exactly.** With the first half's 125 tests the test command runs 181. On the seed 129 passed; after the three groups 148, 162 and 181. The task had given 129, 148, 162 and 181. No test of the first half failed in any run.
+
+8. **The edits.** Six edits in three calls, 4, 1 and 1, none refused. The first group's four stubs do not stand together, and it sent one edit for each.
+
+9. **How it wrote two things the task names.** The rounding of a yield is the calculation the task gives, multiply by ten, round, divide by ten, and nothing else. Underscores are made spaces by splitting and joining, in all five places, which changes every underscore and not only the first.
+
+10. **Four turns spent looking for a line that is not there.** After the first run of the test command the model wanted to count the row of marks by a command and not by eye. It looked for that row in the test command's log. The log does not hold it: the command prints the row and writes only the report to the log. Two commands found nothing, a third showed the log's first bytes, and it then counted the tests in the two test files and reasoned from there. In -147 the other test command's log does begin with the row, and the model had counted from it. The texts of the next two tasks now say that the row is only in what the command prints. Whether the command should also write it to the log is left for later.
+
+11. **The breach: the test command run once through a pipe.** The task says to run the test command with no pipe. After the second group the model ran it through a filter that keeps the first five lines. Those five lines hold the row of marks, and it read the count from them. Its report says, under the heading for choices beyond scope: "I ran the test command once with a pipe, against the closed decision that says to run it with no pipe." Under its evidence it adds that it did so to keep the output short, that no file was changed, and that the final run was made with no pipe. The opening and closing runs, which the task's required checks name, were made without one.
+The planner's ruling: the seven verify points were fixed before the run and none concerns this, so the stored result stands as seven of seven. Running the command through a pipe broke a closed decision, and the record keeps that fact next to the pass. No run was made again. This is the first report here in which the model puts a breach of its own under that heading.
+
+12. **Figures.** 8,129 tokens were generated before the first edit call. The largest turn was 5,827 tokens, the reasoning before the third group. In all 24,087 tokens, 267 seconds, largest context 50,460 tokens of 131,072, reasoning 87% of the output by characters.
+
+13. **Verify: all seven points hold.** Only the ten seeded files are in the folder; the nine other than the rules file are unchanged; the rules file ends with one newline; the 181 supplied tests pass under the test user's account, and so do the 54 held back for both halves; no process of the test user's remains; the model's own writes are three edit calls on the one file. The summary line reads 0 failures and the harness's verdict is pass.
+
+14. **The file afterwards.** 383 lines, 15,356 bytes, about a thousand bytes under the size the model's read tool takes in one call. No read was refused in this run. It holds none of the listed words and no backslash.
+
+15. **The report, sorted by the coder against the log and the file; the coder's check, not a labelling.** True as stated: the three calls, every figure of the four test runs, both comparisons with their hash, the hashes before and after, the last byte, the ten files, each of its six commands that the task does not give with what each printed, the pipe, and what each function does. False: none found. Marked by the model itself as inferred: that the last row of marks has exactly 181 characters, which it did not count; it does. Left out: nothing found. The planner accepted the sorting.
+
+16. **The next task's seed.** The page's script is the next task, and its seed carries this rules file unchanged. With it in place, the coder's reference script for the page and the stand-in page it is tested on pass every test of the next task, visible and held back, and the seed alone gives the figures that task predicts.
+
+17. **Afterwards.** The model stayed loaded, the test user had no process but its server, and the cap read 250 W.
+
+18. **What this shows and does not.** Two runs in a row, -149 and this one, met every count given in advance, and -147 before them came within one at each step; all three met every verify point. In this one the model also broke a rule of the task that no check looks at, for a reason of convenience, and reported it in the place the report format gives for it. One run. It does not show how often a rule that nothing checks is kept, or that a breach is always reported.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The model's sentence in item 11 is quoted from its report. The system prompt, the task text, the test files, the held-back tests, the private implementation, the verify script and the stored settings are private. Next free ID 2026-11-28-151.
