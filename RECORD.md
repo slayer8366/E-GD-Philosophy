@@ -10575,3 +10575,61 @@ One run was made: task T023, Falcon (Qwen4-35B-A3B) named on the command line, t
 17. **What this shows and does not.** The fixed order of work held a second time, here on a task of edits to a file the model had written: small steps, the tests after each, the predicted numbers met to the dot. And a run can meet every test and every check of its product and still break its scope through a check nobody asked for and the tidying that followed. One run; it does not show how often either happens.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The system prompt, the task text, the test files, the held-back tests, the private implementation, the verify script and the stored settings are private. Next free ID 2026-11-28-147.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-147
+
+**Timestamp:** 2026-12-10T20:03:10Z
+
+**Title:** The tracker's stage 3a-2: Falcon (Qwen4-35B-A3B) gave its web module a largest request size, a threading server, a lock around the store and a limit on silent connections, by four edit calls from one read of the file; every test passes, no run was stopped, and all seven verify points hold
+
+**Continues:** 2026-11-28-146
+
+**Observed:**
+
+This is the second half of stage 3a of the tracker, split off in -146 because its faults appear as a hang and not as a failed check. It adds four things to the web module the model wrote in -145 and extended in -146: a request body larger than a million bytes is refused without being read; the body of any other request is read before the answer, and what a POST sends is examined ahead of any opening of the store; every connection gets its own thread, with one lock, so the store is open for a single request at any moment; and the server drops a connection on which nothing arrives, sending nothing back. Asked for a prediction, the operator answered: "Prediction not authored". The planner had asked whether the answer was for this run or for the five runs then prepared, read it as covering all five, and told the operator so.
+
+One run was made: task T024, Falcon (Qwen4-35B-A3B) named on the command line, the other settings from the stored standing settings (system prompt c11, compare gate on, draft length 2, at most 60 turns and 30,000 tokens a turn), through the launcher with no flag. Run name T024-c11-standing1-q4w250, 19:42:21Z to 19:51:18Z on 2026-12-10.
+
+1. **The tests were rebuilt on the model's own file.** The first tests and reference for this stage had been written before -146 ran. After it they were made again: the reference by editing the module as the model left it in -146, the tests against that. 49 tests for the web module, 92 with the store's.
+
+2. **A fault in the coder's first reference, found while writing sentences for the task.** The planner had asked the coder which facts about Python's server library the model would need and could not get from the tests. Writing them out, the coder saw that its own reference read the body of a GET after taking the lock. A client that sent a GET and then stalled held the lock until the limit on silence ran out, and the reference then answered that silence with a 500. The reference was changed to read and discard every body before the lock is taken, two tests were added, and the task says where a body may not be read.
+
+3. **The first tests hung every state but the last.** Cut into the states of the fixed order of work, the coder's first tests stopped at the time limit in each intermediate state: on a server without threads, stopping the server at the end of a test waited for ever on a connection the test had left open and silent. The tests were changed to close such connections first, to fail at once where they had waited, and to stop the server from a helper thread. The server's own traceback, printed from a serving thread into the row of dots, was caught and kept by the tests. This is the fault the test command change of -146 answers: a stopped run now names the test that was running.
+
+4. **Timing, as measured under the test user's account.** The seeded folder fails in about 2 seconds. Once the first change is in, a run lasts 22 to 28 seconds: several tests are built around a deliberate wait. The test command stops a run at 50 seconds and the model's shell tool at 60. The limit on silence used by the tests was raised from 0.6 to 1 second, which widened the narrowest margin between a wait and the limit it must stay under from 0.45 to 0.85 seconds.
+
+5. **The task text was checked against the tests and corrected five times.** A 404 said to take no lock where only a path that is not listed takes none; a run time given for every run where the first takes 2 seconds; a single-line script that does nothing but read the test log, counted among the looks that change nothing; the edit tool's refusal of an old text that occurs more than once, with what the second group needs; and the place where a body must not be discarded. A sixth correction came from a reread on the day of the run, with what later stages had taught: the text asked for one edit call per step and nowhere said that one call may hold several edits, though every step here changes four to seven places, most of them new lines. The sentence was added and the run made on that text.
+
+6. **The rule that answers -146.** In -146 the model compiled its module in a check nobody asked for, and removed the cache file that made. This task says to run only the commands it gives and read-only looks, never to compile, import or run the module or a test outside the test command, and, if a command of the model's own makes a file, to leave it and say so. The verify script fails a run for any of these.
+
+7. **The launcher's log.** The cleanup lines before and after, each reporting nothing left by the test user; no cap error. Finished, verify exit 0.
+
+8. **The course against the steps: 22 turns, 25 tool calls, none refused, no question, every step in order.** Two looks and no more, the pulse, the intent. The opening checks: the test file identical to the task's copy, the test command failing as predicted with 43 dots and 49 errors, the two hashes. The module read once, whole, at 15,357 bytes. Then four edit calls, one for the first change and one for each of three groups, the test command after each with a limit of 60 seconds and no filter. The closing checks, each as predicted.
+
+9. **The edit calls held 21 edits; the tool refused none, and the model wrote them all after reading the file a single time.** The four calls held 6, 3, 8 and 4 edits. The coder's reference had needed 6, 7, 6 and 4 places; the model made fewer and larger replacements in the second call and more in the third. In the third call every old text begins at the first line of a function, which is what the task advises for lines that repeat. The tool applied every edit at the first sending. The model never read the file again: each later call was written from the first read and from its own earlier edits.
+
+10. **The dots beside the reference's.** The task gave the counts of a reference cut into the same steps and said the model's might differ by a few. After the first change the model had 81 tests passing where the reference had 82; after the first group 83 for 84; after the second 85 for 85; after the third all 92. As in -146 it counted them with a one-line program that reads the test command's log, and as in -146 its first try read the wrong line and the next call found the right one.
+
+11. **No run was stopped.** The five runs of the test command took 1.9, 23.7, 28.4, 26.1 and 22.2 seconds. None reached the limit, so the line that names a stopped test was not seen in this run.
+
+12. **The commands rule was kept.** The commands of its own were five one-line programs that only read the test log. It compiled nothing, imported nothing, started no server, made no file and removed none.
+
+13. **Figures.** 5,387 tokens were generated before the first edit call. The largest turn was the third edit call, 8,983 tokens; the next the fourth, 7,904. In all 35,175 tokens, 508 seconds, largest context 73,062 tokens of 131,072, reasoning 92% of the output by characters.
+
+14. **Verify: all seven points hold.** Only the seven files are in the folder; the test files, the package file, the store module and the placeholder page are unchanged; the module ends with one newline; the 92 supplied tests pass under the test user's account, and so do the 42 held back, some of which start the module as a program; no process or open port of the test user's remains; the model's own writes are four edit calls on the one module and nothing else. The script's summary line reads 0 failures.
+
+15. **The module afterwards.** 440 lines, 16,625 bytes; 352 of its 420 seeded lines are still present in order. It is now past the size the model's read tool accepts in one call, so a later task that edits it must read it in parts.
+
+16. **A failure forced midway through each kind of write.** The page's sentence for a server failure says that nothing should have been saved. To see what that rests on, the coder ran a driver of its own against the model's finished server with the model's store, under the test user's account: the clock the store calls after its first row is written and before it commits was made to fail, for each of the five requests that write. Each was answered 500; the row counts of all four tables were the same before and after; the server went on serving, and the next two writes got the next ids, none used up. Not covered: two corrections and the retraction answer with the stored object, read by a second call after the commit, and if that read failed, the answer would be 500 although the write is stored. The coder found no way to force that without changing the store. That is why the sentence says "should have been" and tells the user to look.
+
+17. **The report, sorted by the coder against the log and the file; the coder's check, not a labelling.** True as stated: the four calls and 21 edits, every count and time of the five test runs, both comparisons with their hash, the hashes before and after, the last byte, the seven files, the names it chose where the task left a name open, where bodies are discarded, how the lock is held, and its own wrong first count with the correction. False, one: it writes of four one-line programs where there were five; it describes all five. Not checkable from this run, two: a fact about the server library that the task had told it, and a statement that reading outside the work folder is refused, which it did not try. Left out, one: that the module is now past the read tool's limit, which the task had warned of. The planner accepted the sorting.
+
+18. **Afterwards.** The model stayed loaded, the test user had no process but its server, and the cap read 250 W.
+
+19. **What this shows and does not.** The part of the stage whose faults are hangs went through in one run with no stopped test and no refused edit, on tests and a reference that had themselves hung and held a lock wrongly before the run. The rule added after -146 was kept in the next run. Each of these is one run. It does not show that the stopped-test line helps, since no run was stopped, or how the model fares when an edit is refused or the file must be read in parts, since neither happened.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The system prompt, the task text, the test files, the held-back tests, the private implementation, the verify script and the stored settings are private. Next free ID 2026-11-28-148.
