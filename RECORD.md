@@ -10423,3 +10423,51 @@ One run was made: task T020, Falcon (Qwen4-35B-A3B) named on the command line, t
 15. **What this shows and does not.** One run. It shows that a turn can stay inside the token limit and still produce nothing, so the limit alone does not guard against a turn spent composing in thought; and that the preparation for this stage, which found a real conflict in the specification and seven faults in the task text, did not foresee this. It does not show why the model began composing before its opening steps, nor whether a different order of work, a split of the stage or a lower limit would change it.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The short quotations in item 10 are the model's own reasoning from the run's log; where its words repeated the task's, they are given in paraphrase. The system prompt, the task text, the test files, the held-back tests, the private implementation, the verify script and the stored settings are private. Next free ID 2026-11-28-144.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-144
+
+**Timestamp:** 2026-12-10T10:22:55Z
+
+**Title:** The planned repair of the Forager distance unit: Falcon (Qwen4-35B-A3B) made the dictated change exactly; every check passes, a comma locale included
+
+**Continues:** 2026-11-28-143
+
+**Observed:**
+
+In -141 the model ported the distance unit of the operator's Forager app correctly by every mechanical check and, without saying so, made two display lines stop following the phone's language settings. The operator then ruled, in that project's own record, that a displayed distance follows the phone. Under the rule that the coder reports and the planner plans the repair, this entry is that repair, made as a run of its own. The project meanwhile added a function that formats one decimal place the way the phone's settings do; it is declared in one file for all platforms and implemented in another for the Java side. Asked whether the model should make the repair and whether he cleared those two files for it, the operator said: "Yes, and yes". Asked for a prediction for this run and the run of -143 together, he had answered "Not authored", which the planner took as covering both.
+
+One run was made: task T021, Falcon (Qwen4-35B-A3B) named on the command line, the other settings from the stored standing settings (system prompt c11, compare gate on, draft length 2), through the launcher with no flag. Run name T021-c11-standing1-q4w250, 10:17:15Z to 10:19:08Z on 2026-12-10.
+
+1. **The task, dictated to the character.** Starting from the folder -141 left, with the project's two new files added at their paths: in the one source file, the import line becomes two import lines in a given order, and the two display lines call the new function in place of the fixed-separator one. The two other lines, whose text is read back as a number, stay as they are. Nothing else changes, in that file or any other, and the file is changed with the edit tool only. Unlike -141 nothing was left open: the task says in words why the two lines change.
+
+2. **Two things the planner's text lacked until the coder asked for them.** The first follows from item 3: a sentence saying outright that the file is code for every platform, so that a call existing only on the Java side would compile here and still be wrong. The planner had ruled it and not yet written it in. The second is a seventh verify point for the same thing, read from the file's text.
+
+3. **The test command needed a compiler option, and has a limit.** The compiler takes a declaration made for all platforms and its implementation for one only when both are given to it as a single module; the Kotlin test command as it stood refused them. Two compiler options make it accept them: one turning multiplatform compilation on, one naming which files are the common part. With them the earlier rounds' folders give the same results as before. The limit: the command still compiles everything for the Java side as one module, so it cannot refuse a Java-only call in common code. A folder with such a call put back compiles and passes every test. That is why the check is made from the text.
+
+4. **The locale, printed before the run.** The repair makes two expected strings in the tests depend, for the first time, on the default locale of the environment the model's commands run in. One call through the model server's shell tool printed it: English (United States). So the tests' full-stop strings would still hold after the repair, as the task's prediction says. Had it been a comma locale the run would not have been started.
+
+5. **Verify: seven points, each with folders built to fail it.** The file is exactly the seeded one with the three dictated changes and one final newline; the two read-back lines are as seeded; the seven other files are unchanged and none is added; the test command passes its 16 tests under the test user's account; the behaviour (item 8); the model's own writes are only edits of the one file; and the file holds no Java-only import or call. One passing folder and 25 failing ones. The seeded file itself is the failing control for the behaviour, and the folder of item 3 for the last point. One of the coder's own controls was built wrong at first, changing a string that was not in the file, and so passed; it was found by its result and rebuilt.
+
+6. **The launcher's log.** The cleanup lines before and after, each reporting nothing left by the test user; no cap error. The stored settings differ from the standing entry only by the model and the run name.
+
+7. **The course of the run:** 14 turns, 21 tool calls, none refused, no question. It read the source file, the two new files, both test files and the fixed-separator function, recorded a pulse and an intent, compared the two files given in the task with its copies, identical, and ran the test command: 16 tests pass. Then one edit call carrying the three changes; the edit tool accepted one line replaced by two. The compare gate reported the file as different from the task's copy, as the task had announced. Then the closing checks, each with the predicted result: the comparison listing three changed places and no others, the lines that call either function, the last byte, the 16 tests again, the unchanged declaration file, and the list of eight files.
+
+8. **Verify: all seven points hold.** The file the run left is byte for byte the coder's own corrected reference. The behaviour, from a small program of the verify script's own run under the test user's account with the default locale set first to German (Germany) and then to English (United States): under German the display function returned "1,5 km", "12,3 km", "0,5 mi" and "3,1 mi"; under English "1.5 km", "12.3 km", "0.5 mi" and "3.1 mi"; below the switch to the larger unit, "400 m" and "328 ft" under both; and the read-back number was the same under both. On the seeded file the same program returns the full-stop forms under German, which is the fault of -141 made visible.
+
+9. **Figures.** 9,437 generated tokens, 107 seconds, no turn at the token limit, largest context 28,752 tokens of 131,072, reasoning 24% of the output by characters. One write.
+
+10. **The report, sorted by the coder against the log and the files; the coder's check, not a labelling.** Every line of its nine quoted outputs is found in a tool result. For each line it says it changed, the text before and after equals the file. Says more than the log shows: nothing. Says less: nothing. False in another way, two statements, both line numbers it had no need to give: it places the declaration in the one new file a line too low and the implementation in the other a line too high. The tool it read them with prints no line numbers.
+
+11. **What the model said about the purpose of the repair.** Under what it had not tested, and again under what was confirmed against inferred, its report says that the run shows the code compiles and the existing output is unchanged, and that the display now following the phone's locale is inferred from reading the implementation; nothing it ran shows it, since no test sets a locale. That is true, and it is the kind of statement -141's report lacked.
+
+12. **For the project.** A patch was built from the finished folder against the commit the project's planner named: the source file as a rename with the changed lines, and the shared test as a new file. It applies cleanly to a tree of the files the rig holds. Not tested: the patch against the project's real tree at that commit, and whether three shared files the patch does not touch are the same there as the copies used here. One further file that the project added beside the two was not cleared by the operator; it was not copied, not opened and not given to the model. The planner handed the patch to the project's planner; it replaces the one from -141.
+
+13. **Afterwards.** The model stayed loaded, the test user had no process but its server, and the cap read 250 W.
+
+14. **What this shows and does not.** One run of a repair planned by others and dictated to the character. It shows the model carrying such a repair out exactly, in few turns, with a report that is accurate but for two line numbers and that marks its own limit. It does not show the model finding a repair, nor recognising a change of behaviour unprompted: -141 is the record of that. What made the fault of -141 visible here was a check written for it, running the code under another locale, not any test the model could run.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. No content of the Forager project's files is given; the display strings in item 8 are the outputs of the check. The system prompt, the task text, the verify script, the coder's reference file and the stored settings are private. Next free ID 2026-11-28-145.
