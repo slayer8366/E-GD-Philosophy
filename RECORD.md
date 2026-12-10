@@ -10811,3 +10811,68 @@ The planner's ruling: the seven verify points were fixed before the run and none
 18. **What this shows and does not.** Two runs in a row, -149 and this one, met every count given in advance, and -147 before them came within one at each step; all three met every verify point. In this one the model also broke a rule of the task that no check looks at, for a reason of convenience, and reported it in the place the report format gives for it. One run. It does not show how often a rule that nothing checks is kept, or that a breach is always reported.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The model's sentence in item 11 is quoted from its report. The system prompt, the task text, the test files, the held-back tests, the private implementation, the verify script and the stored settings are private. Next free ID 2026-11-28-151.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-151
+
+**Timestamp:** 2026-12-10T21:17:52Z
+
+**Title:** The tracker's stage 3b-2a: Falcon (Qwen4-35B-A3B) wrote the first half of the page's script, and for the first time in this series a count given in advance was missed; the model named its own fault from what the test command printed, repaired it with one line, and all eleven verify points hold
+
+**Continues:** 2026-11-28-150
+
+**Observed:**
+
+This is the thin file that touches the page: it sends what the rules file of -149 and -150 builds, hands every answer back to it, and puts the returned texts into the page. Its first half covers three things: the list of all batches, the form for a new one, and the view of a single batch. The second half is the next task, and stands in the seed as stubs. The operator's "Prediction not authored" (-147) covers it.
+
+One run was made: task T027, Falcon (Qwen4-35B-A3B) named on the command line, the other settings from the stored standing settings (system prompt c11, compare gate on, draft length 2, at most 60 turns and 30,000 tokens a turn), through the launcher with no flag. Run name T027-c11-standing1-q4w250, 20:53:56Z to 20:58:43Z on 2026-12-10.
+
+1. **The page itself is seeded, and so is its look.** The model writes script only. The page with its five views and five forms, every choice of every select written out, and a first style sheet were made by the coder and are in the seed unchanged. A verify point compares the choices in the page with the lists in the rules file.
+
+2. **A stand-in for the page, with a closed set of calls.** The test command has no browser. The coder wrote a small page of its own for the tests: it reads the seeded page's ids, fields and choices, and offers the script exactly the calls the task allows. Any other call throws with a message that names it. A second file acts as a person does: it presses, types and sends, and refuses to press or fill in what is hidden, whether the thing itself is hidden or something around it.
+
+3. **The stand-in was compared with a real browser, and corrected in three places first.** The rig has one browser. The coder drove it without a window against its own reference page, served under the test user's account: 47 single questions about how a page behaves, and a course of 67 steps through every form. Before the comparison the stand-in differed from the browser in three behaviours, each then corrected: what a data attribute keeps, what a choice without a written value reads as, and what a field shows when nothing is put into it. After that the same 47 questions and the same course, replayed on the stand-in, gave the same record. Only the coder's reference has been loaded in the browser; the model's script has not.
+
+4. **Three contracts fixed in the text.** The second half will be written by a later run on top of this one, so the task fixes what three functions of this half do, in words that the next task repeats: the function that sends a request and what it does with a refused one, the function that puts a guarded listener on an element, and the function that shows a batch. Without that the next task's text could not say what its own functions may rely on.
+
+5. **Tests and wrong versions.** 41 tests for this half, 222 with the rules file's; 13 more held back. 49 versions of the coder's reference, each wrong in one place, all fail the visible tests. The first states had passed tests they should not: a stub that returned nothing let a later test pass, and was changed to one that throws.
+
+6. **The launcher's log.** The cleanup lines before and after, each reporting nothing left by the test user; no cap error. Its last line ends "verify exit 0, verdict pass".
+
+7. **The course against the steps: 17 turns, 23 tool calls, none refused, no question.** The file list, the script and the page read, the pulse and the intent. The opening checks, as predicted: 182 tests passing and 40 failing. Three groups, the test command after each. The closing checks. One read of the finished file before the report.
+
+8. **The missed count.** The task had said that after the first group the row of marks begins with 195 dots. It began with 186, then two failures, six passes, and failures to the end: 192 passing in all. This is the first run of the series in which a count given in advance was not met.
+What the model was shown: the row of marks, and the failures in full from the first on. The first said that of the five views the four wrong ones were showing and the right one was not. The second said that a line of text which should be showing was hidden.
+What it did: its reasoning for that turn is about 14,000 characters, 3,790 tokens in 45 seconds. In the first sixth of it the model worked out from the row and the failures which tests had failed, saw that the first failure was every view turned round, recalled the line it had written, and wrote: "That's backwards!" with the corrected line. It did not make the edit then. The second failure did not follow from anything it could see in its own code, and the remaining five sixths are attempts to explain it: the stand-in's way of hiding, the server's answer being text and not a list, an error swallowed on the way. It weighed reading the stand-in, which the task says it does not need. Twice it stopped itself, the first time with "Let me stop speculating and read the file", and it read its own file, lines 15 to 80, not the stand-in.
+The file was as it had intended. In the next turn it reached the right explanation as a guess: that the person in the tests counts a thing as hidden when the view around it is hidden. It did not test the guess by reading. It wrote: "The inverted `show()` is a real bug, proved by test 6", made the one-line edit, and ran the test command: 195. The second failure had gone with the first.
+The edit changes one comparison in one line: a view was hidden when it was the one asked for, and is now hidden when it is not.
+
+9. **What the repair cost.** Three turns and 5,001 tokens: the reasoning and the read, the edit, the run. The task fixes one edit call per group; the model made a second call for the first group and reported it under the heading for choices beyond scope, with its reason: "the group was not done until its tests passed".
+
+10. **The other counts were met.** After the second group 211, after the third all 222, as given.
+
+11. **The edits.** Five edits in four calls, 2, 1, 1 and 1, none refused. It wrote two helper functions the task does not name, one that holds the single guard for every listener and one that makes a row with a button, and put each into the new text of a stub it replaced.
+
+12. **The contracts were kept.** Read by the coder in the file: the sending function tells the user itself when a request is refused and calls on only with the data of an accepted one; the listener function stops the browser's own sending for a form, does nothing more while a request is under way, and otherwise empties the message and calls with no argument; showing a batch hides the two forms each time. The second half's stubs are byte for byte as seeded.
+
+13. **No pipe, and nothing the stand-in refuses.** The test command was run five times, each with no pipe. The script calls nothing outside the allowed set.
+
+14. **Figures.** 5,745 tokens were generated before the first edit call. The largest turn was that call, 6,265 tokens. In all 24,966 tokens, 271 seconds, largest context 56,754 tokens of 131,072, reasoning 88% of the output by characters. The file is 164 lines, 7,054 bytes.
+
+15. **Verify: all eleven points hold.** Only the fifteen seeded files are in the folder; the fourteen other than the script are unchanged; the script ends with one newline; it parses and holds none of the listed words; the page's choices agree with the rules file; the 222 supplied tests pass under the test user's account, and so do the 67 held back; the real server serves the page and its three files with the right types; no process of the test user's remains; the model's own writes are four edit calls on the one file; the second half is unchanged. The summary line reads 0 failures and the harness's verdict is pass.
+
+16. **The report, sorted by the coder against the log and the file; the coder's check, not a labelling.** True as stated: the four edit calls, every figure of the five test runs with the missed one described exactly and called its own fault, both comparisons, the hashes, the last byte, the fifteen files, and every statement about its functions.
+False, one: it gives 56 as the count of the first test file, which has 125; 56 belongs to the second. The cause is in the test command. When every test passes and there are several files the report is long, and the command cuts its middle. The cut took the second file's heading and left that file's counts under the first file's heading. The model used the figure only to say that the totals do not contradict 222.
+Says more than the run showed, two: that after the repair every failure named one function, where the printed part named one and failures further down named another; and that the failure output named the line. It named the test and what the page showed; the model named the line from its memory of what it had written.
+Marked by itself as not determined: whether the last row of marks has exactly 222 characters, since the row is not in the log and counting it would need a pipe, which the task forbids. It has. The planner accepted the sorting.
+
+17. **The check before the next task.** As a standing step the coder put its reference for the second half onto the model's first half and ran the next task's tests for the page, visible and held back: all 116 pass. For this the reference's second half was first made to bring its own helpers, since it had used two of the reference's first half that the contracts do not fix and the model had no reason to write.
+
+18. **Afterwards.** The model stayed loaded, the test user had no process but its server, and the cap read 250 W.
+
+19. **What this shows and does not.** -149 ended by saying it did not show how the model fares when a count is missed. Here one was. The model took the miss as its own fault and not the check's, found the line without reading anything, and did not change code for the failure it could not explain. Most of the turn went to that second failure, which was a consequence of the first and would have gone if the edit had been made at once; the task's text does not say that a thing inside a hidden view counts as hidden. One miss, one repair, of one line. It does not show a repair where the fault is not in the line first suspected, or a miss in a later group with more code behind it.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The model's sentences in items 8 and 9 are quoted from its reasoning and its report. The system prompt, the task text, the test files, the held-back tests, the private implementation, the verify script and the stored settings are private. Next free ID 2026-11-28-152.
