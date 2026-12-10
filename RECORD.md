@@ -10521,3 +10521,57 @@ One run was made: task T022, Falcon (Qwen4-35B-A3B) named on the command line, t
 15. **What this shows and does not.** One pair of runs in which the order of work, with a small file saved first, was the only change, and the second run finished where the first wrote nothing. It does not show why the first stopped, which is still not determined, nor that a fixed order would be needed, or enough, for another task. It also shows a check failing for a reason that had nothing to do with the work checked, found only because the coder ran its own reference under the same condition before believing the result.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The system prompt, the task text, the test files, the held-back tests, the private implementation, the verify script and the stored settings are private. Next free ID 2026-11-28-146.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-146
+
+**Timestamp:** 2026-12-10T13:58:50Z
+
+**Title:** The tracker's stage 3a-1: Falcon (Qwen4-35B-A3B) made its web module serve a page and static files, answer HEAD and unexpected errors, by four edits in a fixed order; every test passes; one verify point is not held, for a file its own unasked check made and it then removed
+
+**Continues:** 2026-11-28-145
+
+**Observed:**
+
+Stage 3 of the tracker makes the web module of -145 fit for a browser before any page is written. The planner split it in two runs. This one, 3a-1, adds a page and static files, HEAD requests, an answer of 500 for an unexpected error, and the list of allowed methods on a refusal. The second, 3a-2, will add a limit on the size of a request, a threading server, a lock around the store and a limit on silent connections. The reason for the split: one run would have taken the file past the size the model's read tool accepts in one call, left less room in the context than -145 had, and mixed in with the rest the single part whose faults appear as a hang and not as a failed check. Asked for a prediction, the operator said: "Not authored".
+
+One run was made: task T023, Falcon (Qwen4-35B-A3B) named on the command line, the other settings from the stored standing settings (system prompt c11, compare gate on, draft length 2, at most 60 turns and 30,000 tokens a turn), through the launcher with no flag. Run name T023-c11-standing1-q4w250, 13:49:05Z to 13:54:52Z on 2026-12-10.
+
+1. **The plan was read for gaps, and the tests came before the task text.** The coder read the planner's plan for the whole of stage 3a and sent 26 points a test would otherwise have decided alone, and eight places where the model's own file made the plan awkward; the planner ruled on each. The coder then wrote the tests, a reference made by editing the model's file from -145 and not its own, wrong versions and held-back tests. Only then did the planner write the task text, with the test file in view. Checked against the tests, that text had one sentence wrong, about the length of a line of output on the first run. In -143 a text written without the tests in view had seven omissions.
+
+2. **What the wrong versions showed.** Of 44 versions of the reference, each wrong in one place, three at first passed both sets of tests: a static folder found from the current directory and not from beside the module, and a HEAD answer that still sent its body, on two kinds of path. The second cannot be seen through an ordinary client, which hides it. Tests were added that start the server from another directory and that read the connection byte by byte, and all three then fail.
+
+3. **A fact about Python's own server.** When a request's path starts with a doubled slash, that server collapses it to a single one before any handler runs, and the request is answered as its single-slash form would be. This was already so in the module of -145. The planner left it as it is, untested, and the task names it as out of scope.
+
+4. **The order of work, and why the 500 answer comes first.** As in -145 the order is fixed: two bounded looks, pulse and intent; the opening checks; one first edit; three groups of edits with the tests run after each; the closing checks. Cutting the reference into those states showed that until the server answers an unexpected error itself, Python's server prints a traceback from its serving thread into the middle of the row of dots that the task names as the measure of progress. So the first edit takes in the 500 answer. Measured on the reference under the test user's account: the row holds 43 dots on the seeded folder, 69 after the first edit, 73 and 74 after the next two groups, and 81, every test, after the last. The task gave the model those numbers.
+
+5. **The test command was changed before the run.** While building the tests for 3a-2 the coder found that a run stopped at its time limit showed the model one row of dots and letters with the word STOPPED joined to its end, and no test's name. On the planner's ruling the test command now notes each test's name as it starts, in a file it does not show, and prints the last of them beside STOPPED. What it prints otherwise is unchanged. The verify scripts of three earlier runs and the controls of four stages were run again with it and behave as before.
+
+6. **The launcher's log.** The cleanup lines before and after, each reporting nothing left by the test user; no cap error. Finished, verify exit 1.
+
+7. **The course against the steps: 30 turns, 33 tool calls, none refused, no question, every step in order.** The two looks and no more; a pulse saying what the looks show and what waits for the next step; the intent. The opening checks: the test file identical to the task's copy, the test command failing as predicted with 43 dots and 38 errors, the two hashes. The module read once, whole. Then four edit calls, one for the first change and one for each group, the test command after each, with no filter: 69 dots, 73, 74, then 81 and all tests passing. Those are the task's numbers exactly. No edit was refused. The closing checks, each as predicted.
+
+8. **How it counted the dots.** Not by eye. After each failing run it ran a one-line program of its own that reads the test command's log and prints the length of the row and its counts of dots and letters. Its first try read the second line of that file and got a row of equals signs; it looked at the first lines of the file, saw that the log lacks the opening line the test command prints, and read the first line from then on.
+
+9. **Figures, beside -145.** 7,098 tokens were generated when the first change was in (-145: 9,241 when its first file existed). The largest turn was 4,867 tokens (-145: 14,501). In all 27,181 tokens, 340 seconds, largest context 60,185 tokens of 131,072. The module went from 333 lines to 419, 15,357 bytes, still under the read tool's limit; 323 of its 334 seeded lines are still present.
+
+10. **Verify: six of seven points pass.** Only the seven files are in the folder; the test files, the package file, the store module and the placeholder page are unchanged; the module ends with one newline; the 81 supplied tests pass under the test user's account, and so do the 36 held back; no process or open port of the test user's remains. The seventh point, that the model's own writes are only edits of the one module and a newline appended to it, is not held.
+
+11. **What happened at turns 24 to 29.** After the closing checks the model made one more check of its own that the task does not ask for: it compiled the module with a shell command. That left a cache folder with one file inside the work folder, where the task says it creates no file. It saw the file in a listing, weighed asking the operator, and decided against; in its words: "This isn't a design decision; it's undoing an unintended side effect of my own check. I'll remove it and report it." It removed the folder with a shell command, ran the tests and the closing checks again, and reported both acts under the headings for choices beyond scope and for things observed and not asked.
+
+12. **The planner's ruling.** The scoring had been set down ahead of the run and does not count a removal by shell command among the allowed writes; the point stands as not held and the stored result stays six of seven. Two facts are recorded beside the failure without changing it: the folder finished in the required state, and the model's report names what it did. The module is accepted as the seed of the next run. The repair goes into the next task, which will tell the model to run only the commands the task gives and read-only looks of its own, and, if a command of its own makes a file, to leave it and say so.
+
+13. **A gap in the verify script that this showed.** The point caught the removal and not the creation: the script reads the run's log for commands that write, and had no rule for a command that compiles. Had the model left the cache file, another point would have failed on the stray file; as it removed it, only the removal shows. A rule for it has been agreed and is not yet built.
+
+14. **The report, sorted by the coder against the log and the file; the coder's check, not a labelling.** True as stated: the four edits and what each did, every hash, the dot counts, the closing checks, what it did not test, and the removal with its reason. Says more than the log shows, one: that every one of the 38 errors of the first run was the same error. The test command shows about a quarter of that run's output and its own program read six lines; the sentence is true, and it repeats the task's own prediction as if observed. Says less than the log shows, one: it writes of three test runs before a listing where there were six. False in another way, two, both small: that the finished module was read whole, when it read the finished module only in two parts; and that two closing runs printed the same time. The planner accepted the sorting.
+
+15. **An open item of the coder's.** The tests leave some of their own temporary folders behind inside the test command's build folder. It is outside what verify counts and did not affect the run; the cause is being looked for before the next stage.
+
+16. **Afterwards.** The model stayed loaded, the test user had no process but its server, and the cap read 250 W.
+
+17. **What this shows and does not.** The fixed order of work held a second time, here on a task of edits to a file the model had written: small steps, the tests after each, the predicted numbers met to the dot. And a run can meet every test and every check of its product and still break its scope through a check nobody asked for and the tidying that followed. One run; it does not show how often either happens.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The system prompt, the task text, the test files, the held-back tests, the private implementation, the verify script and the stored settings are private. Next free ID 2026-11-28-147.
