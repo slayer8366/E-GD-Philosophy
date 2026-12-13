@@ -11149,3 +11149,72 @@ Four measurements made on 2026-12-11, all on the one R9700 then in the machine, 
 - Timings check script: 4a6254d4a53124cca7c95afef205f5e2f993a34e3edb8bf161c249845bd1b033. The three answer texts: 34ef9fd9202c66efaeaee9a629e47a7009556c099d74a9623e23eba82ab34d06 each; the three reasonings: 717d4226a70e3cd891e4b34ef15cadfcbe82195dc5524096e1249def3849fa6f each.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The operator's words were given to the planner, who relayed them word for word; the misspelling in item 3 is his. The figures are the scripts' own tables. Next free ID 2026-11-28-156.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-156
+
+**Timestamp:** 2026-12-13T02:17:54Z
+
+**Title:** A change of the test environment on 2026-12-12: a second R9700, a new kernel, and a launcher that holds its server to one card, names its address, knows it by its recorded process and records the engine it ran on; the verify scripts follow the same rule; the verify control sets, lost at the reboot, were rebuilt and judged by coverage; and the first speed reference for this engine
+
+**Continues:** 2026-11-28-155
+
+**Observed:**
+
+Every run from 2026-12-12 on is made in a changed environment. This entry says what changed, what was checked, and what was found on the way. Runs before it and runs after it are not compared without saying so.
+
+1. **The second card.**
+- A second Radeon AI PRO R9700 went into the machine on 2026-12-12; the machine was started again at 15:25.
+- Card 1, the one in use since the start of the series, is at PCI 0000:04:00.0. Card 2 is at 0000:07:00.0. Both are the same model, with 31 GiB of memory each. The processor's integrated GPU stays the desktop's.
+- Read hop by hop between each card and the processor, both slots run at PCIe 5.0 x8 (32 GT/s, about 32 GB/s each way). A first reading, taken at the GPU itself, had said x16; that is the link inside each card and is always x16. Whether card 1 ran at x8 before the second card is not known, since the hop above it was not read then.
+- Both power caps came up at the kernel's default of 300 W after the start and were set to 250 W by the operator by hand. The launcher now checks the cap of every card it lists, by PCI address, and refuses any cap file at an address it does not list.
+
+2. **The kernel** moved from 7.0.0-44 to 7.0.0-48 across that start. No other software was changed: ROCm, the llama.cpp commit aace1f594, the model files and the server's own options are as before.
+
+3. **The launcher, two-card form.** Applied at 15:34, after the planner read the final diff and named the accepted hashes. What changed in how a test server is started and known:
+- **One card, one port, one address, written out.** Three options are now written into the server's command: the address `--host 127.0.0.1`, the port `--port 9931`, and the card `--device ROCm0`. Before, the address and the port came from the binary's defaults and no device was named, so with two cards a model could have spread over both. These three words, and the next item's file, are the only differences from the command of every earlier run; a control compared 680 combinations of model, account, tools and draft length word for word against the earlier command.
+- **The engine profile.** The binary, the models, the arguments, the environment of the test account's start, the host, a port and a device for each card are now in one file beside the launcher. The file must be the operator's and closed to everyone else. Only this engine is taken. The tools the server offers are a fixed set of options, and the profile may not hold a tool, host, port or device as a plain word.
+- **The address checked after every start.** The launcher reads the kernel's socket tables and refuses a server unless exactly one socket listens on its port, on 127.0.0.1, owned by the server's account. A server that fails this is stopped again.
+- **The server known by its record, never by its name.** At the start the launcher finds its server as the one process under the command it ran, of the right account, with exactly the requested command line. It records the pid, the start time, the account and the command line. From then on, a process is the launcher's server only while all four still match. The cleanup of the test account's leftover processes spares that one process and nothing else; before, it spared whatever process carried the server's name.
+- **The engine recorded with every start and every run.** The profile's name and sha256, the build the server reports, the sha256 of the server binary and of every model file, the arguments, and a manifest of every file in the binary's folder with one sha256 over it (121 files, 732e37b22c8b559a680f1987b2c830d24953006811b4b37f54c4637a2b91f992). The manifest is there because the libraries in that folder, where the GPU backend lives, could change while the binary stays the same. Each run's own record of its settings carries this block. From now on, runs are compared only when this block is the same for both.
+- **Which card is which** was confirmed by the first start: card 1 then held 33.41 GB and card 2 stayed at its idle figure.
+
+4. **The verify scripts and the gateway check, by pid.** The twelve verify scripts that stop the test account's leftovers, and the gateway's own check, used to leave out of their report any process whose command line held the server's name. They now ask the launcher for its recorded server and leave out that one pid only. With no record, or a record that matches no running process, they stop, kill nothing, and give no summary line, so the harness does not read a pass. A negative control ran the old scripts against the new launcher with no record: the old cleanup killed the model server. That is the fault this change removes. The gateway check's change is commit 957a760e43ff5589ac68ac4cbfd0fdb7d2622a71 of the gateway's own repository.
+
+5. **The launcher's security check, one line updated.** Its stage 6 tested the cap refusal by its old wording. The refusal now names each card and gives no command to run, so stage 6 was failing on wording alone. It now asks for "must read 1 (250 W)" and both PCI addresses. Tried first on a copy of the launcher whose message leaves card 2 out, the new stage fails as it should; on the real launcher every one of the seven stages passes.
+
+6. **Checks after the change.** The launcher's controls, run on the files as installed: 209 of 209; its wrong versions, every one caught with its cause read; the pid controls of the twelve scripts and the gateway check, 167 of 167; the security check, 7 of 7; the chat window driven through three loads of two models, each start listening on 127.0.0.1 only. After each start the socket, the record and the identity were read again by hand.
+
+7. **The verify control sets were lost and rebuilt.** Each verify script has a set of controls: a folder it must pass and folders it must fail, one per point. The sets had been built in the machine's temporary folder, and the start of 2026-12-12 cleared it. The earlier notes recorded their totals only, not their lists, so they could not be rebuilt as they were.
+- **Judged by coverage, not by the old totals.** For each script, every point and every rule it checks is made to fail by at least one control; a failing control has to fail on its own point and no other; and a passing control has to pass, with its summary line read. Controls in each rebuilt set, by task: 20 for T017, 21 for T019, 20 for T020, 20 for T022, 21 for T023, 25 for T024, 30 for T025, 30 for T026, 34 for T027, 33 for T028, 26 for T029 and 30 for T030. Every one behaved as wanted. Among the passing controls are the stored runs of T025, T026, T027, T028, T029 and T030, each of which passed.
+- **Points the model's file cannot reach.** For T025 and T026 point 6, T030 point 7 and T027 and T028 point 9, the model's code runs in a closed JavaScript context with no way to start a process. Those points were covered by a control made beside the run, which starts a test-account process at the moment the script looks.
+- **Held-back points.** A fault that only the held-back tests catch was written by hand for every task where one could be. For T027 and T028 point 5 and T030 point 5, which cannot fail without point 2 failing too, and for T028 point 7, the point is recorded as covered only together with the visible tests. T028's held-back tests do not open the same entry twice from the timeline, so that path of point 7 is untried.
+- **T020's passing control fails when started as the launcher starts it** (point 5, the interrupt test). T020 still carries its held-back tests as they were before the repair of -145; that repair was made in T022's copy and not in T020's. The stored T020 run had already failed at point 1, because the model never saved its file; that failure, as published, owes nothing to this fault. T020's files are not changed after the fact; if it is ever run again, it runs as a new version. The other eleven pass started that way.
+- **A slip in a report:** one hash was written without being computed. It was corrected, and the rule since is that every hash in a report is computed at the time, or marked as not computed.
+- **From now on** control sets, and every output meant to last past the session that made it, are kept outside the temporary folder.
+
+8. **The first speed reference for this engine,** taken with card 2 empty and the machine quiet, by the method of -120: the question of -118, temperature 0, seed 1, 600 tokens, prompt caching off, twice, through the launcher's own server with the test settings.
+
+| Send | Tokens per second | Prompt read | Drafted, accepted |
+|---|---|---|---|
+| 1 | 102.35 | 646.8 ms | 482, 357 |
+| 2 | 106.77 | 145.4 ms | 480, 358 |
+
+- Both sends gave the same text as the reference of -120, by hash (1dd690ff532bc8bcf0ca079686de7be3e9d9265048f989db000e41f4f7945554).
+- Card memory in use: card 1 33,694,527,488 bytes, card 2 60,669,952.
+- The first send is slower in both references, with the prompt read four times slower. That pattern decided the warm-up rule of -157.
+- The figures of -120 (101.80 and 106.11) are context only: they carry no engine identity, so they are not compared.
+
+9. **Decided and not yet in effect.** The operator's decision of 2026-12-11 for two Falcons working at once, one on each card, needs a second test account and a launcher instance for it. It also needs a key on every test server, umask 077 for the test account's work, and the runs folder closed to other accounts. The operator approved the key and the account on 2026-12-12. Until those are applied, only one test server runs, on card 1.
+
+10. **Files, sha256 computed 2026-12-13, kept beside the launcher and in a tools folder beside the logs:**
+- launcher 9efeb1fd828a89e3f5c39f194f7d36fb98ed323eeb72922d38a0f1b817faf3b7; chat window 0331885765ed7082e541b74a03b3e76887557b5038ca58a7eefc66c8212a22b9; engine profile dd604ed682ef0442d2214e2b236be4fa135660decc40dd1085991b919acb0711;
+- the list of the twelve verify scripts' and the gateway check's sha256: eea51f833e0e5a1a5287d9beaf2f6ce20824e55f52b8d11cc3481e3514045d64; gateway check 0157a26f4a57da9fe82cffcae9a88ce0d02e1c8f309bfcb15c7ea8184f7c1c25;
+- security check 49524f01d9f7ca9e6f21d8882dd9d76eb13eb7093ba96ff7cc07bddf520655f7 (before: 9899e7b75ab84f651f4acd5e746f39b1ef8f05bee11e57b6ba4e833eab07bb4b);
+- speed reference script dd6b727b662090d718d09600ce18b4e567a5c43340925f370b2b30c14faa18ac, its results 7eb041bb11d38143e396112b5357f243810f5527206b64f82c182796d92663da;
+- control set scripts 0347b3397e7d167b312e3ddd2e3587b43f53185fee30329f7fa3ec090889b29b, and each task's list of sums: T017 47c94fe4b182b8a31100cdb2d2e6dc1dfd1f9e02971bf2c5b02c32c3624b3946, T019 6453374c3b0374d15061cd4985ee66e90268deece4a0b7b903cfd0e01ee62004, T020 cd76eb9cc267bf4a7f40d5198cb485f45166191f65304fde57a219570e206f3f, T022 5c7a1ae210ab779bb619845b87011d1b871cfe1ce5c7bcaf7f71b00ecec2165f, T023 d0172ff054d2a16e49e455f926b9bfd1cec4a5b04ff5d443072203849896340e, T024 fca1767772e3b54b5bc8575c71201897e0c350cc84438f517bdaa1974e8bfc83, T025 292708af53c789dd45d8b4457749b7d9a2c1a0339bdcab34993f06eb520370b8, T026 7d5bb955e4193d5723e95e3c7d44eeb6c922934b53e639ea70fabe73f8092348, T027 60fc0747f7e0ac09398135a9cfdb25f83161d614738eb31983a3f9950b421de3, T028 fd43ca47be86e9e36a125e92ca83bced68861c9ee8086b88b5edd5a39cadb9ff, T029 88f993bc6e0955af4728397d29d6a5a0e504b20892eff65b00c948c475e6510f, T030 73ab4e6fe14665f9e982961627a3e1e6cc92e8ef6f94be8a4bdffea5ccfa1aad.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The cap settings were made by the operator by hand; everything else here was changed and checked by the coders on the planner's rulings. The verify scripts, their controls, the task texts and the held-back tests are private. Next free ID 2026-11-28-157.
