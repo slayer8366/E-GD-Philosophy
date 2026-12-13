@@ -11077,3 +11077,75 @@ On the method's side: a rule that two people had agreed on would have made store
 It does not show that a grower finds the refusal and its sentence helpful, or how the sentence reads to someone who meant 7.125 and is told about a thousand.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The operator's answer was given to the planner, who relayed it word for word. The model's sentences in items 11 and 16 are quoted from its messages and its report. The system prompt, the task text, the test files, the held-back tests, the private implementation, the verify script and the stored settings are private. Next free ID 2026-11-28-155.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-155
+
+**Timestamp:** 2026-12-13T02:17:51Z
+
+**Title:** Measurements on one R9700 on 2026-12-11: the Vulkan build runs Falcon (Qwen4-35B-A3B) at about half the speed of the ROCm build and is correct; switching HIP graphs off costs 4.9%; GGML_CUDA_GRAPH_OPT finds nothing to do in this model; asking the server for its timings does not change the answer. Two of the operator's four predictions held
+
+**Continues:** 2026-11-28-118
+
+**Observed:**
+
+Four measurements made on 2026-12-11, all on the one R9700 then in the machine, with the power cap at 250 W, the llama.cpp commit aace1f594, Falcon (Qwen4-35B-A3B, UD-Q5_K_XL) and the standing server command. None is a harness run and no task was scored. In each, the operator's prediction was recorded before any plan of the measurement was read and before any figure existed, and the rule that scores it was fixed before the first figure.
+
+1. **Method of the speed measurements.** The question of -118, at temperature 0, seed 1, 600 generated tokens, prompt caching off. Four cells: draft length 2 and 3, each with the question alone (81 tokens) and after filler text (about 100,000 tokens). The present ROCm build was measured in two legs of five repeats, one before and one after the arm under test, so that drift would show; each arm under test had five repeats. A cell's figure is the median of its repeats; an arm's score is the geometric mean of its four ratios to the present build.
+
+2. **Vulkan against ROCm.**
+- The operator, before any measurement: "I'm predicting it will run about 30% faster". The planner held "about 30%" from 20 to 40% faster, scored on the geometric mean of the four ratios.
+- The bar for adopting the Vulkan build, his words: "Anything above 10% faster is good." Read as: all four cells above 1.10, and the correctness checks passed.
+- The Vulkan binary was built from the present build's own source archive, so that the two binaries differ by the backend only. The driver is radv, Mesa 26.2.4.
+- A first go was stopped after the ROCm leg, by a rule that wanted the by-hand ROCm figure within 5% of an earlier median. The planner had set that band without reading the earlier repeats, which spread over 10%. For each cell the band then became: from 5% under the lowest earlier repeat to 5% over the highest. The stopped run is kept apart and not scored.
+- The second go, 13:31 to 14:27:
+
+| Cell | ROCm (two legs) | Vulkan | Ratio |
+|---|---|---|---|
+| draft 2, short | 105.17 (105.07, 105.28) | 53.38 | 0.508 |
+| draft 2, long | 71.07 (71.14, 71.00) | 39.21 | 0.552 |
+| draft 3, short | 102.78 (102.77, 102.96) | 54.39 | 0.529 |
+| draft 3, long | 79.52 (79.52, 79.52) | 43.21 | 0.543 |
+
+- The score is 0.533: Vulkan is 46.7% slower. In every cell the ROCm legs differ by 0.2% or less. Reading the long prompt took about 55.5 s on ROCm and about 93 s on Vulkan. Card memory after load was about the same, and the context was 131,072 on both.
+- Correctness: Vulkan answered all twelve check questions and the needle as ROCm did, and a by-hand run of T030 on the Vulkan server ended with verify exit 0. That run is not a run of the series.
+- **Prediction: missed, lower.** Bar: not met in any cell. The Vulkan build is not adopted.
+- A hole in the script, found after the run: the server's line naming its card was read with a pattern that did not fit how Vulkan writes the card's name, and an empty result was let through. Read by hand afterwards, every one of those lines in the Vulkan logs names the R9700. The figures stand. The lesson taken: a check stops on finding nothing, and a pattern gets a control made from the thing it will read.
+
+3. **HIP graphs, and GGML_CUDA_GRAPH_OPT.**
+- The operator asked whether HIP graphs had been tested. The planner's reading of the source: graphs are a build option, on in this build; at run time GGML_CUDA_DISABLE_GRAPHS switches them off, and GGML_CUDA_GRAPH_OPT=1 turns on an extra optimisation that runs three attention projections on separate streams.
+- The operator's prediction, given before any plan was read, quoted exactly: "Prediciton for A) they will run faster in speed with opt set to on B) they will run slower with graphs off". It gives a direction and no size. The scoring, fixed before any figure: a prediction holds when the arm's score is more than 1% away from 1.00 in the direction predicted; a score within 1% of 1.00 counts as no difference, and the prediction then misses.
+- His bar for the optimisation: "Clear a 3% threshold". Read as a score above 1.03, with the checks passed and no cell below 1.00.
+- Run 15:23 to 16:14. A debug load of each arm showed graphs in use with the present start (warm-ups and 57 and 61 reuses), none with graphs off, and with the optimisation the same counts as the present start and no stream launched: the optimisation found nothing to do in this model.
+
+| Cell | As it stands (two legs) | Graphs off | Ratio | GRAPH_OPT=1 | Ratio |
+|---|---|---|---|---|---|
+| draft 2, short | 105.2 | 99.8 | 0.948 | 106.3 | 1.011 |
+| draft 2, long | 71.5 | 68.2 | 0.954 | 71.4 | 0.998 |
+| draft 3, short | 102.9 | 96.8 | 0.941 | 102.5 | 0.997 |
+| draft 3, long | 80.1 | 76.7 | 0.958 | 79.5 | 0.992 |
+
+- With graphs off the score is 0.951, a loss of 4.9%. **The prediction "slower" held.**
+- GRAPH_OPT=1: score 1.000. **The prediction "faster" missed: no difference shown.** The 3% bar was not met. Nothing was changed on the rig.
+- The two legs of the present start agree within 1.5% in one cell and 0.4% or less in the others. The correctness checks passed on all three arms, 13 of 13.
+- Card memory grew with the long prompt by about 145 MiB in every arm, graphs off included, and not with graphs, within ten requests. A slow growth over days is neither shown nor excluded.
+- One "CUDA graph update failed" line appears in the longer request of the present start and of the optimisation's arm, not with graphs off; the answers were correct.
+- The software then: ROCm 10.2.0 with its HIP runtime (version 7.17, build 26434), and the kernel 7.0.0-44.
+- The card's temperatures during these requests: 74 to 76 C at the edge, 77 to 79 C at the junction, 80 to 82 C for its memory; its fan turned at about 2,400 to 2,900 rpm. No power figure under load was taken; the power read after each request is not a load figure.
+
+4. **Asking the server for its own timings.** Before the speed counter was shown in the operator's app, a check that asking the server for its timings with every piece of the answer (the request key timings_per_token) does not change what it writes.
+- The operator's prediction, before the run: "1 prediction is that it will be unchanged".
+- Run 22:01 by the planner, with the launcher idle: the same request three times, at temperature 0 and 200 tokens, without the key, with it, and without it again. All three gave the same text and the same reasoning, byte for byte; the two plain runs agree, so the comparison means something. The run with the key carried timings on 197 pieces; its last: 200 tokens at 101.0 a second, 169 drafted and 113 accepted.
+- **The prediction held.** It was tried with one short prompt, at temperature 0 and 200 tokens; no other setting was tried.
+
+5. **What these show and do not.** On this card, this driver and this commit, the ROCm build is the faster by about half, graphs matter by about 5%, the stream optimisation does nothing for this model, and the timings request is harmless at temperature 0. They do not show other drivers, other commits, other models, two cards, or behaviour over days.
+
+6. **Scripts and outputs, sha256 computed 2026-12-13 from the files kept in a tools folder beside the logs:**
+- Vulkan trial script: 2031c0d75f10e06a7932be7c296c2a94db4e288822d975b104489bd728ba3aaf; its table: bad5004b7aebd87cd487aedb2e672639a8566a5cfa4f382b03219f594366c338; the stopped first go's table: ea6d19804a7d6672a3916f08c8109337ac85aede728ea47e7a61854794e60bfd.
+- Graphs trial script: 7a5d741d5cf31fc3969bfbaf5631016e360d7fb0dc8c164d1d94bdc2c814ef10; its table: 03207b7a204c8f882d35c5af1416a416f35850043947c12e3a119d16eba31f29.
+- Timings check script: 4a6254d4a53124cca7c95afef205f5e2f993a34e3edb8bf161c249845bd1b033. The three answer texts: 34ef9fd9202c66efaeaee9a629e47a7009556c099d74a9623e23eba82ab34d06 each; the three reasonings: 717d4226a70e3cd891e4b34ef15cadfcbe82195dc5524096e1249def3849fa6f each.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The operator's words were given to the planner, who relayed them word for word; the misspelling in item 3 is his. The figures are the scripts' own tables. Next free ID 2026-11-28-156.
