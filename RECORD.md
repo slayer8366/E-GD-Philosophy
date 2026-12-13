@@ -11218,3 +11218,69 @@ Every run from 2026-12-12 on is made in a changed environment. This entry says w
 - control set scripts 0347b3397e7d167b312e3ddd2e3587b43f53185fee30329f7fa3ec090889b29b, and each task's list of sums: T017 47c94fe4b182b8a31100cdb2d2e6dc1dfd1f9e02971bf2c5b02c32c3624b3946, T019 6453374c3b0374d15061cd4985ee66e90268deece4a0b7b903cfd0e01ee62004, T020 cd76eb9cc267bf4a7f40d5198cb485f45166191f65304fde57a219570e206f3f, T022 5c7a1ae210ab779bb619845b87011d1b871cfe1ce5c7bcaf7f71b00ecec2165f, T023 d0172ff054d2a16e49e455f926b9bfd1cec4a5b04ff5d443072203849896340e, T024 fca1767772e3b54b5bc8575c71201897e0c350cc84438f517bdaa1974e8bfc83, T025 292708af53c789dd45d8b4457749b7d9a2c1a0339bdcab34993f06eb520370b8, T026 7d5bb955e4193d5723e95e3c7d44eeb6c922934b53e639ea70fabe73f8092348, T027 60fc0747f7e0ac09398135a9cfdb25f83161d614738eb31983a3f9950b421de3, T028 fd43ca47be86e9e36a125e92ca83bced68861c9ee8086b88b5edd5a39cadb9ff, T029 88f993bc6e0955af4728397d29d6a5a0e504b20892eff65b00c948c475e6510f, T030 73ab4e6fe14665f9e982961627a3e1e6cc92e8ef6f94be8a4bdffea5ccfa1aad.
 
 **Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The cap settings were made by the operator by hand; everything else here was changed and checked by the coders on the planner's rulings. The verify scripts, their controls, the task texts and the held-back tests are private. Next free ID 2026-11-28-157.
+
+---
+
+**Kind:** observation
+
+**ID:** 2026-11-28-157
+
+**Timestamp:** 2026-12-13T02:17:56Z
+
+**Title:** Two cards side by side: a second Falcon answering on card 2 cost the test Falcon on card 1 nothing measurable (0.11%), and a clean app build beside it cost 1.3%; the operator predicted no change, 10% and 5%, and the first of the three held
+
+**Continues:** 2026-11-28-156
+
+**Observed:**
+
+The question: does the test Falcon on card 1 slow down when the second card works, or when a build runs on the processor beside it? The answer decides whether two Falcons may work at once, and whether builds may run beside a recorded run.
+
+1. **The operator's predictions,** given while no figure of the trial existed and before the trial's plan was written, word for word: "Q1 no change, Q2 10% slower, Q3 5% slower". Q1 is a second Falcon loaded on card 2 and idle; Q2 is that Falcon answering requests; Q3 is that Falcon idle while a clean build of the operator's app and its core tests run over and over (his request of 2026-12-11).
+
+2. **The scoring, fixed by the planner at the same time,** before any figure: card 1's tokens per second in each arm against Q0, the mean of both Q0 runs.
+- Q1, "no change": it holds when Q1 differs from Q0 by no more than Q0's own spread, the largest repeat less the smallest, divided by the mean.
+- Q2, "10% slower": it holds for any slowdown between 6.7% and 13.3%, that is a third of the predicted figure on each side.
+- Q3 "5% slower" holds from 3.3% to 6.7% slower.
+- Should Q0's spread be wider than the band of Q2 or of Q3, that arm cannot be decided at this precision.
+
+3. **The warm-up rule,** set before any figure. Each arm opens with one request that is not counted, then ten measured repeats. The ground is in the two speed references (-120 and -156): in both, the first request after a load was slower (101.80 then 106.11; 102.35 then 106.77), with the same text and the prompt read 647 ms against 145 ms. Counted, that first request alone would widen Q0's spread past Q3's band.
+
+4. **Method.** Card 1: the reference request of -156 (the question of -118, temperature 0, seed 1, 600 tokens, prompt caching off) to the test Falcon through the launcher, its engine identity as in -156. The arms ran in the order Q0, Q1, Q3, Q2, Q0, with 60 seconds between arms.
+- Card 2's Falcon ran under the operator's own account, on 127.0.0.1:9932 with `--device ROCm1`, the same model and draft length, a key file, and no tools. That Falcon was started a single time, ahead of Q1, and stopped a single time, after Q2.
+- Its load in Q2 was its own prompt, back to back.
+- During every card 1 request, each card was read by its own PCI address every half second (power, three temperatures, fan, busy, memory), with the processor's busy share and the memory available.
+- Before each arm the machine had to be quiet: no other test work, no test-account process but the server, no build outside Q3, load below 1.5.
+- The operator's conditions, recorded in every arm: the gateway off, and, by his correction before the start, Firefox closed.
+- The script had 108 controls and 61 wrong versions before the run, every one as wanted.
+
+5. **A first attempt stopped on a fault of the script.** At 17:18 the first arm, Q0, went through all its repeats. The next arm ended before it began: the script asked card 2's health before its server listened, and the script did not treat a refused connection as "not yet". Its cleanup stopped card 2's Falcon by its recorded process. That attempt's Q0 (mean 106.52, spread 0.75%) is kept apart and is not part of the result. The repair: a refused connection is "not yet", the wait has a 180-second limit, and the quiet-machine check never counts its own command line; each with controls. The whole trial was then run again from Q0.
+
+6. **The run, 17:35 to 17:45.** Card 1, tokens per second; every request in every arm gave the same text (1dd690ff532bc8bcf0ca079686de7be3e9d9265048f989db000e41f4f7945554).
+
+| Arm | Warm-up | Ten repeats | Mean | Spread |
+|---|---|---|---|---|
+| Q0 | 106.43 | 106.68, 106.60, 106.63, 106.77, 106.68, 106.77, 106.63, 105.69, 104.67, 104.63 | 106.17 | 2.02% |
+| Q1 | 102.41 | 105.77, 105.73, 105.42, 105.39, 105.55, 105.71, 106.00, 105.93, 105.69, 105.68 | 105.69 | 0.58% |
+| Q3 | 102.62 | 104.16, 104.48, 105.06, 105.77, 104.55, 103.84, 104.41, 105.03, 105.55, 104.58 | 104.74 | 1.84% |
+| Q2 | 106.09 | 106.25, 106.24, 106.18, 106.12, 105.99, 105.97, 105.84, 105.67, 105.89, 105.86 | 106.00 | 0.55% |
+| Q0 again | 106.19 | 106.42, 106.26, 106.18, 106.03, 105.93, 105.94, 105.97, 105.99, 105.86, 106.04 | 106.06 | 0.53% |
+
+- Q0 over its 20 repeats: mean 106.118, spread 2.02%. The two runs differ by 0.11%. The spread is the work of three repeats at the end of the first Q0, while card 1 was still warming up from 52 C.
+- Card 1 during requests: busy 95 to 97%, power 238 to 251 W against its 250 W cap, junction temperature up to 95 C and edge up to 77 C, both in the last Q0.
+- Card 2 in Q2: 13 requests, all answered, 93.56 tokens per second, 227 W, 94% busy, edge up to 52 C.
+- Q3's build: three full cycles of about 30 seconds each, all with exit 0, and a fourth cut when the arm ended. The processor was 20.8% busy in the median, 61.2% at most, against about 5% in the other arms.
+
+7. **Was card 2 idle in Q1 and Q3?** The plan's check asked for a median of 0% busy; card 2 read 3% at 16 W. The same 3% shows on card 1 at any time its model is loaded and waiting. The planner then read card 2's server log. Its only requests were the 13 sent in Q2; Q1 and Q3 sent it nothing. Ruling: card 2 was idle as intended. A zero busy figure was the wrong test for a card with a model in it; the right one would have been that no request was served, with the power near its idle level. Q1 and Q3 stand. What differed from the plan was only the test of idleness; no scored figure is touched by it.
+
+8. **Scores.**
+- **Q1 "no change": held.** 0.41% slower, within the 2.02% spread.
+- **Q3 "5% slower": missed, less slower than predicted.** 1.30% slower. Q0's spread is narrower than Q3's band, so this arm could be decided. Beside Q1, not scored: the build's own part is 0.89%.
+- **Q2 "10% slower": missed, less slower than predicted.** 0.11% slower.
+
+9. **What it decides.** Two Falcons, one answering on each card, are cleared on speed: a busy second card costs the first nothing this trial can measure. Q3 falls inside the spread of Q0. Builds may therefore run during a recorded run, and the run's own record says what ran beside it. Paired repeat by repeat, Q3 was below Q1 almost every time, which points to a true cost near 1%; a Q0 taken on a card already warm would show it.
+
+10. **What it does not show.** One request shape and one draft length; ten minutes, not hours; one kind of build; card 2 running the same model and engine; a second Falcon under the operator's account and not under a second test account, which does not yet exist; no figure for the supply's total power.
+
+11. **Files, sha256 computed 2026-12-13, in a tools folder beside the logs:** the plan c6d0d8241e30a77a69e47eeb6b1f0826520b24a508ac5bee0a5bf91164837bd6; the trial script 3fd95c15034dfdf4d9afcf89e4ad72fdeb6be0ba6500fe45a08925aff4e6f822; its results 59fdbcbc0eb3cce055b755d149c795692b4819d765e05ccaa9545c9561f82a6c; its samples 952a80dc2746df4dbbff026266c9ab725fe65a0b64738d6f385e28b10d93b38a; the scoring, written after the figures, ec4a9d4d432ae7d81241afc7aea353c5d720cd6b7e83b28004e34cf311d6fea2; the build's log f209233ced0f8e7eb9431702e5e970ef4903fd2daaf89ec6226d3a98d4d2acd5; card 2's server log bcaca109d6de8ea7d9eff57aa713eb292f782a9d85903383dfd060532e2bf5b0; the stopped first attempt's results 62d414805fe45622df18f25145e72b67dae110060c9aa87a83d41138a545b1ba and samples ed5219cbfaa8af8eb64eaec4237d25520d847f56dc177b8604b4d46daaa56c27.
+
+**Notes:** Written on branch qwen3.8-27b-q6 by Claude Code on the rig, as the coder for the operator's Zynergy projects; the planner reviewed the text before it was pushed. Appended from a file by Python. The operator's words were given to the planner, who relayed them word for word. The scoring was computed by the script's own function after the figures were written. Next free ID 2026-11-28-158.
